@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 
 const LINKS = [
   ['/dashboard', 'overview'],

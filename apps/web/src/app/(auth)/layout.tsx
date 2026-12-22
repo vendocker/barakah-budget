@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Brand, BrandLogo } from '../../components/brand';
 import { LanguageSwitcher } from '../../components/i18n/language-switcher';
-import { getI18n } from '../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const { t } = await getI18n();

@@ -3,7 +3,7 @@ import { AppNav } from '../../components/app/app-nav';
 import { SignOutButton } from '../../components/app/sign-out-button';
 import { Brand } from '../../components/brand';
 import { LanguageSwitcher } from '../../components/i18n/language-switcher';
-import { getI18n } from '../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { getMe } from '../../lib/ledger-data';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {

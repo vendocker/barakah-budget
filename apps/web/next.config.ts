@@ -7,7 +7,7 @@ const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: repoRoot,
-  transpilePackages: ['@barakah/shared'],
+  transpilePackages: ['@barakah/shared', '@barakah/ui'],
   poweredByHeader: false,
 };
 

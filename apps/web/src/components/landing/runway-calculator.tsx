@@ -3,7 +3,7 @@
 import { parseMajorToMinor } from '@barakah/shared';
 import Link from 'next/link';
 import { type ReactNode, useId, useState } from 'react';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 import {
   calculateRunway,
   DAYS_PER_MONTH,

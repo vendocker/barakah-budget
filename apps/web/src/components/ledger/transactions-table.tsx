@@ -1,5 +1,5 @@
 import type { Account, Category, Transaction } from '@barakah/shared';
-import { getI18n } from '../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { translateDataName } from '../../i18n/translate';
 import { Money } from '../ui/money';
 import { DeleteTransactionButton } from './delete-transaction-button';

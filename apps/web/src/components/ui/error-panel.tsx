@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 
 /** Shared body for error.tsx boundaries. */
 export function ErrorPanel({

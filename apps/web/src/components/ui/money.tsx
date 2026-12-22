@@ -1,6 +1,6 @@
 'use client';
 
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 
 /** An amount in minor units. `kind` adds a +/− sign and colour; otherwise negatives turn red. */
 export function Money({

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BrandLogo } from '../components/brand';
-import { getI18n } from '../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();

@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { ArchiveButton } from '../../../components/ledger/archive-button';
 import { CategoryForm } from '../../../components/ledger/category-form';
 import { Card, EmptyState, PageHeader } from '../../../components/ui/blocks';
-import type { Dictionary } from '../../../i18n/en';
-import { getI18n } from '../../../i18n/server';
+import type { Dictionary } from '@barakah/ui/i18n/dictionaries';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { translateDataName } from '../../../i18n/translate';
 import { getCategories, getLedger } from '../../../lib/ledger-data';
 

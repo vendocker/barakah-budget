@@ -5,7 +5,7 @@ import { Brand, BrandLogo } from '../components/brand';
 import { LanguageSwitcher } from '../components/i18n/language-switcher';
 import { RunwayCalculator } from '../components/landing/runway-calculator';
 import { loadWebEnv } from '../config/env';
-import { getI18n } from '../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { fetchHealth } from '../lib/api';
 
 export async function generateMetadata(): Promise<Metadata> {

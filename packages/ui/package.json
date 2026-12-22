@@ -1,0 +1,35 @@
+{
+  "name": "@barakah/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./i18n/config": "./src/i18n/config.ts",
+    "./i18n/format": "./src/i18n/format.ts",
+    "./i18n/dictionaries": "./src/i18n/dictionaries.ts",
+    "./i18n/server": "./src/i18n/server.ts",
+    "./i18n/client": "./src/i18n/client.tsx"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:changed": "vitest run --changed origin/develop --passWithNoTests"
+  },
+  "dependencies": {
+    "@barakah/shared": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@barakah/eslint-config": "workspace:*",
+    "@barakah/tsconfig": "workspace:*",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
