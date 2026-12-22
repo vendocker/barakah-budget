@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `pnpm setup` (or `node scripts/setup.mjs`): fresh clone or worktree -> running local system.
+// `pnpm run setup` (or `node scripts/setup.mjs`): fresh clone or worktree -> running local system.
 // Safe to rerun. Flags: --reset-db (recreate this worktree's databases), --skip-docker.
 // Only Node builtins are imported up front: dependencies are not installed yet on first run.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -1,13 +1,13 @@
 # Environments
 
-|             | Development                    | Staging                                                                     | Production                                             |
-| ----------- | ------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Runs on     | your machine                   | staging VPS                                                                 | production VPS (separate server)                       |
-| Deployed by | `pnpm dev`                     | automatically on every merge to `develop` (or manually for a hotfix branch) | pushing a `vX.Y.Z` tag on `main` + maintainer approval |
-| Image tag   | —                              | `sha-<commit>`                                                              | `vX.Y.Z` (same image, retagged)                        |
-| Database    | Docker Postgres, freely reset  | own database, base + demo data, **never real user data**                    | own database, migrations + base data only              |
-| Secrets     | `.env` files from `pnpm setup` | GitHub Environment `staging`                                                | GitHub Environment `production` (required reviewer)    |
-| `APP_ENV`   | `development`                  | `staging`                                                                   | `production`                                           |
+|             | Development                        | Staging                                                                     | Production                                             |
+| ----------- | ---------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Runs on     | your machine                       | staging VPS                                                                 | production VPS (separate server)                       |
+| Deployed by | `pnpm dev`                         | automatically on every merge to `develop` (or manually for a hotfix branch) | pushing a `vX.Y.Z` tag on `main` + maintainer approval |
+| Image tag   | —                                  | `sha-<commit>`                                                              | `vX.Y.Z` (same image, retagged)                        |
+| Database    | Docker Postgres, freely reset      | own database, base + demo data, **never real user data**                    | own database, migrations + base data only              |
+| Secrets     | `.env` files from `pnpm run setup` | GitHub Environment `staging`                                                | GitHub Environment `production` (required reviewer)    |
+| `APP_ENV`   | `development`                      | `staging`                                                                   | `production`                                           |
 
 ## Configuration
 

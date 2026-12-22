@@ -1,4 +1,4 @@
-/** Pure version checks used by `pnpm setup`. Builtins only: runs before `pnpm install`. */
+/** Pure version checks used by `pnpm run setup`. Builtins only: runs before `pnpm install`. */
 
 /** @param {string} text contents of .nvmrc */
 export function parseNvmrc(text) {

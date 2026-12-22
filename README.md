@@ -10,17 +10,17 @@ Prerequisites: **Node 22** (see `.nvmrc`), **Git**, **Docker Desktop** (or Docke
 
 ```bash
 corepack enable        # once per machine (Windows: run in an administrator terminal)
-pnpm setup             # install, env files, Postgres, migrations, demo data
+pnpm run setup         # install, env files, Postgres, migrations, demo data
 pnpm dev               # web http://localhost:3000 · api http://localhost:4000/api/health
 ```
 
 No pnpm yet? `node scripts/setup.mjs` does the same and uses pnpm through Corepack.
 
-`pnpm setup` is safe to run again at any time, and works in every [git worktree](docs/workflow.md#git-worktrees) with its own ports and databases.
+`pnpm run setup` is safe to run again at any time, and works in every [git worktree](docs/workflow.md#git-worktrees) with its own ports and databases.
 
 ### Environment files
 
-`pnpm setup` writes these from the `.env.example` files and never overwrites values you've changed. To create them by hand, copy each example and adjust as needed. **Never commit them**: they're git-ignored.
+`pnpm run setup` writes these from the `.env.example` files and never overwrites values you've changed. To create them by hand, copy each example and adjust as needed. **Never commit them**: they're git-ignored.
 
 `apps/api/.env`:
 

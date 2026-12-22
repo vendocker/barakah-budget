@@ -87,7 +87,7 @@ E:\barakah-budget.worktrees\fix-login\
 git fetch origin
 git worktree add ../barakah-budget.worktrees/feat-budgets -b feat/budgets origin/develop
 cd ../barakah-budget.worktrees/feat-budgets
-pnpm setup
+pnpm run setup
 pnpm dev
 ```
 
@@ -110,7 +110,7 @@ pnpm worktree:clean      # lists databases of removed worktrees and asks before 
 | Web / API ports    | 3000 / 4000                                     | 3010 / 4010 (next free pair: +10 each)                                                                                           |
 | Postgres / Mailpit | shared container (`barakah-dev`) on 5432 / 8025 | same                                                                                                                             |
 
-- `pnpm setup` derives all of this and writes it into that worktree's `apps/api/.env` and `apps/web/.env.local`. Rerunning keeps the same ports.
+- `pnpm run setup` derives all of this and writes it into that worktree's `apps/api/.env` and `apps/web/.env.local`. Rerunning keeps the same ports.
 - pnpm's store is shared machine-wide, so installing in a new worktree is fast and light on disk.
 - E2E runs (`pnpm test:e2e:changed`) in a worktree use that worktree's own test database, so parallel worktrees never wipe each other's data.
 
