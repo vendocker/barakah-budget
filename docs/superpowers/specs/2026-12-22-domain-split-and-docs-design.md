@@ -160,7 +160,7 @@ All validated with Zod at request time, like `apps/web/src/config/env.ts`.
   - **Developers**: getting-started, workflow, environments, architecture, database, runbooks, ADRs
 - Section order and titles via Fumadocs `meta.json` files inside `docs/`. Any frontmatter added to existing `.md` files must keep them readable on GitHub.
 - Relative links between `.md` files must work both on GitHub and on the docs site.
-- Links that leave `docs/` (e.g. `docs/runbooks/rotate-secrets.md` → `../../SECURITY.md`), my call: the docs site rewrites them to GitHub URLs on the repo's default branch. The repo URL comes from one config value, defaulting to `https://github.com/KhalidHasan03/barakah-budget`. Part 2's installer will reuse the same value.
+- Links that leave `docs/` (e.g. `docs/runbooks/rotate-secrets.md` → `../../SECURITY.md`), my call: the docs site rewrites them to GitHub URLs on the repo's default branch. The repo URL comes from one config value, defaulting to `https://github.com/vendocker/barakah-budget`. Part 2's installer will reuse the same value.
 - Built-in Fumadocs search (local, no external service).
 - Header links: logo → `SITE_URL`, "Open app" → `APP_URL`.
 

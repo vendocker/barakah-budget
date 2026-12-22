@@ -21,7 +21,7 @@
 - Dev ports (+10 per worktree offset): web **3000**, site **3001**, docs **3002**, api **4000**.
 - Env is read at request time (build once, promote). No env value may be baked into an image, except the docs repo URL used when compiling Markdown.
 - Docs content stays in `docs/`. `docs/superpowers/**` is never published. Existing relative links must keep working on GitHub (`scripts/lib/doc-links.test.mjs` stays green).
-- Docs repo URL default: `https://github.com/KhalidHasan03/barakah-budget`, branch `develop`.
+- Docs repo URL default: `https://github.com/vendocker/barakah-budget`, branch `develop`.
 - i18n guarantee holds: TypeScript and a unit test fail when a key is missing from `bn`.
 - `next/font` and Next 16 APIs: read `node_modules/next/dist/docs/` before writing Next code (see `apps/web/AGENTS.md`). For Fumadocs, follow the installed version's docs: the names in Task 6 are the intended ones, so verify them against v17.
 - No visible "Loading…" text in any UI: loading states use `Skeleton` plus visually hidden status text. Existing `apps/web/src/app/(app)/loading.tsx` already complies; keep it.
@@ -382,7 +382,7 @@ expect(await pickPortOffset([], async (p) => !busy.has(p))).toBe(2);
 
 **Interfaces:**
 
-- `DOCS_REPO = { url: 'https://github.com/KhalidHasan03/barakah-budget', branch: 'develop' }` in `lib/repo.ts` (build-time constant)
+- `DOCS_REPO = { url: 'https://github.com/vendocker/barakah-budget', branch: 'develop' }` in `lib/repo.ts` (build-time constant)
 - `repoLinkFor(fromFile: string, href: string, opts: { repoRoot: string; docsDir: string; repo: { url: string; branch: string } }): string | null` returns a GitHub `blob` URL when `href` is relative and resolves outside `docsDir`, otherwise `null`. Anchors are kept.
 - `remarkRepoLinks(opts)`: a remark plugin that applies `repoLinkFor` to link nodes. It is registered in `source.config.ts`.
 - `DocsEnvSchema` / `loadDocsEnv()`: `{ APP_ENV, PORT (default 3002), SITE_URL: url, APP_URL: url }`
