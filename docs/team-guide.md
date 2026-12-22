@@ -1,0 +1,136 @@
+# টিম গাইড: তিনজনে মিলে অ্যাপ বানানো
+
+এই গাইড তিনজনের জন্য: দুজন Claude Code দিয়ে কাজ করবেন, একজন ChatGPT Pro (Codex) দিয়ে। কাজগুলো লেখা আছে
+`docs/superpowers/plans/`-এ, প্রতিটা প্ল্যান একটা PR। GitHub Issue #1–#13 এই প্ল্যানগুলোরই।
+
+এখানে তিনজনকে বলা হয়েছে:
+
+- **ক:** Claude, মূল কাঠামো বানাবেন
+- **খ:** Claude, review করবেন আর ট্যাবগুলো বানাবেন
+- **গ:** ChatGPT Pro
+
+## কে কোনটা করবেন
+
+প্রথম পাঁচটা প্ল্যান (০১–০৫) একটার উপর আরেকটা দাঁড়িয়ে, তাই একসাথে একজনই করতে পারেন। ০৫-এর পরে তিনজন একসাথে কাজ
+করতে পারবেন।
+
+| ধাপ | ক (Claude)                  | খ (Claude)                     | গ (ChatGPT Pro)                                   |
+| --- | --------------------------- | ------------------------------ | ------------------------------------------------- |
+| ১   | ০১ UI-র ভিত                 | ক-এর PR review                 | (০১ merge হওয়া পর্যন্ত অপেক্ষা, repo পড়ে নেওয়া)      |
+| ২   | ০২ মূল ডেটা আর অ্যাপের কাঠামো | ক-এর PR review                 | ডোমেইন ভাগের প্ল্যান, Task 3: `apps/site` (ল্যান্ডিং) |
+| ৩   | ০৩ সাইন-ইন                  | ক-এর PR review                 | ডোমেইন ভাগ, Task 4 আর 5                           |
+| ৪   | ০৪ সংসার আর আমন্ত্রণ          | ক-এর PR review                 | ডোমেইন ভাগ, Task 6: `apps/docs` (Fumadocs)        |
+| ৫   | ০৫ মাস, আয়, হিসাবের কার্ড    | ক-এর PR review                 | ডোমেইন ভাগ, Task 7 আর 8: deploy, CI, docs         |
+| ৬   | ০৮ সঞ্চয়ের খাত               | ০৬ পরিকল্পনা আর কেনার আগে যাচাই | ০৭ খরচ আর টাকা সরানো                              |
+| ৭   | ০৯ মাস বন্ধ করা              | ১০ রিমাইন্ডার                   | ১১ PWA                                            |
+| ৮   | ১২ Supabase থেকে ডেটা আনা   | ১২-এর review                   | ০৯, ১০, ১১-এর review                              |
+| ৯   | —                           | ১৩ গ্রাফ (নতুন অ্যাপ চালুর পরে)    | ১৩-এর review                                      |
+
+কেন এভাবে ভাগ করা হলো:
+
+- **ক পাচ্ছেন ০১–০৫, ০৮, ০৯, ১২:** এগুলো সবচেয়ে বড় আর সবকিছু ছুঁয়ে যায় (ডাটাবেস, ঢোকার অনুমতি, টাকার হিসাব)।
+  প্ল্যানগুলো Claude Code-এর "superpowers" skill ধরে লেখা, তাই Claude-এ সবচেয়ে ভালো ফল আসবে। একজনের হাতে থাকলে নাম আর
+  কাঠামো এক থাকে।
+- **খ শুরুতে review করবেন:** ক যখন কাঠামো বানাচ্ছেন, খ প্রতিটা PR খুঁটিয়ে দেখবেন। এতে খ পুরো কোড চিনে ফেলবেন, পরে ০৬, ১০
+  আর ১৩ নিজে বানাতে সুবিধা হবে।
+- **গ পাচ্ছেন আলাদা আর সীমিত কাজ:** ল্যান্ডিং, docs সাইট আর deploy নতুন ফোল্ডারে হয়, অ্যাপের কাঠামোর সাথে কম জড়ায়।
+  তাই গ প্রথম দিন থেকেই কাজ করতে পারবেন, কারও জন্য বসে থাকতে হবে না। পরে ০৭ আর ১১ পরিষ্কারভাবে সীমিত কাজ, অন্য ধরনের AI
+  দিয়ে করলেও ঝুঁকি কম।
+- **review সবসময় অন্যজন করবেন:** কেউ নিজের PR নিজে review বা merge করবেন না। Claude-এর লেখা কোড ChatGPT দিয়ে, ChatGPT-এর
+  লেখা কোড Claude দিয়ে review করলে এমন ভুল বেশি ধরা পড়ে, যা একই AI নিজে চোখ এড়িয়ে যায়।
+
+## কাজের নিয়ম (তিনজনের জন্যই)
+
+1. **Issue নিজের নামে নিন:** কাজ শুরুর আগে GitHub-এ নিজের Issue নিজের নামে assign করুন।
+2. **এক প্ল্যান = এক ব্রাঞ্চ = এক PR:** ব্রাঞ্চের নাম আর PR-এর শিরোনাম প্ল্যানে আর Issue-তে লেখা আছে। ব্রাঞ্চ খুলবেন
+   সর্বশেষ `develop` থেকে।
+3. **আগের প্ল্যান merge না হলে শুরু নয়:** প্রতিটা Issue-তে "Depends on" লেখা আছে। ব্যতিক্রম শুধু ধাপ ৬: ০৭ আর ০৮ শুরু
+   করা যায় ০৬ review-এ থাকা অবস্থায়। তবে merge হবে ক্রমানুসারে: ০৬, তারপর ০৭, তারপর ০৮।
+4. **প্রতিদিন `develop` টানুন:** কাজের মাঝে অন্য কারও PR merge হলে নিজের ব্রাঞ্চ `develop`-এর উপর rebase করুন।
+5. **PR খোলার আগে সব চেক:** `pnpm lint`, `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`। এরপর
+   `pnpm dev` চালিয়ে ৩৯০×৮৪৪ মাপে স্ক্রিনগুলো নিজের চোখে দেখুন, বাংলা আর ইংরেজি দুই ভাষায়, গাঢ় আর হালকা দুই থিমে।
+6. **PR-এর বিবরণ:** PR template পূরণ করুন, আর বিবরণে `Closes #<Issue নম্বর>` লিখুন।
+7. **AI-এর কাজ নিজে পড়ুন:** AI কী লিখল, PR খোলার আগে নিজে একবার পড়ুন। কোনো টেস্ট বাদ দেওয়া, টেস্ট দুর্বল করা বা
+   `skip` করা চলবে না।
+8. **merge করবেন repo-র মালিক:** review পাস হলে মালিক squash-merge করবেন।
+9. **আটকে গেলে জানান:** প্ল্যানে কোনো কিছু ভুল বা অস্পষ্ট মনে হলে AI-কে আন্দাজে চালাতে দেবেন না। Issue-তে লিখে
+   জানান।
+
+## শুরু করার আগে একবার
+
+```bash
+git clone https://github.com/vendocker/barakah-budget.git
+cd barakah-budget
+pnpm run setup
+git clone https://github.com/dev-taki/barakah-budget ../dev-taki-ref
+git -C ../dev-taki-ref checkout 4b1ed85
+```
+
+দ্বিতীয় clone-টা পুরোনো লাইভ অ্যাপের কোড। প্ল্যানগুলো এখান থেকে বৈশিষ্ট্য আর টেস্ট নিতে বলে। এটা শুধু পড়ার জন্য, এখানে
+কিছু বদলাবেন না।
+
+## ক আর খ: Claude Code দিয়ে
+
+1. repo-র ফোল্ডারে নতুন Claude Code session খুলুন। প্রতিটা প্ল্যানের জন্য আলাদা নতুন session নিন, আগের session চালিয়ে
+   যাবেন না।
+2. superpowers plugin চালু আছে কিনা দেখে নিন।
+3. Issue-তে দেওয়া prompt-টা paste করুন। যেমন ০২-এর জন্য:
+
+   ```text
+   Implement docs/superpowers/plans/app-parity/02-core-data-and-shell.md.
+   Read docs/superpowers/plans/app-parity/README.md first: its Global Constraints apply to every task.
+   Branch from an up-to-date origin/develop as the plan says, work task by task with the tests first,
+   run the PR template's checks, then open the PR with the title the plan gives.
+   ```
+
+4. বড় প্ল্যানে (০২, ০৩, ০৮) Claude জিজ্ঞেস করলে "subagent-driven" বেছে নিন। বাকিগুলোতে সাধারণভাবে চালালেই হবে।
+5. **review-এর জন্য (খ):** PR-এর ব্রাঞ্চ checkout করে নতুন session-এ `/code-review high <PR নম্বর>` চালান। যেগুলো সত্যিকারের
+   ভুল, PR-এ মন্তব্য করে জানান।
+
+**একটা অ্যাকাউন্ট দুজনে ব্যবহার করলে:** দুজনের কাজ একই usage সীমা থেকে খরচ হয়। দুজন একসাথে বড় session চালালে সীমা
+তাড়াতাড়ি ফুরিয়ে যেতে পারে, তখন কাজ মাঝপথে থেমে যাবে। তাই ভারী কাজ (ক-এর build) আর হালকা কাজ (খ-এর review)
+একই সময়ে রাখুন। দুজনে একসাথে দুটো বড় প্ল্যান চালানো এড়িয়ে চলুন।
+
+## গ: ChatGPT Pro (Codex) দিয়ে
+
+Codex-এ Claude-এর superpowers skill নেই, তাই প্ল্যানের নিয়মগুলো prompt-এ নিজে বলে দিতে হয়।
+
+1. Codex-এ GitHub-এর `vendocker/barakah-budget` repo যুক্ত করুন।
+2. environment-এর setup script-এ উপরের "শুরু করার আগে একবার" অংশের কমান্ডগুলো দিন, যাতে `../dev-taki-ref`-ও থাকে।
+   এর জন্য internet access চালু রাখতে হবে।
+3. এই prompt দিন, প্ল্যানের নাম বদলে:
+
+   ```text
+   You are implementing one plan in this repository. Read these files fully before writing code:
+   - docs/superpowers/plans/app-parity/README.md (Global Constraints apply to every task)
+   - docs/superpowers/plans/app-parity/07-expenses-transfers.md (the plan to implement)
+   - apps/web/AGENTS.md (Next.js in this repo is newer than your training data: read
+     node_modules/next/dist/docs/ before writing Next.js code)
+
+   Rules:
+   - Create the branch the plan names from the latest origin/develop.
+   - Do the tasks in order. For each step: write the failing test, run it and see it fail,
+     write the code, run it and see it pass, then commit with the message the plan gives.
+   - Never skip, weaken or delete a test to make it pass. If a step cannot be done as written,
+     stop and explain why instead of guessing.
+   - Behaviour, copy and test cases come from ../dev-taki-ref at the files the plan names.
+   - Before opening the PR run: pnpm lint, pnpm typecheck, pnpm test:changed, pnpm test:e2e:changed.
+   - Open the PR against develop with the title the plan gives, fill in
+     .github/pull_request_template.md, and add "Closes #<issue>".
+   ```
+
+4. ডোমেইন ভাগের কাজের জন্য প্ল্যান ফাইল হবে `docs/superpowers/plans/2026-12-22-domain-split-and-docs.md`। prompt-এ লিখে
+   দিন, এবার কোন Task-গুলো করতে হবে (যেমন "Do only Task 3")। ডোমেইন ভাগের ডিজাইন স্পেকও পড়তে বলুন:
+   `docs/superpowers/specs/2026-12-22-domain-split-and-docs-design.md`।
+5. **review-এর জন্য:** Codex-কে PR-এর লিংক দিয়ে বলুন, প্ল্যানের সাথে মিলিয়ে ভুল খুঁজতে। শুধু সত্যিকারের ভুল PR-এ মন্তব্য
+   হিসেবে লিখুন, রুচির ব্যাপার নয়।
+
+## সবচেয়ে ভালো ফল পেতে
+
+- **ছোট রাখুন:** এক session-এ এক প্ল্যান। session অনেক লম্বা হয়ে গেলে কাজ commit করে নতুন session-এ বাকিটা চালান।
+- **আগে টেস্ট:** প্ল্যানের প্রতিটা ধাপে আগে টেস্ট লেখা আছে। AI এটা এড়িয়ে গেলে থামিয়ে মনে করিয়ে দিন।
+- **চোখে দেখুন:** টেস্ট পাস মানেই স্ক্রিন ঠিক নয়। mockup (`docs/superpowers/design/mobile-ui/*.html`) পাশে খুলে মিলিয়ে
+  দেখুন।
+- **লাইভ অ্যাপ জেতে:** mockup আর পুরোনো অ্যাপের আচরণ বা লেখায় অমিল হলে পুরোনো অ্যাপ (dev-taki) যা করে, সেটাই ঠিক।
+  ব্যতিক্রম শুধু রং, ফন্ট আর চেহারা।
+- **নিজে বদলাবেন না:** প্ল্যানের বাইরে "উন্নতি" যোগ করবেন না। নতুন অ্যাপ চালুর আগে সবকিছু পুরোনো অ্যাপের হুবহু থাকবে।
