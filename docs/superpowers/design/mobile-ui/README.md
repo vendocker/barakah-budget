@@ -55,7 +55,8 @@ Charts, the first improvement after the migration (plan 13, not part of parity):
   | chart: need     | `#7fa8c9` | `#3f6f93` |
   | chart: neutral  | `#6b7a72` | `#6b7a72` |
 
-- Fonts: Hind Siliguri for Bangla, Instrument Sans for Latin text and numbers.
+- Fonts: Noto Sans Bengali for Bangla (its digits are clear; Hind Siliguri's ১ reads like ৯),
+  Instrument Sans for Latin text and numbers.
 - Icons: lucide only (lucide-react in the app), stroke 2, no emoji.
 - Touch targets are at least 44px; icon-only buttons carry an `aria-label`.
 - Loading uses the shadcn `Skeleton`, with a screen-reader-only status.
