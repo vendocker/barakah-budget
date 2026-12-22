@@ -216,6 +216,10 @@
   font-size: 1.45rem;
   font-weight: 500;
 }
+/* Noto Sans Bengali runs slightly wider; this keeps the heading on one line. */
+:lang(bn) .calc-head h2 {
+  word-spacing: -0.06em;
+}
 .calc-form {
   display: grid;
   gap: var(--space-4);

@@ -659,7 +659,7 @@ a:hover {
 }
 
 /* ---- Bangla ---------------------------------------------------------------- */
-/* Fraunces and Instrument Sans have no Bengali glyphs; the stacks above fall back to Hind Siliguri. */
+/* Fraunces and Instrument Sans have no Bengali glyphs; the stacks above fall back to Noto Sans Bengali. */
 :lang(bn) {
   line-height: 1.7;
 }

@@ -52,7 +52,7 @@ If the web app says it can't reach the server, check that the API is running on 
 
 ### Building
 
-`pnpm build` needs network access the first time: `next/font` downloads Fraunces, Instrument Sans and Hind Siliguri from Google Fonts at build time and serves them from your own domain.
+`pnpm build` needs network access the first time: `next/font` downloads Fraunces, Instrument Sans and Noto Sans Bengali from Google Fonts at build time and serves them from your own domain.
 
 ## Languages
 
@@ -60,7 +60,7 @@ The whole interface is available in English and Bangla (বাংলা).
 
 - On a first visit, a dialog asks which language to use. The choice is saved in the `barakah_lang` cookie (read by the server, so pages render in the right language with no flicker) and in `localStorage`.
 - The **EN | বাংলা** switch in the header changes the language in place, without losing what you've typed.
-- Text lives in typed dictionaries: `apps/web/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages and the seeded category names are translated through the `api` and `data` maps.
+- Text lives in typed dictionaries: `packages/ui/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages and the seeded category names are translated through the `api` and `data` maps.
 - Amounts and dates use Latin digits in both languages (for example `1,50,000.50৳`), so figures are easy to compare.
 
 ## Self-hosting

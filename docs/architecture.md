@@ -23,6 +23,7 @@
 | `apps/web`                                    | Next.js (App Router), standalone output. Reads config at request time.                    |
 | `apps/api`                                    | NestJS (ESM), Prisma 7 with the `pg` driver adapter. The only database owner.             |
 | `packages/shared`                             | Zod schemas and types shared by web and API (env parsing, health contract).               |
+| `packages/ui`                                 | Shared look for the web apps: design tokens, themes, fonts, components and i18n.          |
 | `packages/eslint-config`, `packages/tsconfig` | Shared lint and TypeScript settings.                                                      |
 | `scripts/`                                    | Cross-platform Node scripts: `setup`, targeted checks, worktree cleanup, release helpers. |
 | `deploy/`                                     | Compose files (dev, self-host, server), Caddyfile, server scripts.                        |
