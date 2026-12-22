@@ -1,8 +1,8 @@
 'use client';
 
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { isLocale, type Locale, LOCALE_STORAGE_KEY } from '../../i18n/config';
-import { persistLocale, useI18n } from '../../i18n/client';
+import { isLocale, type Locale, LOCALE_STORAGE_KEY } from '@barakah/ui/i18n/config';
+import { persistLocale, useI18n } from '@barakah/ui/i18n/client';
 import { BrandLogo } from '../brand';
 
 const DISMISSED_KEY = 'barakah_lang_dismissed';

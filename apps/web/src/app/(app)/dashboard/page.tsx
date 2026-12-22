@@ -4,7 +4,7 @@ import { TransactionForm } from '../../../components/ledger/transaction-form';
 import { TransactionsTable } from '../../../components/ledger/transactions-table';
 import { Card, EmptyState, PageHeader, StatCard } from '../../../components/ui/blocks';
 import { Money } from '../../../components/ui/money';
-import { getI18n } from '../../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { translateDataName } from '../../../i18n/translate';
 import {
   getAccounts,

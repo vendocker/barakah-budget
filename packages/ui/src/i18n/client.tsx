@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { type Locale, LOCALE_COOKIE, LOCALE_MAX_AGE_SECONDS, LOCALE_STORAGE_KEY } from './config';
+import { type Locale, LOCALE_STORAGE_KEY } from './config';
+import { localeCookieString } from './cookie';
 import { type Dictionary, dictionaries } from './dictionaries';
 import { type Formatters, makeFormatters } from './format';
 
@@ -16,9 +17,11 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 /** Saves the choice where the server (cookie) and this browser (localStorage) can find it. */
-export function persistLocale(locale: Locale) {
-  const secure = window.location.protocol === 'https:' ? '; secure' : '';
-  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_MAX_AGE_SECONDS}; samesite=lax${secure}`;
+export function persistLocale(locale: Locale, cookieDomain?: string) {
+  document.cookie = localeCookieString(locale, {
+    secure: window.location.protocol === 'https:',
+    domain: cookieDomain,
+  });
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   } catch {
@@ -28,9 +31,12 @@ export function persistLocale(locale: Locale) {
 
 export function I18nProvider({
   locale: serverLocale,
+  cookieDomain,
   children,
 }: {
   locale: Locale;
+  /** Shares the choice across subdomains, e.g. `.example.com`. Host-only when unset. */
+  cookieDomain?: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -40,12 +46,12 @@ export function I18nProvider({
 
   const setLocale = useCallback(
     (next: Locale) => {
-      persistLocale(next);
+      persistLocale(next, cookieDomain);
       setPicked(next);
       document.documentElement.lang = next;
       router.refresh();
     },
-    [router],
+    [router, cookieDomain],
   );
 
   const value = useMemo(

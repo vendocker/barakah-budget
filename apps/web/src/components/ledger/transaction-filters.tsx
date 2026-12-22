@@ -1,6 +1,6 @@
 import type { Account, Category } from '@barakah/shared';
 import Link from 'next/link';
-import { getI18n } from '../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { translateDataName } from '../../i18n/translate';
 import type { TransactionFilters as Filters } from '../../lib/filters';
 

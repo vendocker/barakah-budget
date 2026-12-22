@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { bn } from '../i18n/bn';
-import { en } from '../i18n/en';
+import { bn, en } from '@barakah/ui/i18n/dictionaries';
 import { describeFailure } from './messages';
 
 const fail = (status: number, extra: object = {}) => ({

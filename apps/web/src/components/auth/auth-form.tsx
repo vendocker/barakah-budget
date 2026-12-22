@@ -3,7 +3,7 @@
 import { AuthUserSchema, PASSWORD_MIN } from '@barakah/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 import { translateFieldErrors } from '../../i18n/translate';
 import { browserApi } from '../../lib/browser-api';
 import { describeFailure, isOffline } from '../../lib/messages';

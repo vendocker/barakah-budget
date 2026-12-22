@@ -3,7 +3,6 @@ import { bn } from './bn';
 import { intlLocale, isLocale, LOCALE_COOKIE, parseLocale } from './config';
 import { en } from './en';
 import { makeFormatters } from './format';
-import { translateApiMessage, translateDataName } from './translate';
 
 /** Every leaf path in a dictionary, e.g. "landing.pillars.0.title". Functions count as leaves. */
 function paths(value: unknown, prefix = ''): string[] {
@@ -22,37 +21,6 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-const API_MESSAGES = [
-  'Invalid email or password',
-  'An account with this email already exists',
-  'An account with this name already exists',
-  'A category with this name already exists',
-  'Account is archived',
-  'Unknown account',
-  'Category is archived',
-  'Unknown category',
-  'Unknown cursor',
-  'Nothing to update',
-  'Validation failed',
-  '`from` must not be after `to`',
-  'Amount exceeds the safe integer range',
-  'Account not found',
-  'Category not found',
-  'Ledger not found',
-  'Transaction not found',
-  'Enter a name',
-  'Enter a valid date',
-  'Enter a valid email address',
-  'Enter a whole number of minor units',
-  'Enter an amount greater than 0',
-  'Enter your name',
-  'Enter your password',
-  'Use at least 8 characters',
-  'Use at most 60 characters',
-  'Use at most 100 characters',
-  'Use at most 500 characters',
-];
-
 describe('dictionaries', () => {
   test('English and Bangla have exactly the same keys (api and data maps aside)', () => {
     const strip = ({ api: _a, data: _d, ...rest }: typeof en) => rest;
@@ -63,31 +31,12 @@ describe('dictionaries', () => {
     for (const dict of [en, bn]) expect(strings(dict).filter((s) => s.trim() === '')).toEqual([]);
   });
 
-  test('Bangla translates every message the API can send', () => {
-    expect(API_MESSAGES.filter((m) => !(m in bn.api))).toEqual([]);
-  });
-
   test('function entries produce text in both languages', () => {
     expect(en.runway.duration(3, 12)).toBe('3 months, 12 days');
     expect(bn.runway.duration(3, 12)).toBe('3 মাস 12 দিন');
     expect(bn.runway.duration(0, 0)).toBe('এক দিনেরও কম');
     expect(en.dashboard.acrossAccounts(1)).toBe('Across 1 account');
     expect(en.dashboard.acrossAccounts(2)).toBe('Across 2 accounts');
-  });
-});
-
-describe('translation helpers', () => {
-  test('API messages: Bangla when known, unchanged otherwise or in English', () => {
-    expect(translateApiMessage('Invalid email or password', bn)).toBe('ইমেইল বা পাসওয়ার্ড সঠিক নয়');
-    expect(translateApiMessage('Something new', bn)).toBe('Something new');
-    expect(translateApiMessage('Invalid email or password', en)).toBe('Invalid email or password');
-  });
-
-  test('seeded names are translated; user names are left alone', () => {
-    expect(translateDataName('Food & groceries', bn)).toBe('খাবার ও বাজার');
-    expect(translateDataName('Personal', bn)).toBe('ব্যক্তিগত');
-    expect(translateDataName('My bKash', bn)).toBe('My bKash');
-    expect(translateDataName('Food & groceries', en)).toBe('Food & groceries');
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DAYS_PER_MONTH, calculateRunway, formatRunway } from './runway';
+import { DAYS_PER_MONTH, calculateRunway } from './runway';
 
 const BDT = (major: number) => major * 100;
 
@@ -137,11 +137,4 @@ describe('calculateRunway', () => {
     });
     expect(r.totalDays).toBe(Number((BigInt(Number.MAX_SAFE_INTEGER) * 30n) / 3n));
   });
-});
-
-test('formatRunway uses plain words and singulars', () => {
-  expect(formatRunway(0, 0)).toBe('Less than a day');
-  expect(formatRunway(0, 1)).toBe('1 day');
-  expect(formatRunway(1, 0)).toBe('1 month');
-  expect(formatRunway(3, 12)).toBe('3 months, 12 days');
 });

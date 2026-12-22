@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 import { translateFieldErrors } from '../../i18n/translate';
 import type { ApiResult } from '../../lib/api-client';
 import { describeFailure, isOffline } from '../../lib/messages';
