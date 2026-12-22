@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuthForm } from '../../../components/auth/auth-form';
-import { Brand } from '../../../components/brand';
+import { Brand } from '@barakah/ui/brand';
 import { getI18n } from '@barakah/ui/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
