@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>পরিকল্পনা: খরচের ভাগ</title>
+
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sub{font-size:13px;color:#a9ae9f}
+.card{border-radius:16px;background:#111b17;border:1px solid #213530;padding:16px}
+.nav{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:#a9ae9f;text-decoration:none}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#a9ae9f}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes growX{from{transform:scaleX(0)}}
+@keyframes fadeIn{from{opacity:0}}
+.gy{transform-box:fill-box;transform-origin:50% 100%;animation:growY .34s cubic-bezier(.2,.7,.2,1) both}
+.gx{transform-origin:0 50%;animation:growX .34s cubic-bezier(.2,.7,.2,1) both}
+.fi{animation:fadeIn .2s ease-out both}
+@media (prefers-reduced-motion: reduce){.gy,.gx,.fi{animation:none}}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
+
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #090f0d; color: #eee8da; font-family: 'Hind Siliguri', 'Instrument Sans', sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px">
+<a href="Menu.html" aria-label="মেনু" style="width: 44px; height: 44px; border-radius: 22px; color: #eee8da; display: flex; align-items: center; justify-content: center"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+<div style="flex: 1; font-size: 16px; font-weight: 600; text-align: center">ডিসেম্বর ২০২৬</div>
+<a href="Trends.html" aria-label="সারাংশ" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #2d463e; color: #eee8da; display: flex; align-items: center; justify-content: center"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg></a>
+</div>
+<div style="flex: 1; overflow: hidden; padding: 4px 16px 96px; display: flex; flex-direction: column; gap: 14px">
+<a href="Trends.html" class="card" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit">
+<div style="flex: 1"><div class="sub">এখন খরচ করা যাবে</div><div style="font-size: 28px; font-weight: 600; color: #f4ecda">৳১২,৪৫০</div></div>
+<div class="sub" style="display: flex; align-items: center; gap: 4px">সারাংশ <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 16px; height: 16px"><path d="m9 18 6-6-6-6"/></svg></div>
+</a>
+<div class="card">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><div style="font-size: 16px; font-weight: 600">পরিকল্পনার ভাগ</div><div class="sub">মোট ৳২৬,৮০০</div></div>
+<div role="img" aria-label="জরুরি ৬৮%, প্রয়োজনীয় ২৪%, শখের ৮%" style="display: flex; gap: 3px; height: 16px; border-radius: 8px; overflow: hidden; margin: 14px 0 10px"><div class="gx" style="width: 68%; background: #4cc495; height: 100%; animation-delay: 0ms"></div><div class="gx" style="width: 24%; background: #7fa8c9; height: 100%; animation-delay: 90ms"></div><div class="gx" style="width: 8%; background: #e8866b; height: 100%; animation-delay: 180ms"></div></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #213530"><i class="sw" style="background: #4cc495"></i><span style="flex: 1; font-size: 15px">জরুরি</span><span class="sub">৬৮%</span><b style="width: 78px; text-align: right; font-size: 15px">৳১৮,২০০</b></div><div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #213530"><i class="sw" style="background: #7fa8c9"></i><span style="flex: 1; font-size: 15px">প্রয়োজনীয়</span><span class="sub">২৪%</span><b style="width: 78px; text-align: right; font-size: 15px">৳৬,৪০০</b></div><div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #213530"><i class="sw" style="background: #e8866b"></i><span style="flex: 1; font-size: 15px">শখের</span><span class="sub">৮%</span><b style="width: 78px; text-align: right; font-size: 15px">৳২,২০০</b></div>
+<div class="sub" style="margin-top: 8px; line-height: 1.6">গত মাসে শখে গিয়েছিল ১২%। ভাগের হিসাব শুধু তথ্য, কোনো রায় নয়।</div>
+</div>
+<div style="font-size: 18px; font-weight: 600">এই মাসের পরিকল্পনা</div>
+<div class="card" style="padding: 0; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: #4cc495"><i class="sw" style="background: #4cc495"></i>জরুরি<span style="margin-left: auto; color: #a9ae9f; font-weight: 500">৳১৮,২০০</span></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 14px; border-top: 1px solid #213530; font-size: 15px"><div>চাল<div class="sub">২৫ কেজি × ৳৭২</div></div><div>৳১,৮০০</div></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 14px; border-top: 1px solid #213530; font-size: 15px"><div>বাসা ভাড়া<div class="sub">১ × ৳১৫,০০০</div></div><div>৳১৫,০০০</div></div>
+</div>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 6px 8px 14px; background: #0d1512; border-top: 1px solid #213530">
+<a href="Plan.html" class="nav" style="color: #4cc495" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>পরিকল্পনা</a>
+<a href="Expenses.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>খরচ</a>
+<a href="Savings.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>সঞ্চয়</a>
+<a href="Income.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>আয়</a>
+</nav>
+</div>
+
+</body>
+</html>

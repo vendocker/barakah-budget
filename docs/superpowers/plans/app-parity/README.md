@@ -18,6 +18,7 @@ pull request and is sized for one fresh Claude Code session.
                                               └─ 10 reminders
                                                   └─ 11 pwa
                                                       └─ 12 supabase-migration
+                                                          └─ 13 charts (after cutover)
 ```
 
 Merge them in number order. 06, 07 and 08 touch different files apart from the status inputs
@@ -39,6 +40,11 @@ expenses).
 | 10  | `10-reminders.md`            | `feat/reminders`           | `feat: daily reminders by push and email`                       |
 | 11  | `11-pwa.md`                  | `feat/pwa`                 | `feat(web): installable PWA with offline shell`                 |
 | 12  | `12-supabase-migration.md`   | `chore/supabase-migration` | `chore: migrate live data from Supabase`                        |
+| 13  | `13-charts.md`               | `feat/charts`              | `feat(web): monthly trend, plan split and savings charts`       |
+
+13 is the first improvement after the migration, not part of parity: it starts once 12 is merged
+and the live users have moved to this app. It follows every Global Constraint below except the
+parity rule.
 
 ## Running one plan in a Claude session
 

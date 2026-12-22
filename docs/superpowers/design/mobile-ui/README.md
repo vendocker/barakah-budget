@@ -26,6 +26,16 @@ feature.
 | `Loading.html`    | Skeleton loading, no visible "Loading" text                  |
 | `PlanLight.html`  | Plan tab in the light theme                                  |
 
+Charts, the first improvement after the migration (plan 13, not part of parity):
+
+| File                    | Screen                                                     |
+| ----------------------- | ---------------------------------------------------------- |
+| `Trends.html`           | Summary: income, spent and saved per month, 6 or 12 months |
+| `TrendsLight.html`      | The same in the light theme                                |
+| `PlanTiers.html`        | Plan tab with the split by tier                            |
+| `SavingsBars.html`      | Savings tab with a bar and target per sector               |
+| `SavingsBarsLight.html` | The same in the light theme                                |
+
 ## Rules the screens follow
 
 - Dark theme is the default; light is the option. Tokens:
@@ -42,6 +52,8 @@ feature.
   | text on primary | `#090f0d` | `#f4ecda` |
   | savings         | `#d9ad5b` | `#9a6d1e` |
   | spending        | `#e8866b` | `#b4532f` |
+  | chart: need     | `#7fa8c9` | `#3f6f93` |
+  | chart: neutral  | `#6b7a72` | `#6b7a72` |
 
 - Fonts: Hind Siliguri for Bangla, Instrument Sans for Latin text and numbers.
 - Icons: lucide only (lucide-react in the app), stroke 2, no emoji.

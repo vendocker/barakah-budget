@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>সঞ্চয়: খাতের গ্রাফ</title>
+
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sub{font-size:13px;color:#a9ae9f}
+.card{border-radius:16px;background:#111b17;border:1px solid #213530;padding:16px}
+.nav{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:#a9ae9f;text-decoration:none}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#a9ae9f}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes growX{from{transform:scaleX(0)}}
+@keyframes fadeIn{from{opacity:0}}
+.gy{transform-box:fill-box;transform-origin:50% 100%;animation:growY .34s cubic-bezier(.2,.7,.2,1) both}
+.gx{transform-origin:0 50%;animation:growX .34s cubic-bezier(.2,.7,.2,1) both}
+.fi{animation:fadeIn .2s ease-out both}
+@media (prefers-reduced-motion: reduce){.gy,.gx,.fi{animation:none}}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
+
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #090f0d; color: #eee8da; font-family: 'Hind Siliguri', 'Instrument Sans', sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px">
+<a href="Menu.html" aria-label="মেনু" style="width: 44px; height: 44px; border-radius: 22px; color: #eee8da; display: flex; align-items: center; justify-content: center"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+<h1 style="margin: 0; flex: 1; font-size: 18px; font-weight: 600">সঞ্চয়ের খাত</h1>
+</div>
+<div style="flex: 1; overflow: hidden; padding: 8px 16px 96px; display: flex; flex-direction: column; gap: 14px">
+<div class="card">
+<div class="sub">মোট জমা আছে</div>
+<div style="font-size: 30px; font-weight: 600; color: #d9ad5b">৳৬৮,৫০০</div>
+<div class="sub" style="margin-top: 2px">এই মাসে জমেছে ৳৪,৮০০</div>
+</div>
+<div class="card" style="padding: 12px 16px 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px"><div style="font-size: 16px; font-weight: 600">খাত অনুযায়ী</div><span class="lg"><i style="width: 2px; height: 12px; background: #eee8da; display: inline-block"></i>লক্ষ্য</span></div>
+<div style="padding: 12px 0; border-top: 1px solid #213530">
+<div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 8px"><span>জরুরি তহবিল</span><b>৳৪২,০০০</b></div>
+<div style="position: relative; height: 10px; border-radius: 5px; background: #1b2b25"><div class="gx" style="width: 58.3%; height: 10px; border-radius: 5px; background: #4cc495; animation-delay: 0ms"></div><div aria-hidden="true" class="fi" style="animation-delay: 300ms; position: absolute; left: calc(100.0% - 1px); top: -4px; width: 2px; height: 18px; background: #eee8da; border-radius: 1px"></div></div>
+<div class="sub">লক্ষ্য ৳৭২,০০০ · ৫৮% পূর্ণ</div>
+</div><div style="padding: 12px 0; border-top: 1px solid #213530">
+<div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 8px"><span>হালাল বিনিয়োগ</span><b>৳১৫,০০০</b></div>
+<div style="position: relative; height: 10px; border-radius: 5px; background: #1b2b25"><div class="gx" style="width: 20.8%; height: 10px; border-radius: 5px; background: #d9ad5b; animation-delay: 60ms"></div><div aria-hidden="true" class="fi" style="animation-delay: 360ms; position: absolute; left: calc(69.4% - 1px); top: -4px; width: 2px; height: 18px; background: #eee8da; border-radius: 1px"></div></div>
+<div class="sub">লক্ষ্য ৳৫০,০০০ · ৩০% পূর্ণ</div>
+</div><div style="padding: 12px 0; border-top: 1px solid #213530">
+<div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 8px"><span>সদকা</span><b>৳৬,৫০০</b></div>
+<div style="position: relative; height: 10px; border-radius: 5px; background: #1b2b25"><div class="gx" style="width: 9.0%; height: 10px; border-radius: 5px; background: #e8866b; animation-delay: 120ms"></div></div>
+
+</div><div style="padding: 12px 0; border-top: 1px solid #213530">
+<div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 8px"><span>পরিবার</span><b>৳৩,০০০</b></div>
+<div style="position: relative; height: 10px; border-radius: 5px; background: #1b2b25"><div class="gx" style="width: 4.2%; height: 10px; border-radius: 5px; background: #7fa8c9; animation-delay: 180ms"></div></div>
+
+</div><div style="padding: 12px 0; border-top: 1px solid #213530">
+<div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 8px"><span>অবণ্টিত</span><b>৳২,০০০</b></div>
+<div style="position: relative; height: 10px; border-radius: 5px; background: #1b2b25"><div class="gx" style="width: 2.8%; height: 10px; border-radius: 5px; background: #6b7a72; animation-delay: 240ms"></div></div>
+
+</div>
+</div>
+<div style="display: flex; gap: 10px; padding: 0 4px; font-size: 14px; color: #a9ae9f; line-height: 1.6"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #4cc495"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>জরুরি তহবিলের লক্ষ্য = ৬ মাসের গড় খরচ। এই অ্যাপ শুধু হিসাব রাখে, আসল টাকা সরায় না।</span></div>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 6px 8px 14px; background: #0d1512; border-top: 1px solid #213530">
+<a href="Plan.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>পরিকল্পনা</a>
+<a href="Expenses.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>খরচ</a>
+<a href="Savings.html" class="nav" style="color: #4cc495" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>সঞ্চয়</a>
+<a href="Income.html" class="nav"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>আয়</a>
+</nav>
+</div>
+
+</body>
+</html>
