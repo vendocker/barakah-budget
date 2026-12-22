@@ -22,6 +22,7 @@
 2. A Bangla page uses Noto Sans Bengali after fonts move into the package, and English pages download no Bangla font. Test: Task 4 Step 2.
 3. A key missing from `bn` still fails typecheck and the i18n unit test after the dictionary moves. Test: domain split plan Task 1.
 4. The Bangla digit ১ is told apart from ৯ and ৬ in amounts (`৳১২,৪৫০`, `১৯%`). Test: Task 4 Step 2.
+5. After the font change, Bangla text is not clipped in buttons and inputs, rows keep their height, and labels do not start wrapping. Test: Task 4 Step 3.
 
 ---
 
@@ -52,4 +53,11 @@ Hind Siliguri draws ১ as a small curl that reads like ৯ or ৬, which is wro
 
 - [ ] **Step 1: Change `banglaFont`** to `Noto_Sans_Bengali` from `next/font/google`: `subsets: ['bengali']`, `weight: ['400', '500', '600', '700']`, `variable: '--font-bn'` (unchanged, so no CSS stack changes), `display: 'swap'`, `preload: false`, `fallback: ['Vrinda', 'Nirmala UI', 'sans-serif']`. Replace "Hind Siliguri" with "Noto Sans Bengali" in the CSS comment and the README note.
 - [ ] **Step 2: Verify:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Expected: PASS. Then `pnpm dev`, switch to বাংলা: the computed font of Bangla text is Noto Sans Bengali (devtools → Computed → Rendered fonts), and an amount like `৳১২,৪৫০` reads clearly; in English the network tab shows no Bengali font file.
-- [ ] **Step 3: Commit:** `feat(ui): use Noto Sans Bengali for Bangla text`, then open the PR.
+- [ ] **Step 3: Check the layout in বাংলা.** At the same size Noto Sans Bengali sits a little larger and taller than Hind Siliguri. At 390×844, on the landing page, `/login` and `/dashboard` (and every shadcn component from Task 3: Button, Input, ConfirmDialog), compare with `develop` and check:
+  1. **Nothing is clipped:** the headstroke (মাত্রা) and the marks above and below a letter (ি ী ু ূ ৃ, ঁ, and conjuncts like ক্ষ, ন্ত্র, স্ত্র) show in full inside buttons, inputs and badges. Type `কৃষ্ণচূড়া` into an input to check.
+  2. **Line height still fits:** cards, list rows and buttons keep their height within about 2px; no Bangla line touches the line above or below it.
+  3. **No new wrapping:** labels, buttons and headings that fit on one line on `develop` still fit on one line.
+
+  Where one of these fails, fix it in CSS with `line-height` (at least `1.5` for Bangla body text) or padding on that element. Do not lower the font size below today's size, and do not put the old font back. If many elements are affected, fix the shared rule (the Bangla body `line-height` in the base CSS) rather than each element, and list what changed in the PR. Attach before and after screenshots of each page in বাংলা to the PR.
+
+- [ ] **Step 4: Commit:** `feat(ui): use Noto Sans Bengali for Bangla text`, then open the PR.
