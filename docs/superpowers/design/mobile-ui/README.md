@@ -56,6 +56,11 @@ Charts, the first improvement after the migration (plan 13, not part of parity):
   | text on primary | `#090f0d` | `#f4ecda` |
   | savings         | `#d9ad5b` | `#9a6d1e` |
   | spending        | `#e8866b` | `#b4532f` |
+  | heading         | `#f4ecda` | `#14231d` |
+  | placeholder     | `#8f9689` | `#5b6458` |
+  | strong border   | `#2d463e` | `#c9bda4` |
+  | skeleton        | `#16241f` | `#e9e2d2` |
+  | skeleton bright | `#1f322b` | `#f3eee1` |
   | chart: need     | `#7fa8c9` | `#3f6f93` |
   | chart: neutral  | `#6b7a72` | `#6b7a72` |
 

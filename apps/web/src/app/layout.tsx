@@ -8,6 +8,7 @@ import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
 import '@barakah/ui/styles/tokens.css';
 import '@barakah/ui/styles/base.css';
 import './globals.css';
+import './tailwind.css';
 
 /** Public site origin, derived at request time from API_PUBLIC_URL (https://<domain>/api). */
 function siteOrigin(): URL | undefined {
