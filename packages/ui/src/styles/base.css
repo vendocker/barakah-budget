@@ -24,7 +24,7 @@ body {
     radial-gradient(1200px 600px at 85% -10%, rgb(60 196 143 / 0.07), transparent 60%),
     radial-gradient(900px 500px at -10% 10%, rgb(216 180 106 / 0.05), transparent 60%), var(--bg);
 }
-/* In the base layer so a Tailwind class on a heading or paragraph wins. */
+/* In the base layer so a Tailwind class on a heading, paragraph or link wins. */
 @layer base {
   h1,
   h2,
@@ -49,14 +49,14 @@ body {
   p {
     margin: 0;
   }
-}
-a {
-  color: var(--emerald);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-a:hover {
-  color: #6bdcae;
+  a {
+    color: var(--emerald);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    color: #6bdcae;
+  }
 }
 :focus-visible {
   outline: none;
@@ -159,6 +159,9 @@ a:hover {
   color: #1a1408;
   border-radius: var(--radius-sm);
   font-weight: 600;
+}
+.skip-link:hover {
+  color: #6bdcae;
 }
 .skip-link:focus {
   top: 1rem;

@@ -57,6 +57,7 @@ html.light {
   --color-destructive: var(--ui-spending);
   --color-skeleton: var(--ui-skeleton);
   --color-skeleton-bright: var(--ui-skeleton-bright);
+  --radius-sm: 0.25rem; /* Tailwind's own; tokens.css has another --radius-sm for today's pages */
   --radius-lg: var(--ui-radius);
   --animate-skeleton: skeleton-sweep 1.4s ease-in-out infinite;
 
@@ -81,6 +82,9 @@ html.light {
     background: transparent;
     color: inherit;
     font: inherit;
+  }
+  [data-slot='input']::placeholder {
+    opacity: 1;
   }
   [data-slot='button']:not(:disabled) {
     cursor: pointer;

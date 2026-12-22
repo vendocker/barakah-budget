@@ -22,12 +22,14 @@ export function ConfirmDialog({
 }) {
   const { t } = useI18n();
   const titleId = useId();
+  const bodyId = useId();
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={bodyId}
         className="flex max-h-full w-full flex-col gap-4.5 overflow-y-auto rounded-t-3xl border-t border-border-strong bg-card px-5 pt-2.5 pb-7 sm:max-w-sm sm:rounded-3xl sm:border sm:pt-6 sm:pb-6"
       >
         <div
@@ -38,7 +40,9 @@ export function ConfirmDialog({
           <h2 id={titleId} className="font-sans text-xl font-semibold text-heading">
             {title}
           </h2>
-          <p className="mt-1 text-[15px] text-muted-foreground">{body}</p>
+          <p id={bodyId} className="mt-1 text-[15px] text-muted-foreground">
+            {body}
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <Button variant="outline" onClick={onCancel}>

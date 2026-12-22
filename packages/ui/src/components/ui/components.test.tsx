@@ -71,11 +71,13 @@ describe('ConfirmDialog', () => {
       </I18nProvider>,
     );
 
-  test('uses the dictionary for Cancel and is labelled by its title', () => {
+  test('uses the dictionary for Cancel and is labelled and described by its text', () => {
     expect(dialog()).toContain(bn.common.cancel);
     expect(dialog()).toContain('role="alertdialog"');
     const id = /aria-labelledby="([^"]+)"/.exec(dialog())?.[1];
     expect(dialog()).toContain(`<h2 id="${id}"`);
+    const bodyId = /aria-describedby="([^"]+)"/.exec(dialog())?.[1];
+    expect(dialog()).toContain(`<p id="${bodyId}"`);
   });
 
   test('sets its own colours, so it reads on either theme', () => {

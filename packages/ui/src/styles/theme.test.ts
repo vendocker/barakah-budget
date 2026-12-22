@@ -71,8 +71,19 @@ test('every colour is exposed to Tailwind, with spending as destructive', () => 
   expect(theme).toContain('--color-destructive: var(--ui-spending);');
 });
 
-test("today's heading and paragraph defaults lose to Tailwind classes", () => {
+test("today's heading, paragraph and link defaults lose to Tailwind classes", () => {
   const layer = /@layer base \{\n([\s\S]*?)\n\}/.exec(read('./base.css'))?.[1] ?? '';
   expect(layer).toMatch(/^ {2}h1,\n {2}h2,\n {2}h3 \{/m);
   expect(layer).toMatch(/^ {2}p \{/m);
+  expect(layer).toMatch(/^ {2}a \{/m);
+  expect(layer).toMatch(/^ {2}a:hover \{/m);
+});
+
+test("rounded-sm is Tailwind's size, not the 10px --radius-sm of today's pages", () => {
+  // `@theme inline` writes the value into the class, so tokens.css cannot override it.
+  expect(css.slice(themeAt)).toContain('--radius-sm: 0.25rem;');
+});
+
+test('placeholders show at full colour in every browser', () => {
+  expect(css).toMatch(/\[data-slot='input'\]::placeholder \{\s*opacity: 1;/);
 });
