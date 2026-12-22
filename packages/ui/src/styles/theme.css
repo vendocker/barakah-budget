@@ -1,0 +1,57 @@
+/* shadcn/ui theme for the screens built with @barakah/ui components. Dark is the default; light
+   sits under <html class="light">. Variables are namespaced --ui-* so they never redefine the
+   tokens today's pages use (tokens.css). */
+:root {
+  --ui-background: #090f0d;
+  --ui-card: #111b17;
+  --ui-foreground: #eee8da;
+  --ui-primary: #4cc495;
+  --ui-primary-foreground: #090f0d;
+  --ui-muted: #1b2b25;
+  --ui-muted-foreground: #a9ae9f;
+  --ui-border: #213530;
+  --ui-savings: #d9ad5b;
+  /* Also the destructive colour. */
+  --ui-spending: #e8866b;
+  --ui-radius: 0.625rem;
+}
+
+html.light {
+  --ui-background: #f6f1e6;
+  --ui-card: #fffdf8;
+  --ui-foreground: #14231d;
+  --ui-primary: #177a54;
+  --ui-primary-foreground: #f4ecda;
+  --ui-muted: #e9e2d2;
+  --ui-muted-foreground: #5b6458;
+  --ui-border: #dcd3c0;
+  --ui-savings: #9a6d1e;
+  --ui-spending: #b4532f;
+}
+
+@theme inline {
+  --color-background: var(--ui-background);
+  --color-card: var(--ui-card);
+  --color-foreground: var(--ui-foreground);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-border: var(--ui-border);
+  --color-savings: var(--ui-savings);
+  --color-spending: var(--ui-spending);
+  --color-destructive: var(--ui-spending);
+  --radius-lg: var(--ui-radius);
+}
+
+/* Apps load Tailwind without preflight, so browsers would give our components a system font, an
+   outset border and a grey fill. Reset just these; utility classes still win over this layer. */
+@layer base {
+  :where([data-slot='button'], [data-slot='input']) {
+    margin: 0;
+    border: 0 solid;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+  }
+}
