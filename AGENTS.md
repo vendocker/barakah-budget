@@ -10,5 +10,7 @@
 - Setup is `pnpm run setup` (not `pnpm setup`). Checks before a pull request: `pnpm lint`,
   `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`.
 - Next.js in `apps/web` is newer than your training data: read `apps/web/AGENTS.md`.
+- Work economically: read only the files the task names (and what they import), run the test
+  command each step gives, run the full checks once before the pull request, keep replies short.
 - Never push to `develop` or `main` directly, merge your own pull request, commit `.env` files or
   secrets, or weaken a test to make it pass.

@@ -20,6 +20,18 @@ repository's link and asks for help, follow this file from the top.
 - If you can run commands (Claude Code, Codex), run them and show what happened. If you cannot
   (ChatGPT in a browser), give the exact command to type and ask them to paste the output back.
 
+### Keep token use low
+
+The team shares usage limits, so be economical:
+
+- **Answer short.** A few sentences per step; no long summaries or repeated recaps.
+- **Do not explore the repository** to give the tour or answer a question. Point to the file or
+  link named in this guide and let them open it. Read a file only when a step needs its content.
+- **Run only what a step needs**, and show only the relevant lines of long output.
+- **Onboarding ends at step 5.** Once they are ready to build, tell them to start the plan in a new
+  session (a fresh session is cheaper than a long one), and that `docs/team-guide.md` section
+  "token খরচ কম রাখতে" has the habits that keep costs down.
+
 ## Step 1: Who are you?
 
 Ask for their GitHub username (or read it from `gh api user --jq .login` once signed in), then find
@@ -97,7 +109,7 @@ Show them, in this order, one line each:
    - ক's issues start with #1, which depends on nothing.
    - খ starts by reviewing ক's open pull requests: `gh pr list -R vendocker/barakah-budget`.
      Show them how: check out the branch (`gh pr checkout <n>`), read the plan the PR implements,
-     run the checks, try the screens, and in Claude Code run `/code-review high <n>`. Real bugs go
+     run the checks, try the screens, and in Claude Code run `/code-review medium <n>`. Real bugs go
      in the PR as comments.
    - গ waits for #1 to be merged, and meanwhile reads the domain split spec and plan named in
      issue #14.

@@ -114,8 +114,9 @@ git -C ../dev-taki-ref checkout 4b1ed85
    run the PR template's checks, then open the PR with the title the plan gives.
    ```
 
-4. বড় প্ল্যানে (০২, ০৩, ০৮) Claude জিজ্ঞেস করলে "subagent-driven" বেছে নিন। বাকিগুলোতে সাধারণভাবে চালালেই হবে।
-5. **review-এর জন্য (খ):** PR-এর ব্রাঞ্চ checkout করে নতুন session-এ `/code-review high <PR নম্বর>` চালান। যেগুলো সত্যিকারের
+4. Claude জিজ্ঞেস করলে "Native" (একই session-এ নিজে করা) বেছে নিন, এতে token সবচেয়ে কম লাগে। "Subagent-driven" প্রতিটা ধাপে
+   নতুন করে সব পড়ে, তাই কয়েক গুণ বেশি খরচ হয়।
+5. **review-এর জন্য (খ):** PR-এর ব্রাঞ্চ checkout করে নতুন session-এ `/code-review medium <PR নম্বর>` চালান (`high` অনেক বেশি token খায়, শুধু ০২, ০৩, ০৮-এর মতো বড় PR-এ)। যেগুলো সত্যিকারের
    ভুল, PR-এ মন্তব্য করে জানান।
 
 **একটা অ্যাকাউন্ট দুজনে ব্যবহার করলে:** দুজনের কাজ একই usage সীমা থেকে খরচ হয়। দুজন একসাথে বড় session চালালে সীমা
@@ -145,6 +146,8 @@ Codex-এ Claude-এর superpowers skill নেই, তাই প্ল্য�
    - Never skip, weaken or delete a test to make it pass. If a step cannot be done as written,
      stop and explain why instead of guessing.
    - Behaviour, copy and test cases come from ../dev-taki-ref at the files the plan names.
+   - Work economically: read only the files the plan names (and what they import), run only the
+     test command each step gives, and run the full checks once, before the PR.
    - Before opening the PR run: pnpm lint, pnpm typecheck, pnpm test:changed, pnpm test:e2e:changed.
    - Open the PR against develop with the title the plan gives, fill in
      .github/pull_request_template.md, and add "Closes #<issue>".
@@ -156,9 +159,30 @@ Codex-এ Claude-এর superpowers skill নেই, তাই প্ল্য�
 5. **review-এর জন্য:** Codex-কে PR-এর লিংক দিয়ে বলুন, প্ল্যানের সাথে মিলিয়ে ভুল খুঁজতে। শুধু সত্যিকারের ভুল PR-এ মন্তব্য
    হিসেবে লিখুন, রুচির ব্যাপার নয়।
 
+## token খরচ কম রাখতে
+
+AI প্রতিটা উত্তর দেওয়ার সময় session-এর পুরো আগের কথাবার্তা আবার পড়ে। তাই session যত লম্বা, প্রতিটা বার্তার খরচ তত বেশি।
+নিচের অভ্যাসগুলো মানলে একই কাজ অনেক কম token-এ হয়, আর দুজনে ভাগ করা Claude অ্যাকাউন্টের সীমাও দেরিতে ফুরায়।
+
+- **এক কাজ, এক session:** প্রতিটা প্ল্যান, প্রতিটা review, আর onboarding আলাদা নতুন session-এ। কাজ শেষ হলে Claude Code-এ
+  `/clear`। একটা প্ল্যানের মাঝে session খুব লম্বা হয়ে গেলে commit করে `/compact` দিন, অথবা নতুন session-এ "Task 3 থেকে
+  চালিয়ে যাও" বলুন।
+- **মডেল বুঝে বাছুন:** Claude Code-এ `/model` দিয়ে সাধারণ কাজে (বেশিরভাগ প্ল্যান, review, onboarding) Sonnet রাখুন। Opus
+  শুধু কঠিন জায়গায়: ০২, ০৩, ০৮, অথবা AI একই ভুলে বারবার আটকে গেলে। Codex-এ reasoning effort সাধারণত medium রাখুন।
+- **AI-কে পুরো repo ঘাঁটতে দেবেন না:** প্ল্যানে কোন ফাইল পড়তে আর বদলাতে হবে লেখা আছে। "পুরো প্রজেক্ট বুঝে নাও" ধরনের
+  নির্দেশ দেবেন না। `../dev-taki-ref`-এর শুধু প্ল্যানে বলা ফাইলগুলো।
+- **ছোট টেস্ট আগে, সব টেস্ট শেষে:** প্রতিটা ধাপে শুধু প্ল্যানে দেওয়া নির্দিষ্ট টেস্টের কমান্ড। পুরো চেক (`pnpm lint`,
+  `typecheck`, `test:changed`, `test:e2e:changed`) PR খোলার আগে একবার।
+- **লম্বা লেখা paste করবেন না:** পুরো log বা পুরো ফাইল না দিয়ে শুধু ভুলের অংশটুকু দিন।
+- **চোখের কাজ নিজে করুন:** স্ক্রিন mockup-এর মতো হয়েছে কিনা নিজে ব্রাউজারে দেখুন। AI-কে বারবার screenshot নিয়ে মেলাতে
+  বললে অনেক token যায়।
+- **আন্দাজে ঘুরতে দেবেন না:** AI একই সমস্যায় দুই-তিনবার ব্যর্থ হলে থামিয়ে দিন, আর Issue-তে লিখে অন্যদের জিজ্ঞেস করুন।
+  ঘুরপাক খাওয়া session সবচেয়ে বেশি খরচ করে।
+- **শেখার প্রশ্ন আলাদা রাখুন:** কোনো ধারণা বুঝতে চাইলে কাজের session-এ না জিজ্ঞেস করে আলাদা ছোট session-এ জিজ্ঞেস করুন।
+  এতে কাজের session ছোট থাকে।
+
 ## সবচেয়ে ভালো ফল পেতে
 
-- **ছোট রাখুন:** এক session-এ এক প্ল্যান। session অনেক লম্বা হয়ে গেলে কাজ commit করে নতুন session-এ বাকিটা চালান।
 - **আগে টেস্ট:** প্ল্যানের প্রতিটা ধাপে আগে টেস্ট লেখা আছে। AI এটা এড়িয়ে গেলে থামিয়ে মনে করিয়ে দিন।
 - **চোখে দেখুন:** টেস্ট পাস মানেই স্ক্রিন ঠিক নয়। mockup (`docs/superpowers/design/mobile-ui/*.html`) পাশে খুলে মিলিয়ে
   দেখুন।

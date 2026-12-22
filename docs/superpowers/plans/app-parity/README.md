@@ -57,8 +57,9 @@ Branch from an up-to-date origin/develop as the plan says, work task by task wit
 run the PR template's checks, then open the PR with the title the plan gives.
 ```
 
-The session should use `superpowers:executing-plans` (or `superpowers:subagent-driven-development`
-for the larger plans 02, 03 and 08).
+The session should use `superpowers:executing-plans` (native execution): it costs the fewest
+tokens. `superpowers:subagent-driven-development` reads everything afresh for each task and costs
+several times more; use it only when asked.
 
 ## Global Constraints
 
