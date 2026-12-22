@@ -37,11 +37,11 @@ The team shares usage limits, so be economical:
 Ask for their GitHub username (or read it from `gh api user --jq .login` once signed in), then find
 their role in this table. Each role's work is explained in [docs/team-guide.md](docs/team-guide.md).
 
-| GitHub username | Role                                  | Tool        | First work                                   |
-| --------------- | ------------------------------------- | ----------- | -------------------------------------------- |
-| `KhalidHasan03` | ক: builds the app's core              | Claude Code | Issue #1, then #2, #3, #4, #5, #8, #9, #12   |
-| `mmhriad`       | খ: reviews ক's PRs, then builds tabs  | Claude Code | Review ক's PRs; then #6, #10, #13            |
-| `Khadizasriti`  | গ: landing, docs site, deploy, 07, 11 | ChatGPT Pro | Issue #14 (after #1 is merged), then #7, #11 |
+| GitHub username | Role                                                | Tool        | First work                                        |
+| --------------- | --------------------------------------------------- | ----------- | ------------------------------------------------- |
+| `KhalidHasan03` | ক: builds the app's core                            | Claude Code | Issue #1, then #2, #3, #4, #5, #8, #9, #12        |
+| `mmhriad`       | খ: reviews ক's PRs, then builds tabs                | Claude Code | Review ক's PRs; then #6, #10, #13                 |
+| `Khadizasriti`  | গ: landing, docs site, deploy, landing page, 07, 11 | ChatGPT Pro | Issue #14 (after #1 is merged), then #16, #7, #11 |
 
 If their username is not in the table, tell them to ask the repository owner which role they have,
 and continue with steps 2 to 5 meanwhile.
