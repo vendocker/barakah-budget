@@ -1,7 +1,7 @@
 'use client';
 
-import type { Locale } from '@barakah/ui/i18n/config';
-import { useI18n } from '@barakah/ui/i18n/client';
+import { useI18n } from './i18n/client';
+import type { Locale } from './i18n/config';
 
 const OPTIONS: { locale: Locale; short: string; name: string }[] = [
   { locale: 'en', short: 'EN', name: 'English' },

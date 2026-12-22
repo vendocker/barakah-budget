@@ -1,9 +1,9 @@
 'use client';
 
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { isLocale, type Locale, LOCALE_STORAGE_KEY } from '@barakah/ui/i18n/config';
-import { persistLocale, useI18n } from '@barakah/ui/i18n/client';
-import { BrandLogo } from '../brand';
+import { BrandLogo } from './brand';
+import { useI18n } from './i18n/client';
+import { isLocale, type Locale, LOCALE_STORAGE_KEY } from './i18n/config';
 
 const DISMISSED_KEY = 'barakah_lang_dismissed';
 
@@ -30,7 +30,6 @@ export function LanguageModal({ initialOpen }: { initialOpen: boolean }) {
     const frame = requestAnimationFrame(() => {
       const saved = readStorage('localStorage', LOCALE_STORAGE_KEY);
       if (isLocale(saved)) {
-        persistLocale(saved);
         setLocale(saved);
         setOpen(false);
       } else if (readStorage('sessionStorage', DISMISSED_KEY)) {

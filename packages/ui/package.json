@@ -8,7 +8,13 @@
     "./i18n/format": "./src/i18n/format.ts",
     "./i18n/dictionaries": "./src/i18n/dictionaries.ts",
     "./i18n/server": "./src/i18n/server.ts",
-    "./i18n/client": "./src/i18n/client.tsx"
+    "./i18n/client": "./src/i18n/client.tsx",
+    "./brand": "./src/brand.tsx",
+    "./language-switcher": "./src/language-switcher.tsx",
+    "./language-modal": "./src/language-modal.tsx",
+    "./fonts": "./src/fonts.ts",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./styles/base.css": "./src/styles/base.css"
   },
   "scripts": {
     "lint": "eslint .",

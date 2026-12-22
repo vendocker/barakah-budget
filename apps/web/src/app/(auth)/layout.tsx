@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Brand, BrandLogo } from '../../components/brand';
-import { LanguageSwitcher } from '../../components/i18n/language-switcher';
+import { Brand, BrandLogo } from '@barakah/ui/brand';
+import { LanguageSwitcher } from '@barakah/ui/language-switcher';
 import { getI18n } from '@barakah/ui/i18n/server';
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {

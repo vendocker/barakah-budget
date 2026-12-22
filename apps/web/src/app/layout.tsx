@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { LanguageModal } from '../components/i18n/language-modal';
+import { LanguageModal } from '@barakah/ui/language-modal';
 import { RuntimeConfigScript } from '../config/runtime-config-script';
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
-import { banglaFont, displayFont, uiFont } from './fonts';
+import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
+import '@barakah/ui/styles/tokens.css';
+import '@barakah/ui/styles/base.css';
 import './globals.css';
 
 /** Public site origin, derived at request time from API_PUBLIC_URL (https://<domain>/api). */
