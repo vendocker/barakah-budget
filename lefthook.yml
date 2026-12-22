@@ -20,6 +20,11 @@ pre-commit:
       glob: '*.ts'
       run: npx --no -- eslint --fix {staged_files}
       stage_fixed: true
+    lint-ui:
+      root: packages/ui/
+      glob: '*.{ts,tsx}'
+      run: npx --no -- eslint --fix {staged_files}
+      stage_fixed: true
     lint-scripts:
       root: scripts/
       glob: '*.mjs'

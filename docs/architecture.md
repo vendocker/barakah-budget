@@ -18,15 +18,16 @@
 
 ## Repository
 
-| Path                                          | What                                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `apps/web`                                    | Next.js (App Router), standalone output. Reads config at request time.                    |
-| `apps/api`                                    | NestJS (ESM), Prisma 7 with the `pg` driver adapter. The only database owner.             |
-| `packages/shared`                             | Zod schemas and types shared by web and API (env parsing, health contract).               |
-| `packages/eslint-config`, `packages/tsconfig` | Shared lint and TypeScript settings.                                                      |
-| `scripts/`                                    | Cross-platform Node scripts: `setup`, targeted checks, worktree cleanup, release helpers. |
-| `deploy/`                                     | Compose files (dev, self-host, server), Caddyfile, server scripts.                        |
-| `docs/`                                       | This documentation, runbooks and ADRs.                                                    |
+| Path                                          | What                                                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `apps/web`                                    | Next.js (App Router), standalone output. Reads config at request time.                                      |
+| `apps/api`                                    | NestJS (ESM), Prisma 7 with the `pg` driver adapter. The only database owner.                               |
+| `packages/shared`                             | Zod schemas and types shared by web and API (env parsing, health contract).                                 |
+| `packages/ui`                                 | Shared look: tokens, base CSS, fonts, brand, i18n dictionaries, shadcn components and the dark/light theme. |
+| `packages/eslint-config`, `packages/tsconfig` | Shared lint and TypeScript settings.                                                                        |
+| `scripts/`                                    | Cross-platform Node scripts: `setup`, targeted checks, worktree cleanup, release helpers.                   |
+| `deploy/`                                     | Compose files (dev, self-host, server), Caddyfile, server scripts.                                          |
+| `docs/`                                       | This documentation, runbooks and ADRs.                                                                      |
 
 Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build`), Vitest everywhere, ESLint + Prettier, lefthook pre-commit.
 
