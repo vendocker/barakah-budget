@@ -58,6 +58,19 @@ Charts, the first improvement after the migration (plan 13, not part of parity):
 - Fonts: Noto Sans Bengali for Bangla (its digits are clear; Hind Siliguri's ১ reads like ৯),
   Instrument Sans for Latin text and numbers.
 - Icons: lucide only (lucide-react in the app), stroke 2, no emoji.
+- Logo: the live app's logo (arch, crescent, rising arrows, handshake), recoloured to the theme
+  and kept in `logo/`. Draw it in the theme colours only; do not redraw its shape.
+
+  | File                                        | Use                                                            |
+  | ------------------------------------------- | -------------------------------------------------------------- |
+  | `icon-512.png`, `icon-192.png`              | PWA icons (mint `#4cc495` mark on `#090f0d`)                   |
+  | `icon-maskable-512.png`                     | PWA maskable icon (the mark sits inside the safe zone)         |
+  | `apple-touch-icon.png`                      | iOS home screen icon, 180px                                    |
+  | `icon-light-512.png`                        | The same icon on the light background (`#177a54` on `#f6f1e6`) |
+  | `logo-mark-dark.png`, `logo-mark-light.png` | Transparent mark, cropped square, for headers and sign-in      |
+
+  The PWA manifest's `background_color` and `theme_color` become `#090f0d`.
+
 - Touch targets are at least 44px; icon-only buttons carry an `aria-label`.
 - Loading uses the shadcn `Skeleton`, with a screen-reader-only status.
 - Names and amounts are sample data. The invite link lifetime text on
