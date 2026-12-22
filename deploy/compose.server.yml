@@ -1,0 +1,38 @@
+# Staging/production additions, layered on the self-host stack:
+#   docker compose -f compose.selfhost.yml -f compose.server.yml ...
+# Adds log rotation and an on-demand backup job:
+#   BACKUP_LABEL=predeploy docker compose -f compose.selfhost.yml -f compose.server.yml run --rm backup
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+services:
+  caddy:
+    logging: *logging
+  web:
+    logging: *logging
+  api:
+    logging: *logging
+  migrate:
+    logging: *logging
+  db:
+    logging: *logging
+
+  backup:
+    image: postgres:17-alpine
+    profiles: ['backup']
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      BACKUP_LABEL: ${BACKUP_LABEL:-manual}
+    volumes:
+      - ${BACKUP_DIR:-/opt/barakah/backups}:/backups
+    entrypoint: ['sh', '-c']
+    command:
+      # pipefail: a failed pg_dump fails the job; the file only gets its final name when complete.
+      - 'set -eu -o pipefail; f="/backups/$${BACKUP_LABEL}-$$(date +%Y%m%d-%H%M%S).sql.gz"; pg_dump -h db -U barakah barakah | gzip > "$$f.partial"; mv "$$f.partial" "$$f"'
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging

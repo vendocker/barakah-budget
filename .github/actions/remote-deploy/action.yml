@@ -1,0 +1,49 @@
+name: Remote deploy
+description: Copy the deploy files to a VPS and run deploy/server/remote-deploy.sh there over SSH.
+inputs:
+  host:
+    description: SSH host of the server (deploy user is `deploy`)
+    required: true
+  ssh-key:
+    description: Private key of the deploy user
+    required: true
+  known-hosts:
+    description: known_hosts line(s) for the server (host key pinning)
+    required: true
+  env-file:
+    description: Contents of the server .env (BARAKAH_VERSION and APP_ENV are set by the script)
+    required: true
+  tag:
+    description: Image tag to deploy, e.g. sha-<commit> or v1.4.0
+    required: true
+  app-env:
+    description: staging | production
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+        printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+    - shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+      run: |
+        scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+          deploy/compose.selfhost.yml deploy/compose.server.yml deploy/Caddyfile \
+          deploy/server/remote-deploy.sh deploy/server/backup-cron.sh "deploy@${HOST}:/opt/barakah/"
+    - shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        ENV_FILE: ${{ inputs.env-file }}
+        TAG: ${{ inputs.tag }}
+        APP_ENV: ${{ inputs.app-env }}
+      # Secrets travel on stdin, never as command-line arguments.
+      run: |
+        printf '%s\n' "$ENV_FILE" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+          "deploy@${HOST}" "bash /opt/barakah/remote-deploy.sh '${TAG}' '${APP_ENV}'"

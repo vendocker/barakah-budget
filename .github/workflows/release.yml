@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote tested images and publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      version: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag must be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::Tag ${GITHUB_REF_NAME} is not on main"; exit 1; }
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: registry
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "prefix=ghcr.io/${OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: source
+        name: Find the images staging tested
+        run: node scripts/find-release-images.mjs "$GITHUB_SHA" "${{ steps.registry.outputs.prefix }}"
+      - uses: docker/setup-buildx-action@v4
+      - name: Retag (no rebuild)
+        env:
+          PREFIX: ${{ steps.registry.outputs.prefix }}
+          SRC: sha-${{ steps.source.outputs.sha }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          for image in barakah-api barakah-web; do
+            docker buildx imagetools create \
+              -t "$PREFIX/$image:$VERSION" -t "$PREFIX/$image:latest" "$PREFIX/$image:$SRC"
+          done
+      - name: Changelog
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' "${VERSION}^" 2>/dev/null || true)
+          range=${prev:+$prev..}$VERSION
+          {
+            echo "## Changes${prev:+ since $prev}"
+            echo
+            git log "$range" --no-merges --format='- %s (%h)'
+            echo
+            echo "## Self-hosting"
+            echo
+            echo "Download \`compose.selfhost.yml\`, \`Caddyfile\` and \`env.example\` (save it as \`.env\`), set \`BARAKAH_VERSION=${VERSION}\`, then \`docker compose -f compose.selfhost.yml up -d\`."
+          } > RELEASE_NOTES.md
+      - name: Release assets
+        run: cp deploy/.env.example env.example # GitHub renames dot-files on upload
+      - uses: softprops/action-gh-release@v3
+        with:
+          body_path: RELEASE_NOTES.md
+          files: |
+            deploy/compose.selfhost.yml
+            deploy/Caddyfile
+            env.example
+
+  deploy-production:
+    name: Deploy to production
+    needs: [promote]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.PRODUCTION_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/remote-deploy
+        with:
+          host: ${{ secrets.PRODUCTION_HOST }}
+          ssh-key: ${{ secrets.PRODUCTION_SSH_KEY }}
+          known-hosts: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+          env-file: ${{ secrets.PRODUCTION_ENV_FILE }}
+          tag: ${{ needs.promote.outputs.version }}
+          app-env: production

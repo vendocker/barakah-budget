@@ -1,0 +1,193 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or branch to build (defaults to the triggering commit)
+        type: string
+        default: ''
+      push-images:
+        description: Push sha-<commit> images to GHCR
+        type: boolean
+        default: false
+    outputs:
+      sha:
+        description: The commit that was built
+        value: ${{ jobs.docker.outputs.sha }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm format:check
+
+  e2e:
+    name: API e2e (full suite)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: barakah
+          POSTGRES_PASSWORD: barakah
+          POSTGRES_DB: barakah_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U barakah" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://barakah:barakah@localhost:5432/barakah_test
+      DATABASE_URL_TEST: postgresql://barakah:barakah@localhost:5432/barakah_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+      - uses: ./.github/actions/setup
+      - run: pnpm turbo run build --filter=@barakah/shared
+      - run: pnpm test:e2e
+
+  migrations:
+    name: Prisma migration drift
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: barakah
+          POSTGRES_PASSWORD: barakah
+          POSTGRES_DB: shadow
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U barakah" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      SHADOW_DATABASE_URL: postgresql://barakah:barakah@localhost:5432/shadow
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+      - uses: ./.github/actions/setup
+      - name: Schema and committed migrations must match (run `pnpm db:migrate` if this fails)
+        run: pnpm --filter @barakah/api db:check-drift
+
+  static:
+    name: Shell scripts and workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+      - run: shellcheck deploy/server/*.sh apps/api/docker-entrypoint.sh
+      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  pr-title:
+    name: Conventional PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  main-source:
+    name: PRs to main come from develop or hotfix/*
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            develop | hotfix/*) echo "OK: $HEAD_REF -> main" ;;
+            *) echo "::error::PRs to main must come from develop or hotfix/*, not $HEAD_REF"; exit 1 ;;
+          esac
+
+  docker:
+    name: Docker images
+    needs: [checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # PR head commit, not the temporary merge commit: release promotes sha-<branch head>.
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || '' }}
+      - id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+          # Push on develop/staging builds, and on hotfix PRs from this repository (so staging can test them).
+          PUSH: >-
+            ${{ inputs.push-images || (github.event_name == 'pull_request'
+            && github.event.pull_request.head.repo.full_name == github.repository
+            && startsWith(github.head_ref, 'hotfix/')) }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          {
+            echo "sha=$sha"
+            echo "registry=ghcr.io/${OWNER,,}"
+            echo "push=$PUSH"
+            echo "develop=${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build barakah-api
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-api:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-api:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build barakah-web
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-web:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-web:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

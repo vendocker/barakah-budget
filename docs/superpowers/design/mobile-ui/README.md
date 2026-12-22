@@ -1,0 +1,51 @@
+# Mobile UI design
+
+Static mockups of every screen in the app, at phone size (390×844). Open
+`Main.html` in a browser and click through: the bottom tabs, the menu and the
+main buttons link to each other.
+
+They show the look we move to. The features and copy follow the live app
+(dev-taki/barakah-budget) exactly, per the parity rule in
+`../../specs/2026-12-22-domain-split-and-docs-design.md`. Nothing here adds a
+feature.
+
+| File              | Screen                                                       |
+| ----------------- | ------------------------------------------------------------ |
+| `Main.html`       | Sign in (email link, Google, phone). New users sign up here. |
+| `Otp.html`        | Phone code                                                   |
+| `Onboarding.html` | New household, join by invite, or personal ledger only       |
+| `Plan.html`       | Plan tab: month status and need groups                       |
+| `Classify.html`   | "Think before buying" question sheet                         |
+| `Expenses.html`   | Expenses tab                                                 |
+| `AddExpense.html` | Add expense form                                             |
+| `Savings.html`    | Savings sectors                                              |
+| `Income.html`     | Income and savings goal                                      |
+| `Menu.html`       | Side menu: ledger switch, language, theme, sign out          |
+| `Household.html`  | Members, roles and invite link                               |
+| `Reminders.html`  | Daily reminder: time, push, email                            |
+| `Loading.html`    | Skeleton loading, no visible "Loading" text                  |
+| `PlanLight.html`  | Plan tab in the light theme                                  |
+
+## Rules the screens follow
+
+- Dark theme is the default; light is the option. Tokens:
+
+  | Token           | Dark      | Light     |
+  | --------------- | --------- | --------- |
+  | background      | `#090f0d` | `#f6f1e6` |
+  | card            | `#111b17` | `#fffdf8` |
+  | muted           | `#1b2b25` | `#e9e2d2` |
+  | border          | `#213530` | `#dcd3c0` |
+  | text            | `#eee8da` | `#14231d` |
+  | muted text      | `#a9ae9f` | `#5b6458` |
+  | primary         | `#4cc495` | `#177a54` |
+  | text on primary | `#090f0d` | `#f4ecda` |
+  | savings         | `#d9ad5b` | `#9a6d1e` |
+  | spending        | `#e8866b` | `#b4532f` |
+
+- Fonts: Hind Siliguri for Bangla, Instrument Sans for Latin text and numbers.
+- Icons: lucide only (lucide-react in the app), stroke 2, no emoji.
+- Touch targets are at least 44px; icon-only buttons carry an `aria-label`.
+- Loading uses the shadcn `Skeleton`, with a screen-reader-only status.
+- Names and amounts are sample data. The invite link lifetime text on
+  `Household.html` is a placeholder: use the live app's real rule.

@@ -1,0 +1,47 @@
+{
+  "name": "barakah-budget",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.14 <23"
+  },
+  "scripts": {
+    "prepare": "lefthook install || exit 0",
+    "setup": "node scripts/setup.mjs",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:changed": "turbo run test:changed --filter=...[origin/develop]",
+    "test:e2e": "pnpm --filter @barakah/api test:e2e",
+    "test:e2e:changed": "node scripts/test-e2e-changed.mjs",
+    "db:migrate": "pnpm --filter @barakah/api db:migrate",
+    "db:seed": "pnpm --filter @barakah/api db:seed",
+    "db:studio": "pnpm --filter @barakah/api db:studio",
+    "infra:up": "docker compose -p barakah-dev -f deploy/compose.dev.yml up -d --wait",
+    "infra:down": "docker compose -p barakah-dev -f deploy/compose.dev.yml down",
+    "worktree:clean": "node scripts/worktree-clean.mjs",
+    "release:tag": "node scripts/release-tag.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "lefthook": "2.3.3",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "@swc/core",
+      "esbuild",
+      "lefthook",
+      "prisma",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}

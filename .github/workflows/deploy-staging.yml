@@ -1,0 +1,75 @@
+name: Deploy staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to put on staging (e.g. hotfix/fix-login)
+        required: true
+        default: develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: read
+    with:
+      ref: ${{ inputs.ref || github.sha }}
+      push-images: true
+
+  deploy:
+    name: Deploy to staging
+    needs: [ci]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_DOMAIN }}
+    steps:
+      # Until the staging server exists, skip the deploy (images are still built and pushed).
+      - id: secrets
+        name: Check deploy secrets
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          STAGING_ENV_FILE: ${{ secrets.STAGING_ENV_FILE }}
+        run: |
+          missing=()
+          for name in STAGING_HOST STAGING_SSH_KEY STAGING_KNOWN_HOSTS STAGING_ENV_FILE; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Staging deploy skipped::Missing secrets in the 'staging' environment: ${missing[*]}. See docs/runbooks/github-settings.md."
+            {
+              echo "### Staging deploy skipped"
+              echo "Add these secrets to the \`staging\` environment, then re-run this workflow:"
+              for m in "${missing[@]}"; do echo "- \`$m\`"; done
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.ci.outputs.sha }}
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: ./.github/actions/remote-deploy
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          ssh-key: ${{ secrets.STAGING_SSH_KEY }}
+          known-hosts: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          env-file: ${{ secrets.STAGING_ENV_FILE }}
+          tag: sha-${{ needs.ci.outputs.sha }}
+          app-env: staging

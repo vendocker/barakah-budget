@@ -1,0 +1,44 @@
+# Architecture
+
+```
+                 ┌─────────── browser ───────────┐
+                 │  window.__BARAKAH_CONFIG__    │
+                 └───────┬───────────────┬───────┘
+                         │ /             │ /api/*
+                  ┌──────▼───────────────▼──────┐
+                  │        Caddy (TLS)          │   servers / self-host only
+                  └──────┬───────────────┬──────┘
+                         │               │
+              ┌──────────▼───┐     ┌─────▼──────────┐      ┌────────────┐
+              │ apps/web     │────▶│ apps/api       │─────▶│ PostgreSQL │
+              │ Next.js      │ API_│ NestJS + Prisma│      └────────────┘
+              │ (standalone) │ INTERNAL_URL      │              ▲
+              └──────────────┘     └────────────────┘      migrate (one-shot)
+```
+
+## Repository
+
+| Path                                          | What                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `apps/web`                                    | Next.js (App Router), standalone output. Reads config at request time.                    |
+| `apps/api`                                    | NestJS (ESM), Prisma 7 with the `pg` driver adapter. The only database owner.             |
+| `packages/shared`                             | Zod schemas and types shared by web and API (env parsing, health contract).               |
+| `packages/eslint-config`, `packages/tsconfig` | Shared lint and TypeScript settings.                                                      |
+| `scripts/`                                    | Cross-platform Node scripts: `setup`, targeted checks, worktree cleanup, release helpers. |
+| `deploy/`                                     | Compose files (dev, self-host, server), Caddyfile, server scripts.                        |
+| `docs/`                                       | This documentation, runbooks and ADRs.                                                    |
+
+Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build`), Vitest everywhere, ESLint + Prettier, lefthook pre-commit.
+
+## Key rules
+
+- **Only the API touches the database.** Access rules, migrations and e2e tests live in one place.
+- **Config is validated at startup** (`parseEnv` in `packages/shared`); apps refuse to start with bad config.
+- **Build once, promote.** Images contain no environment values; staging's image ships to production unchanged ([ADR 0008](adr/0008-build-once-promote.md)).
+- **Roll forward only** with expand/contract migrations ([database.md](database.md)).
+
+## Health
+
+`GET /api/health` → `{ status: "ok", version, env, db: "up" | "down" }` (HTTP 503 when the database is down). Deploys wait until it reports the new version.
+
+Decisions and their alternatives: [docs/adr](adr/README.md).

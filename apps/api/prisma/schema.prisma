@@ -1,0 +1,168 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// ISO 4217 currencies the app supports (reference data, filled by the base seed).
+model Currency {
+  code       String   @id @db.Char(3)
+  name       String
+  minorUnits Int
+  ledgers    Ledger[]
+
+  @@map("currency")
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+/// Starter categories offered to new budgets (reference data, filled by the base seed).
+model DefaultCategory {
+  id        String       @id @default(uuid())
+  slug      String       @unique
+  name      String
+  kind      CategoryKind
+  sortOrder Int
+
+  @@map("default_category")
+}
+
+/// A person who can sign in. Email is stored lowercased and trimmed.
+model User {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     Session[]
+  memberships  LedgerMember[]
+  transactions Transaction[]
+
+  @@map("user")
+}
+
+/// A signed-in browser. `id` is the SHA-256 (hex) of the cookie token; the raw token is never stored.
+model Session {
+  id        String   @id @db.Char(64)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+enum LedgerRole {
+  OWNER
+  MEMBER
+}
+
+/// A budget: everything financial belongs to exactly one ledger. All amounts are in its currency.
+model Ledger {
+  id           String         @id @default(uuid())
+  name         String
+  currencyCode String         @db.Char(3)
+  currency     Currency       @relation(fields: [currencyCode], references: [code])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  members      LedgerMember[]
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+
+  @@map("ledger")
+}
+
+/// Who can use a ledger. Non-members never see that it exists.
+model LedgerMember {
+  ledgerId  String
+  ledger    Ledger     @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      LedgerRole
+  createdAt DateTime   @default(now())
+
+  @@id([ledgerId, userId])
+  @@index([userId])
+  @@map("ledger_member")
+}
+
+enum AccountType {
+  CASH
+  BANK
+  MOBILE_WALLET
+  CARD
+}
+
+/// Where money is kept. Archived instead of deleted so history stays intact.
+model Account {
+  id                  String        @id @default(uuid())
+  ledgerId            String
+  ledger              Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  name                String
+  type                AccountType
+  /// Minor units (e.g. paisa). May be negative (card debt).
+  openingBalanceMinor BigInt        @default(0)
+  archivedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  transactions        Transaction[]
+
+  @@unique([id, ledgerId])
+  @@unique([ledgerId, name])
+  @@map("account")
+}
+
+/// A ledger's own categories, copied from DefaultCategory when the ledger is created.
+model Category {
+  id           String        @id @default(uuid())
+  ledgerId     String
+  ledger       Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  name         String
+  kind         CategoryKind
+  sortOrder    Int           @default(0)
+  archivedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@unique([id, ledgerId])
+  @@unique([ledgerId, name])
+  @@map("category")
+}
+
+/// Money in (INCOME) or out (EXPENSE) of one account. Amount is positive, in minor units.
+/// Composite foreign keys keep the account and category in the transaction's own ledger.
+model Transaction {
+  id          String       @id @default(uuid())
+  ledgerId    String
+  ledger      Ledger       @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  accountId   String
+  account     Account      @relation(fields: [accountId, ledgerId], references: [id, ledgerId], onDelete: NoAction)
+  categoryId  String?
+  category    Category?    @relation(fields: [categoryId, ledgerId], references: [id, ledgerId], onDelete: NoAction)
+  kind        CategoryKind
+  amountMinor BigInt
+  occurredOn  DateTime     @db.Date
+  note        String?
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: NoAction)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([ledgerId, occurredOn(sort: Desc), createdAt(sort: Desc)])
+  @@index([accountId])
+  @@index([categoryId])
+  @@map("transaction")
+}

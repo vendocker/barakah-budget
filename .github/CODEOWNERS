@@ -1,0 +1,7 @@
+# Code owners are requested for review automatically.
+# Replace OWNER with real GitHub usernames or teams, then uncomment.
+# *                     @OWNER
+# /deploy/              @OWNER
+# /.github/             @OWNER
+# /apps/api/prisma/     @OWNER
+# /docs/islamic-principles.md @OWNER

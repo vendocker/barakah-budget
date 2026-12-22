@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { parse } from 'yaml';
+import { parseEnvFile } from './env-files.mjs';
+
+const deploy = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../deploy');
+const read = (f) => readFileSync(path.join(deploy, f), 'utf8');
+const selfhost = parse(read('compose.selfhost.yml'));
+const server = parse(read('compose.server.yml'));
+
+/** Variables referenced as ${VAR...} (compose) or {$VAR} (Caddy); `$$` escapes are ignored. */
+function referencedVars(text) {
+  const out = new Set();
+  for (const m of text
+    .replace(/\$\$/g, '')
+    .matchAll(/\$\{([A-Z_][A-Z0-9_]*)|\{\$([A-Z_][A-Z0-9_]*)\}/g)) {
+    out.add(m[1] ?? m[2]);
+  }
+  return out;
+}
+
+describe('compose.selfhost.yml', () => {
+  test('has exactly the release services', () => {
+    expect(Object.keys(selfhost.services).sort()).toEqual(['api', 'caddy', 'db', 'migrate', 'web']);
+  });
+
+  test('only caddy publishes ports', () => {
+    for (const [name, svc] of Object.entries(selfhost.services)) {
+      if (name === 'caddy') expect(svc.ports?.length).toBeGreaterThan(0);
+      else expect(svc.ports, name).toBeUndefined();
+    }
+  });
+
+  test('api waits for a successful migration and a healthy db', () => {
+    expect(selfhost.services.api.depends_on.migrate.condition).toBe(
+      'service_completed_successfully',
+    );
+    expect(selfhost.services.api.depends_on.db.condition).toBe('service_healthy');
+    expect(selfhost.services.migrate.command).toEqual(['migrate']);
+    expect(selfhost.services.migrate.restart).toBe('no');
+  });
+
+  test('app images are pinned to BARAKAH_VERSION', () => {
+    for (const name of ['web', 'api', 'migrate']) {
+      expect(selfhost.services[name].image, name).toMatch(/:\$\{BARAKAH_VERSION:\?[^}]*\}$/);
+    }
+  });
+
+  test('every variable used is documented in deploy/.env.example', () => {
+    const documented = new Set(parseEnvFile(read('.env.example')).keys());
+    const used = new Set([
+      ...referencedVars(read('compose.selfhost.yml')),
+      ...referencedVars(read('compose.server.yml')),
+      ...referencedVars(read('Caddyfile')),
+    ]);
+    expect([...used].filter((v) => !documented.has(v))).toEqual([]);
+  });
+});
+
+test('compose.server.yml backup service only runs on demand', () => {
+  expect(server.services.backup.profiles).toEqual(['backup']);
+});
+
+test('backup fails when pg_dump fails (pipefail)', () => {
+  expect(server.services.backup.command.join(' ')).toMatch(/-o pipefail/);
+});

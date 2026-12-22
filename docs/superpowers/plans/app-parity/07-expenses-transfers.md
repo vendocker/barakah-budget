@@ -1,0 +1,75 @@
+# 07 · Expenses tab and transfers Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** The Expenses tab: the month's expenses with who logged them and how they paid, adding an expense (linked to a plan item or classified on the spot), and moving money between the personal ledger and the household ledger.
+
+**Architecture:** `expenses` and `transfers` become Prisma models. dev-taki's `transfer_view` becomes a service method that returns one row per side the caller can read. `StatusInputsService` starts returning `expenses`, `transfersIn` and `transfersOut`; author names include expense and transfer authors.
+
+**Tech Stack:** NestJS, Prisma, Next.js 16.
+
+**Spec:** `README.md` and dev-taki `supabase/migrations/0002_budget.sql` (`expenses`, `transfers`, `transfer_view`, policies), `0003_household_rpc.sql` (author names, created-by trigger), `supabase/tests/0002_budget.test.sql` (expense/transfer cases), `src/features/expenses/*` (`ExpensesPage`, `ExpenseForm`, `TransferForm`, `api.ts`, `date.ts`) + tests. Mockups: `Expenses.html`, `AddExpense.html`.
+
+## Global Constraints
+
+- Everything in `README.md` → Global Constraints.
+- Branch `feat/expenses` from `origin/develop` after 06 is merged. PR title `feat: expenses tab and personal-household transfers`.
+- Payment methods exactly `cash`, `bkash`, `nagad`, `bank`, `card` (labels `নগদ`, `bKash`, `Nagad`, `ব্যাংক`, `কার্ড` from dev-taki copy).
+- Expenses are add-only in dev-taki's UI: no edit or delete routes are added.
+- A transfer needs write access to both ledgers (the personal owner who is a partner), is add-only, and never links two personal ledgers or a ledger to itself.
+
+## Review Focus
+
+1. **A plan item linked to an expense is deleted later:** the expense stays, its link becomes null. Test: Task 1 e2e.
+2. **An expense's `planItemId` from another ledger:** refused (404), so a partner cannot attach entries across ledgers. Test: Task 1 e2e.
+3. **A viewer of the household tries to transfer into it from their personal ledger:** refused with 403 (they can't write the household). Test: Task 1 e2e.
+4. **Viewing last month and adding an expense:** the date defaults to that month's first day, not today. Test: Task 2 port of `date.test.ts`.
+5. **An entry by someone who has since left the household:** still shown with their name and `expenses.formerMember`. Test: Task 1 e2e on author names and Task 2 port of `ExpensesPage.test.tsx`.
+
+---
+
+### Task 1: Expenses and transfers API
+
+**Files:**
+
+- Modify: `apps/api/prisma/schema.prisma` (migration `expenses_transfers`)
+- Create: `apps/api/src/expenses/{expenses.module.ts,expenses.controller.ts,transfers.controller.ts,expenses.service.ts,transfers.service.ts}`, `packages/shared/src/expenses.ts`
+- Modify: `apps/api/src/months/status-inputs.service.ts`, `apps/api/src/households/households.service.ts` (`authorNames` union)
+- Test: `apps/api/test/expenses.e2e-spec.ts`, cases in `months.e2e-spec.ts` and `households.e2e-spec.ts`
+
+**Interfaces:**
+
+- `enum PaymentMethod { CASH BKASH NAGAD BANK CARD }`.
+- `Expense { id uuid, ledgerId → Ledger (cascade), spentOn Date, name String, itemKey String, amountMinor BigInt, paymentMethod PaymentMethod, planItemId String?, tier Tier, createdById String? → User (SetNull), createdAt }`, `@@index([ledgerId, spentOn])`; composite FK `(planItemId, ledgerId)` → `PlanItem(id, ledgerId)` `ON DELETE SET NULL (plan_item_id)` as raw SQL (Prisma cannot set one column null); check amount > 0.
+- `Transfer { id uuid, fromLedgerId → Ledger (cascade), toLedgerId → Ledger (cascade), amountMinor BigInt, transferredOn Date, createdById String? → User }`; checks amount > 0, from ≠ to.
+- Schemas: `ExpenseSchema = { id, spentOn, name, itemKey, amountMinor, paymentMethod: 'cash'|'bkash'|'nagad'|'bank'|'card', planItemId: uuid | null, tier, createdBy: uuid | null, createdAt }`; create body `{ spentOn: DateOnly, name: trimmed 1–60, amountMinor: 1…999999999999, paymentMethod, planItemId: uuid | null, tier }`.
+- `TransferSideSchema = { id, direction: 'in' | 'out', counterpartName: string | null, amountMinor, transferredOn }` (dev-taki `transfer_view`: counterpart is the personal owner's display name, or the household name if the caller can read it).
+- Routes: `GET /ledgers/:ledgerId/expenses?month=` (spentOn within the month, newest first); `POST /ledgers/:ledgerId/expenses` `@LedgerWrite()`; `GET /ledgers/:ledgerId/transfers?month=` → `TransferSide[]` for this ledger's side; `POST /transfers` `{ fromLedgerId, toLedgerId, amountMinor, transferredOn }` → 201 when the caller can write both, one personal and one household; 403 otherwise; 400 for same ledger.
+
+- [ ] **Step 1: Failing e2e**, porting the expense and transfer cases of `0002_budget.test.sql`, plus Review Focus 1–3 and 5, and in `months.e2e-spec.ts`: an expense of 65000 and a transfer in of 100000 give `spent` 65000 and `income` up by 100000; the same transfer shows as `out` on the personal ledger.
+- [ ] **Step 2: Run, see it fail:** `pnpm test:e2e -- expenses months households`. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run:** same. Expected: PASS.
+- [ ] **Step 5: Commit:** `feat(api): expenses, transfers and their status inputs`
+
+### Task 2: Expenses tab, expense form, transfer form
+
+**Files:**
+
+- Create: `apps/web/src/components/expenses/{expense-list,expense-form,transfer-form,method-badge}.tsx`, `apps/web/src/lib/entry-date.ts` + test
+- Create: `apps/web/src/app/(app)/ledger/[kind]/expenses/new/page.tsx` (the full-screen form in `AddExpense.html`)
+- Modify: `…/expenses/page.tsx`, dictionaries (`expenses`, `transfer`)
+- Tests: port dev-taki `ExpensesPage.test.tsx`, `ExpenseForm.test.tsx`, `TransferForm.test.tsx`, `date.test.ts`
+
+**Interfaces:**
+
+- `defaultEntryDate(now: Date, timeZone: string, viewedMonth?: string): string` (port).
+- Expense list follows `Expenses.html`: grouped by day, method badge, name, `expenses.loggedBy` with the author name (household only; `expenses.formerMember` / `expenses.unknownAuthor`), amount in `--ui-spending`; the transfer list under `transfer.listTitle`.
+- Expense form follows `AddExpense.html` and dev-taki `ExpenseForm`: amount, name, date, plan item select (`expenses.noPlan` for none; picking one takes its tier), payment method chips. An expense with no plan item opens 06's `ClassifySheet` with `kind: 'expense'` before saving. Preview line uses `previewAdd`.
+- Transfer form: direction (`transfer.personalToHousehold` / `householdToPersonal`), amount, date; shown only when the user has a personal ledger and is a partner of the viewed household (dev-taki rule).
+
+- [ ] **Step 1: Port the tests.**
+- [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- expenses entry-date`. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Verify** at 390×844: add an expense from a plan item and one unplanned (classify opens), see the header update, transfer ৳১,০০০ to the household and see it on both ledgers, check author names with the demo partner.
+- [ ] **Step 5: Commit:** `feat(web): expenses tab with expense and transfer forms`, then open the PR.

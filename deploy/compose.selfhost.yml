@@ -1,0 +1,83 @@
+# Barakah Budget: self-host / server stack.
+# Usage: copy deploy/.env.example to .env next to this file, fill it in, then:
+#   docker compose -f compose.selfhost.yml up -d
+# Upgrade: change BARAKAH_VERSION in .env, then `docker compose pull && docker compose up -d`.
+name: barakah
+
+x-api-image: &api-image ghcr.io/${BARAKAH_OWNER:?set BARAKAH_OWNER}/barakah-api:${BARAKAH_VERSION:?set BARAKAH_VERSION}
+x-db-env: &db-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_VERSION: ${BARAKAH_VERSION:?set BARAKAH_VERSION}
+  DATABASE_URL: postgresql://barakah:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/barakah
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      BARAKAH_DOMAIN: ${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: ghcr.io/${BARAKAH_OWNER:?set BARAKAH_OWNER}/barakah-web:${BARAKAH_VERSION:?set BARAKAH_VERSION}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      API_INTERNAL_URL: http://api:4000/api
+      API_PUBLIC_URL: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}/api
+    depends_on:
+      api:
+        condition: service_started
+
+  api:
+    image: *api-image
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      CORS_ORIGIN: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # One-shot: applies pending migrations and the base seed, then exits.
+  migrate:
+    image: *api-image
+    command: ['migrate']
+    restart: 'no'
+    environment:
+      <<: *db-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: barakah
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: barakah
+    volumes:
+      - barakah-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U barakah -d barakah']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  barakah-pg:
+  caddy-data:
+  caddy-config:

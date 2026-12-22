@@ -1,0 +1,29 @@
+# Local development infrastructure, shared by every worktree.
+# Started by `pnpm setup` / `pnpm infra:up` with project name "barakah-dev".
+name: barakah-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: barakah
+      POSTGRES_PASSWORD: barakah
+      POSTGRES_DB: postgres
+    ports:
+      - '5432:5432'
+    volumes:
+      - barakah-dev-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U barakah -d postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+volumes:
+  barakah-dev-pg:
