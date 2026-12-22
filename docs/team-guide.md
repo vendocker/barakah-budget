@@ -9,6 +9,37 @@
 - **খ:** Claude, review করবেন আর ট্যাবগুলো বানাবেন
 - **গ:** ChatGPT Pro
 
+## প্রথম দিন: এক কমান্ডে শুরু
+
+নিজের AI টুলে নিচের লেখাটা paste করুন, শেষে নিজের GitHub username বসিয়ে। AI repo-র
+[`ONBOARDING.md`](../ONBOARDING.md) পড়ে ধাপে ধাপে সব করাবে: কী কী টুল লাগবে, কোড নামানো, সেটআপ, প্রজেক্টটা ঘুরিয়ে দেখানো,
+আর আপনার প্রথম Issue। প্রতিটা ধাপে কী হচ্ছে আর কেন, তাও বুঝিয়ে বলবে। আপনি বাংলায় লিখলে বাংলায় উত্তর দেবে।
+
+**Claude Code** (একটা খালি ফোল্ডারে নতুন session খুলে):
+
+```text
+https://github.com/vendocker/barakah-budget
+আমি এই প্রজেক্টে নতুন যোগ দিয়েছি, আমার GitHub username: <username>।
+repo-টা clone করো, তারপর ONBOARDING.md পড়ে আমাকে ধাপে ধাপে শুরু করাও।
+```
+
+**ChatGPT Pro: Codex-এ** (repo যুক্ত করার পর):
+
+```text
+আমি এই প্রজেক্টে নতুন যোগ দিয়েছি, আমার GitHub username: <username>।
+ONBOARDING.md পড়ে আমাকে ধাপে ধাপে শুরু করাও।
+```
+
+**ChatGPT সাধারণ chat-এ** (Codex চালু হওয়ার আগে, শুধু পথ দেখানোর জন্য):
+
+```text
+https://raw.githubusercontent.com/vendocker/barakah-budget/develop/ONBOARDING.md
+এটা আমার নতুন প্রজেক্টের onboarding গাইড, আমার GitHub username: <username>।
+এটা পড়ে আমাকে ধাপে ধাপে শুরু করাও। কমান্ডগুলো আমি নিজে চালিয়ে ফলাফল তোমাকে দেখাব।
+```
+
+পরে যেকোনো সময় আটকে গেলে একই session-এ জিজ্ঞেস করুন। নতুন session-এ "ONBOARDING.md পড়ো" বলে শুরু করলেও হবে।
+
 ## কে কোনটা করবেন
 
 প্রথম পাঁচটা প্ল্যান (০১–০৫) একটার উপর আরেকটা দাঁড়িয়ে, তাই একসাথে একজনই করতে পারেন। ০৫-এর পরে তিনজন একসাথে কাজ
