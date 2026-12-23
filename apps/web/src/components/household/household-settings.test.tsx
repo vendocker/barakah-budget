@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import type { LedgerSummary, Member } from '@barakah/shared';
+import { I18nProvider } from '@barakah/ui/i18n/client';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  createHousehold,
+  createInvite,
+  leaveHousehold,
+  removeMember,
+} from '../../lib/household-actions';
+import { HouseholdSettings } from './household-settings';
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+vi.mock('../../lib/household-actions', () => ({
+  createHousehold: vi.fn(),
+  createInvite: vi.fn(),
+  leaveHousehold: vi.fn(),
+  removeMember: vi.fn(),
+}));
+
+beforeAll(() => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  Reflect.deleteProperty(navigator, 'share');
+});
+
+const member = (userId: string, displayName: string, role: Member['role']): Member => ({
+  userId,
+  displayName,
+  role,
+  joinedAt: '2026-12-01T00:00:00.000Z',
+});
+const members = [
+  member('nadia', 'নাদিয়া', 'partner'),
+  member('arif', 'আরিফ', 'partner'),
+  member('salma', 'সালমা', 'viewer'),
+];
+const household = (role: Member['role'] = 'partner'): NonNullable<LedgerSummary['household']> => ({
+  id: 'h',
+  name: 'আমাদের সংসার',
+  ownerId: 'nadia',
+  role,
+});
+
+function setup(props: Partial<Parameters<typeof HouseholdSettings>[0]> = {}) {
+  render(
+    <I18nProvider locale="bn">
+      <HouseholdSettings
+        me="nadia"
+        household={household()}
+        members={members}
+        runsHousehold
+        {...props}
+      />
+    </I18nProvider>,
+  );
+}
+const button = (name: string) => screen.getByRole('button', { name });
+
+describe('members', () => {
+  it('shows who is who, and lets the owner remove everyone else', () => {
+    setup();
+    const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
+    expect(rows[0]).toContain('সঙ্গী · মালিক · আপনি');
+    expect(rows[1]).toContain('সঙ্গী');
+    expect(rows[1]).not.toContain('মালিক');
+    expect(rows[2]).toContain('দর্শক');
+    expect(screen.queryByRole('button', { name: 'নাদিয়া-কে সরিয়ে দিন' })).toBeNull();
+    expect(button('আরিফ-কে সরিয়ে দিন')).toBeTruthy();
+  });
+
+  it('asks before removing, then reloads the list', async () => {
+    vi.mocked(removeMember).mockResolvedValue({ ok: true });
+    setup();
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    const dialog = screen.getByRole('alertdialog', { name: 'সালমা-কে সরিয়ে দেবেন?' });
+    expect(removeMember).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'হ্যাঁ, সরিয়ে দিন' }));
+    expect(removeMember).toHaveBeenCalledWith('h', 'salma');
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('says when removing failed', async () => {
+    vi.mocked(removeMember).mockResolvedValue({ ok: false, code: 'not_owner' });
+    setup();
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
+    expect((await screen.findByRole('alert')).textContent).toBe('এটা শুধু সংসারের মালিক করতে পারেন।');
+  });
+
+  it('gives nobody but the owner the invite and remove buttons', () => {
+    setup({ me: 'arif' });
+    expect(screen.queryByRole('button', { name: /সরিয়ে দিন/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'কাউকে আমন্ত্রণ জানান' })).toBeNull();
+    expect(button('সংসার ছেড়ে যান')).toBeTruthy();
+  });
+});
+
+describe('inviting', () => {
+  it('makes a link for the chosen role and copies it', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    setup();
+    expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull();
+    await user.click(button('দর্শক হিসেবে আমন্ত্রণ'));
+    expect(createInvite).toHaveBeenCalledWith('h', 'viewer');
+    const link = `${window.location.origin}/invite/tok`;
+    expect((await screen.findByLabelText<HTMLInputElement>('আমন্ত্রণ লিংক')).value).toBe(link);
+    expect(button('দর্শক হিসেবে আমন্ত্রণ').getAttribute('aria-pressed')).toBe('true');
+    expect(button('সঙ্গী হিসেবে আমন্ত্রণ').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'শেয়ার করুন' })).toBeNull();
+    await user.click(button('কপি করুন'));
+    expect(await navigator.clipboard.readText()).toBe(link);
+    expect(await screen.findByRole('button', { name: 'কপি হয়েছে' })).toBeTruthy();
+  });
+
+  it('shares the link where the device can', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    setup();
+    await userEvent.click(button('সঙ্গী হিসেবে আমন্ত্রণ'));
+    await userEvent.click(await screen.findByRole('button', { name: 'শেয়ার করুন' }));
+    expect(share).toHaveBeenCalledWith({
+      text: 'বারাকাহ বাজেটে আমাদের সংসারে যোগ দিন:',
+      url: `${window.location.origin}/invite/tok`,
+    });
+  });
+});
+
+describe('leaving', () => {
+  it('asks first, then goes home', async () => {
+    vi.mocked(leaveHousehold).mockResolvedValue({ ok: true });
+    setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(leaveHousehold).not.toHaveBeenCalled();
+    await userEvent.click(button('হ্যাঁ, ছেড়ে যাব'));
+    expect(leaveHousehold).toHaveBeenCalledWith('h');
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+  });
+
+  it('tells the last partner what to do about the viewers', async () => {
+    vi.mocked(leaveHousehold).mockResolvedValue({ ok: false, code: 'last_partner' });
+    setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    await userEvent.click(button('হ্যাঁ, ছেড়ে যাব'));
+    expect((await screen.findByRole('alert')).textContent).toContain('আপনিই শেষ সঙ্গী');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('a household of their own', () => {
+  it('lets a viewer-only member start one', async () => {
+    vi.mocked(createHousehold).mockResolvedValue({ ok: true });
+    setup({ me: 'salma', household: household('viewer'), runsHousehold: false });
+    expect(screen.getByRole('heading', { name: 'নিজের সংসার শুরু করুন' })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('সংসারের নাম'), 'আমার সংসার');
+    await userEvent.click(button('সংসার তৈরি করুন'));
+    expect(createHousehold).toHaveBeenCalledWith('আমার সংসার');
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/ledger/household'));
+  });
+
+  it('is not offered to a partner', () => {
+    setup();
+    expect(screen.queryByRole('heading', { name: 'নিজের সংসার শুরু করুন' })).toBeNull();
+  });
+
+  it('works with no household at all: start one or join one', () => {
+    setup({ household: null, members: [], runsHousehold: false });
+    expect(screen.getByText(/এখন আপনি কোনো সংসারে নেই/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'নিজের সংসার শুরু করুন' })).toBeTruthy();
+    expect(screen.getByLabelText('আমন্ত্রণ লিংক')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'সংসার ছেড়ে যান' })).toBeNull();
+  });
+});

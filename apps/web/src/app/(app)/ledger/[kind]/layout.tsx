@@ -5,6 +5,7 @@ import { LedgerKindSchema } from '@barakah/shared';
 import { getI18n } from '@barakah/ui/i18n/server';
 import { BottomNav } from '../../../../components/shell/bottom-nav';
 import { MonthBar } from '../../../../components/shell/month-bar';
+import { RememberOnboarded } from '../../../../components/shell/remember-onboarded';
 import { SavedLocale } from '../../../../components/shell/saved-locale';
 import { TopBar } from '../../../../components/shell/top-bar';
 import { getLedgers, getMe, getSelectedHousehold } from '../../../../lib/ledger-data';
@@ -38,9 +39,12 @@ export default async function LedgerLayout({
     throw new Error('No personal ledger found for this account');
   }
 
+  const hasHousehold = ledgers.some((l) => l.household);
+
   return (
     <>
       <SavedLocale saved={me.locale} />
+      {hasHousehold && <RememberOnboarded />}
       <TopBar
         me={me}
         ledgers={ledgers}
@@ -50,6 +54,9 @@ export default async function LedgerLayout({
       <MonthBar timezone={me.timezone} />
       <main id="main" tabIndex={-1} className="flex flex-col gap-3.5 px-4 pt-1 pb-24 outline-none">
         {!ledger.canWrite && <p className="text-sm text-muted-foreground">{t.ledger.viewerNote}</p>}
+        {!hasHousehold && (
+          <p className="text-sm text-muted-foreground">{t.ledger.noHouseholdNote}</p>
+        )}
         {children}
       </main>
       <BottomNav kind={kind.data} timezone={me.timezone} />

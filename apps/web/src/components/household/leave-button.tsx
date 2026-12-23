@@ -1,0 +1,52 @@
+'use client';
+
+import { Button } from '@barakah/ui/components/ui/button';
+import { ConfirmDialog } from '@barakah/ui/components/ui/confirm-dialog';
+import { useI18n } from '@barakah/ui/i18n/client';
+import { LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { leaveHousehold } from '../../lib/household-actions';
+import { FormError } from '../auth/parts';
+import { useHouseholdAction } from './use-household-action';
+
+/** Leaves the household, after asking. */
+export function LeaveButton({ householdId }: { householdId: string }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const { busy, error, run } = useHouseholdAction();
+  const close = () => setAsking(false);
+
+  return (
+    <div className="mt-auto flex flex-col gap-2">
+      {error && <FormError>{error}</FormError>}
+      <Button
+        variant="outline"
+        className="min-h-12 border-spending/40 text-[15px] text-spending"
+        onClick={() => setAsking(true)}
+      >
+        <LogOut aria-hidden="true" />
+        {t.household.leave}
+      </Button>
+      {asking && (
+        <ConfirmDialog
+          title={t.household.leaveTitle}
+          body={t.household.leaveBody}
+          confirmLabel={t.household.confirmLeave}
+          busy={busy}
+          onConfirm={() =>
+            run(() => leaveHousehold(householdId), {
+              onSuccess: () => {
+                router.replace('/');
+                close();
+              },
+              onFailure: close,
+            })
+          }
+          onCancel={close}
+        />
+      )}
+    </div>
+  );
+}
