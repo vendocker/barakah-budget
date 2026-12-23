@@ -35,6 +35,8 @@ services:
       APP_ENV: ${APP_ENV:-production}
       API_INTERNAL_URL: http://api:4000/api
       API_PUBLIC_URL: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}/api
+      AUTH_MODE: ${AUTH_MODE:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       api:
         condition: service_started
@@ -45,6 +47,16 @@ services:
     environment:
       <<: *db-env
       CORS_ORIGIN: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+      APP_URL: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+      SMTP_URL: ${SMTP_URL:?set SMTP_URL}
+      MAIL_FROM: ${MAIL_FROM:-Barakah Budget <no-reply@${BARAKAH_DOMAIN}>}
+      AUTH_MODE: ${AUTH_MODE:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
     depends_on:
       db:
         condition: service_healthy

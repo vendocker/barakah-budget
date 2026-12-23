@@ -8,10 +8,15 @@ export const WebEnvSchema = z.object({
   API_INTERNAL_URL: z.url(),
   /** Browser-to-API base URL, e.g. https://example.com/api. */
   API_PUBLIC_URL: z.url(),
+  /** The same values as on the API: they decide what the sign-in page offers. */
+  AUTH_MODE: z.enum(['email', 'phone']).default('email'),
+  GOOGLE_CLIENT_ID: z.string().optional(),
 });
 export type WebEnv = z.infer<typeof WebEnvSchema>;
 
 /** Read at request time (never at build time) so one image serves every environment. */
 export function loadWebEnv(source: Record<string, string | undefined> = process.env): WebEnv {
-  return parseEnv(WebEnvSchema, source);
+  // Compose passes a variable nobody set as an empty string.
+  const set = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  return parseEnv(WebEnvSchema, set);
 }

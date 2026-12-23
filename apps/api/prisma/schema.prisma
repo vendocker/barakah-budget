@@ -8,12 +8,15 @@ datasource db {
   provider = "postgresql"
 }
 
-/// A person who can sign in. Email is stored lowercased and trimmed.
+/// A person who can sign in, by email, phone or both. Email is stored lowercased and trimmed.
 model User {
   id              String            @id @default(uuid()) @db.Uuid
-  email           String            @unique
+  email           String?           @unique
+  /// E.164, e.g. +8801712345678.
+  phone           String?           @unique
   displayName     String
-  passwordHash    String
+  /// No longer used: sign-in has no passwords. Dropped by plan 12 (expand/contract).
+  passwordHash    String?
   /// UI language, 'bn' or 'en' (checked by the database).
   locale          String            @default("bn")
   /// IANA zone that decides which month and day it is for this person.
@@ -21,6 +24,7 @@ model User {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   sessions        Session[]
+  oauthAccounts   OAuthAccount[]
   ownedHouseholds Household[]
   memberships     HouseholdMember[]
   personalLedger  Ledger?
@@ -40,6 +44,47 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("session")
+}
+
+/// An emailed sign-in link. `id` is the SHA-256 (hex) of the token in the link.
+model LoginToken {
+  id        String    @id @db.Char(64)
+  email     String
+  /// Where to go after signing in; made safe before it is stored.
+  nextPath  String    @map("next_path")
+  /// The language on screen when the link was asked for: a new profile starts with it.
+  locale    String    @default("bn")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+
+  @@index([expiresAt])
+  @@map("login_token")
+}
+
+/// A code sent by SMS. `codeHash` is the SHA-256 (hex) of `phone:code`.
+model PhoneCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at")
+
+  @@index([phone])
+  @@index([expiresAt])
+  @@map("phone_code")
+}
+
+/// An account at another provider that signs in as this user. `subject` is the provider's own id.
+model OAuthAccount {
+  provider String
+  subject  String
+  userId   String @map("user_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@index([userId])
+  @@map("oauth_account")
 }
 
 /// A family that shares one ledger.

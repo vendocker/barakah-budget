@@ -91,6 +91,8 @@ async function main() {
         DATABASE_URL: dbUrl(names.dev),
         DATABASE_URL_TEST: dbUrl(names.test),
         CORS_ORIGIN: `http://localhost:${ports.web}`,
+        APP_URL: `http://localhost:${ports.web}`,
+        API_PUBLIC_URL: `http://localhost:${ports.api}/api`,
       },
     },
     {
