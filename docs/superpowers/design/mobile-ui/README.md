@@ -56,16 +56,9 @@ Charts, the first improvement after the migration (plan 13, not part of parity):
   | text on primary | `#090f0d` | `#f4ecda` |
   | savings         | `#d9ad5b` | `#9a6d1e` |
   | spending        | `#e8866b` | `#b4532f` |
-  | heading         | `#f4ecda` | `#14231d` |
-  | placeholder     | `#8f9689` | `#5b6458` |
-  | strong border   | `#2d463e` | `#c9bda4` |
-  | skeleton        | `#16241f` | `#e9e2d2` |
-  | skeleton bright | `#1f322b` | `#f3eee1` |
-  | radius          | `12px`    | `12px`    |
   | chart: need     | `#7fa8c9` | `#3f6f93` |
   | chart: neutral  | `#6b7a72` | `#6b7a72` |
 
-- While today's pages still share the CSS (`packages/ui/src/styles/base.css`), two of its rules beat Tailwind classes: in Bangla every element has line height 1.7 (headings 1.35), so write `leading-…!` where a screen needs another; and links and other elements that are not `Button` or `Input` get the gold focus ring with 6px corners.
 - Fonts: Noto Sans Bengali for Bangla (its digits are clear; Hind Siliguri's ১ reads like ৯),
   Instrument Sans for Latin text and numbers.
 - Icons: lucide only (lucide-react in the app), stroke 2, no emoji.

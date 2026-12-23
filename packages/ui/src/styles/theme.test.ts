@@ -21,7 +21,7 @@ test('theme.css defines only --ui-* custom properties outside @theme', () => {
   expect(names.filter((v) => !v.startsWith('--ui-'))).toEqual([]);
 });
 
-// Values from docs/superpowers/design/mobile-ui/README.md.
+// Values from docs/superpowers/design/mobile-ui/README.md and the UI foundation spec.
 test('dark is the default palette', () => {
   expect(palette(':root')).toEqual({
     background: '#090f0d',
@@ -55,11 +55,11 @@ test('light palette applies under html.light', () => {
     'muted-foreground': '#5b6458',
     placeholder: '#5b6458',
     border: '#dcd3c0',
-    'border-strong': '#c9bda4',
+    'border-strong': '#dcd3c0',
     savings: '#9a6d1e',
     spending: '#b4532f',
     skeleton: '#e9e2d2',
-    'skeleton-bright': '#f3eee1',
+    'skeleton-bright': '#f6f1e6',
   });
 });
 

@@ -34,18 +34,18 @@ screen would have to override them to look like the canvas.
 ## Theme
 
 The tokens in `docs/superpowers/design/mobile-ui/README.md` stay as they are. The canvas also uses
-these, so they are added (`--ui-*`) and listed in that README:
+these, so they are added (`--ui-*`):
 
 | Token             | Dark      | Light       | Used for                           |
 | ----------------- | --------- | ----------- | ---------------------------------- |
-| `border-strong`   | `#2d463e` | `#c9bda4` ¹ | inputs, outline buttons, sheet     |
+| `border-strong`   | `#2d463e` | `#dcd3c0` ¹ | inputs, outline buttons, sheet     |
 | `heading`         | `#f4ecda` | `#14231d` ¹ | large titles                       |
 | `placeholder`     | `#8f9689` | `#5b6458` ¹ | input placeholder                  |
 | `skeleton`        | `#16241f` | `#e9e2d2` ¹ | skeleton base                      |
-| `skeleton-bright` | `#1f322b` | `#f3eee1` ¹ | skeleton moving light              |
+| `skeleton-bright` | `#1f322b` | `#f6f1e6` ¹ | skeleton moving light              |
 | `radius`          | `12px`    | `12px`      | buttons, inputs (plan: `0.625rem`) |
 
-¹ Proposed. The canvas has no light screen showing it.
+¹ The canvas has no light screen showing it, so it reuses the closest light colour of the token table.
 
 ## Components
 
@@ -63,6 +63,10 @@ Props stay as the plan names them, so later plans are unaffected. Cancel comes f
 
 - Tailwind loads without preflight, so the package resets the browser's own look on these controls.
 - New variables are `--ui-*` only; no existing variable changes.
+- While today's pages still share `packages/ui/src/styles/base.css`, two of its rules beat Tailwind
+  classes. In Bangla every element has line height 1.7 (headings 1.35), so write `leading-…!` where
+  a screen needs another. Links and other elements that are not `Button` or `Input` get the gold
+  focus ring with 6px corners.
 - Bangla text is not clipped (`কৃষ্ণচূড়া` in an input and a button).
 
 ## Proof for the PR

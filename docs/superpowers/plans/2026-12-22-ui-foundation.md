@@ -73,11 +73,11 @@ expect(palette(':root')).toMatchObject({
   radius: '0.75rem',
 });
 expect(palette('html.light')).toMatchObject({
-  'border-strong': '#c9bda4',
+  'border-strong': '#dcd3c0',
   heading: '#14231d',
   placeholder: '#5b6458',
   skeleton: '#e9e2d2',
-  'skeleton-bright': '#f3eee1',
+  'skeleton-bright': '#f6f1e6',
 });
 // base.css: element defaults must lose to Tailwind classes
 expect(baseCss).toMatch(/@layer base \{\s*h1,\s*h2,\s*h3 \{/);

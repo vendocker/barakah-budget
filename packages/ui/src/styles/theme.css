@@ -1,6 +1,7 @@
 /* Theme for the new screens, from the design canvas. All variables are `--ui-*`, so they never
    touch the ones today's pages use (tokens.css).
-   Values: docs/superpowers/design/mobile-ui/README.md. */
+   Values: docs/superpowers/design/mobile-ui/README.md, and for the names it does not list
+   docs/superpowers/specs/2026-12-22-ui-foundation-design.md. */
 :root {
   --ui-background: #090f0d;
   --ui-card: #111b17;
@@ -33,11 +34,11 @@ html.light {
   --ui-muted-foreground: #5b6458;
   --ui-placeholder: #5b6458;
   --ui-border: #dcd3c0;
-  --ui-border-strong: #c9bda4;
+  --ui-border-strong: #dcd3c0;
   --ui-savings: #9a6d1e;
   --ui-spending: #b4532f;
   --ui-skeleton: #e9e2d2;
-  --ui-skeleton-bright: #f3eee1;
+  --ui-skeleton-bright: #f6f1e6;
 }
 
 @theme inline {
