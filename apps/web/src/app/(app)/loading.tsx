@@ -1,5 +1,5 @@
 import { Skeleton } from '../../components/ui/blocks';
-import { getI18n } from '../../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 
 export default async function Loading() {
   const { t } = await getI18n();

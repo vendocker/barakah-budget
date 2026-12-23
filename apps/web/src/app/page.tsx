@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { Brand, BrandLogo } from '../components/brand';
-import { LanguageSwitcher } from '../components/i18n/language-switcher';
+import { Brand, BrandLogo } from '@barakah/ui/brand';
+import { LanguageSwitcher } from '@barakah/ui/language-switcher';
 import { RunwayCalculator } from '../components/landing/runway-calculator';
 import { loadWebEnv } from '../config/env';
-import { getI18n } from '../i18n/server';
+import { getI18n } from '@barakah/ui/i18n/server';
 import { fetchHealth } from '../lib/api';
 
 export async function generateMetadata(): Promise<Metadata> {

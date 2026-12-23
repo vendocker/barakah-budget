@@ -96,7 +96,8 @@ Show them, in this order, one line each:
 2. **The design:** the canvas https://claude.ai/artifact/VyecRAw587EjQrKvBNZeHR (all screens), and
    the same screens as files in `docs/superpowers/design/mobile-ui/`.
 3. **The repository:** `apps/web` (Next.js, what users see), `apps/api` (NestJS, the server and
-   database), `packages/shared` (code both use), `docs/` (all documentation).
+   database), `packages/shared` (code both use), `packages/ui` (shared look, components and
+   translations), `docs/` (all documentation).
 4. **How we work together:** [docs/team-guide.md](docs/team-guide.md) (who does what, the rules)
    and [docs/workflow.md](docs/workflow.md) (branches and pull requests).
 5. **The Islamic principles** the product follows: [docs/islamic-principles.md](docs/islamic-principles.md).

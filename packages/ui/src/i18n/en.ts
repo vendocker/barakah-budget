@@ -1,5 +1,5 @@
 import type { CategoryKind } from '@barakah/shared';
-import { formatRunway } from '../lib/runway';
+import { formatRunway } from './format-runway';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 

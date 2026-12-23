@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { AppEnvSchema, EnvValidationError, parseEnv } from './env.js';
+import { AppEnvSchema, CookieDomainSchema, EnvValidationError, parseEnv } from './env.js';
 
 describe('parseEnv', () => {
   test('parseEnv returns typed values', () => {
@@ -22,4 +22,21 @@ describe('parseEnv', () => {
       expect((e as Error).message).toContain('A:');
     }
   });
+});
+
+describe('CookieDomainSchema', () => {
+  test.each([
+    ['', undefined],
+    [undefined, undefined],
+    ['.mydomain.com', '.mydomain.com'],
+  ])('accepts %j', (input, out) => {
+    expect(CookieDomainSchema.parse(input)).toBe(out);
+  });
+
+  test.each(['mydomain.com', 'https://mydomain.com', '.com', '.my domain.com'])(
+    'rejects %j',
+    (input) => {
+      expect(CookieDomainSchema.safeParse(input).success).toBe(false);
+    },
+  );
 });

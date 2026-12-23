@@ -2,7 +2,7 @@
 
 import { CategorySchema } from '@barakah/shared';
 import type { FormEvent } from 'react';
-import { useI18n } from '../../i18n/client';
+import { useI18n } from '@barakah/ui/i18n/client';
 import { browserApi } from '../../lib/browser-api';
 import { FormAlert, SelectField, TextField } from '../ui/field';
 import { useMutation } from './use-mutation';
