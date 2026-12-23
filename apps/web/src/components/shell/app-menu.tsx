@@ -4,7 +4,7 @@ import type { AuthUser, LedgerSummary } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import type { Locale } from '@barakah/ui/i18n/config';
 import { cn } from '@barakah/ui/lib/utils';
-import { Globe, LogOut, Menu, Moon, Shield, Sun } from 'lucide-react';
+import { Globe, LogOut, Menu, Moon, Shield, Sun, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
@@ -148,6 +148,7 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
           />
 
           <Caption>{t.shell.settings}</Caption>
+          <MembersLink />
           <div className={menuRow}>
             <Globe aria-hidden="true" className="text-muted-foreground" />
             {t.ledger.language}
@@ -219,6 +220,20 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
         />
       </div>
     </dialog>
+  );
+}
+
+export function MembersLink() {
+  const { t } = useI18n();
+  return (
+    <Link
+      href="/settings/household"
+      data-slot="button"
+      className={cn(menuRow, 'hover:text-foreground')}
+    >
+      <Users aria-hidden="true" className="text-muted-foreground" />
+      {t.ledger.settings}
+    </Link>
   );
 }
 

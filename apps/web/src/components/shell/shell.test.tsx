@@ -124,3 +124,10 @@ describe('ledger rows of the menu', () => {
     expect(markup).not.toContain(' disabled=""');
   });
 });
+
+test('the menu leads to the household members', async () => {
+  const { MembersLink } = await import('./app-menu');
+  const markup = html(<MembersLink />, 'bn');
+  expect(links(markup)).toEqual(['/settings/household']);
+  expect(markup).toContain('সংসারের সদস্য');
+});

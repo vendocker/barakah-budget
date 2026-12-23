@@ -23,8 +23,12 @@ describe('pickHousehold', () => {
 });
 
 describe('homeTarget', () => {
-  it('sends members home to the household', () =>
-    expect(homeTarget([personal, a], null)).toBe('/ledger/household'));
-  it('sends everyone else to the personal ledger', () =>
-    expect(homeTarget([personal], null)).toBe('/ledger/personal'));
+  it('sends members home to the household, onboarded or not', () => {
+    expect(homeTarget([personal, a], null, false)).toBe('/ledger/household');
+    expect(homeTarget([personal, a], null, true)).toBe('/ledger/household');
+  });
+  it('sends someone new to onboarding', () =>
+    expect(homeTarget([personal], null, false)).toBe('/onboarding'));
+  it('sends someone who skipped, left or was removed to their personal ledger', () =>
+    expect(homeTarget([personal], 'gone', true)).toBe('/ledger/personal'));
 });

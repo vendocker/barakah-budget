@@ -8,6 +8,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { loadWebEnv } from '../config/env';
 import { apiRequest } from './api-client';
+import { ONBOARDED_COOKIE } from './household';
 import { HOUSEHOLD_COOKIE } from './ledgers';
 import { serverGet } from './server-api';
 
@@ -18,6 +19,11 @@ export const getLedgers = cache(() => serverGet('/ledgers', LedgerSummarySchema.
 /** The household id chosen on this device. May be stale: pass it through `pickHousehold`. */
 export async function getSelectedHousehold(): Promise<string | null> {
   return (await cookies()).get(HOUSEHOLD_COOKIE)?.value ?? null;
+}
+
+/** Whether this device is past onboarding. */
+export async function getOnboarded(): Promise<boolean> {
+  return (await cookies()).has(ONBOARDED_COOKIE);
 }
 
 /**

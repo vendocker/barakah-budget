@@ -27,6 +27,7 @@ model User {
   oauthAccounts   OAuthAccount[]
   ownedHouseholds Household[]
   memberships     HouseholdMember[]
+  acceptedInvites HouseholdInvite[]
   personalLedger  Ledger?
 
   @@map("user")
@@ -95,6 +96,7 @@ model Household {
   owner     User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   createdAt DateTime          @default(now()) @map("created_at")
   members   HouseholdMember[]
+  invites   HouseholdInvite[]
   ledger    Ledger?
 
   @@map("household")
@@ -118,6 +120,23 @@ model HouseholdMember {
   @@id([householdId, userId])
   @@index([userId])
   @@map("household_member")
+}
+
+/// A link that lets one person join a household, once and until it expires.
+model HouseholdInvite {
+  id           String        @id @default(uuid()) @db.Uuid
+  householdId  String        @map("household_id") @db.Uuid
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  role         HouseholdRole
+  token        String        @unique
+  expiresAt    DateTime      @map("expires_at")
+  /// Set when it is used. Deleting that user deletes the invite, so it cannot be used again.
+  acceptedById String?       @map("accepted_by") @db.Uuid
+  acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@index([acceptedById])
+  @@map("household_invite")
 }
 
 enum LedgerKind {

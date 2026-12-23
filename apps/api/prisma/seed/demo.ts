@@ -21,17 +21,34 @@ export async function seedDemo(prisma: PrismaClient, appEnv: string | undefined)
       members.push({ userId: user.id, role });
     }
 
-    const owner = await tx.user.findUniqueOrThrow({ where: { email: DEMO_HOUSEHOLD.ownerEmail } });
-    const home = { name: DEMO_HOUSEHOLD.name, ownerId: owner.id };
-    const household =
-      (await tx.household.findFirst({ where: home })) ??
-      (await tx.household.create({ data: { ...home, ledger: { create: { kind: 'HOUSEHOLD' } } } }));
+    // People try things out here: someone who now runs another household stays there, and after the
+    // demo user left, the household is the partner's until they are brought back.
+    const ids = members.map((m) => m.userId);
+    const demo = await tx.user.findUniqueOrThrow({ where: { email: DEMO_HOUSEHOLD.ownerEmail } });
+    const runs = new Map(
+      (await tx.householdMember.findMany({ where: { userId: { in: ids }, role: 'PARTNER' } })).map(
+        (m) => [m.userId, m.householdId],
+      ),
+    );
+    const { name } = DEMO_HOUSEHOLD;
+    let household = await tx.household.findFirst({ where: { name, ownerId: { in: ids } } });
+    if (!household) {
+      if (runs.has(demo.id)) return;
+      household = await tx.household.create({
+        data: { name, ownerId: demo.id, ledger: { create: { kind: 'HOUSEHOLD' } } },
+      });
+    }
     for (const m of members) {
+      const elsewhere = runs.has(m.userId) && runs.get(m.userId) !== household.id;
+      if (m.role === 'PARTNER' && elsewhere) continue;
       await tx.householdMember.upsert({
         where: { householdId_userId: { householdId: household.id, userId: m.userId } },
         create: { householdId: household.id, ...m },
         update: { role: m.role },
       });
+      if (m.userId === demo.id) {
+        await tx.household.update({ where: { id: household.id }, data: { ownerId: demo.id } });
+      }
     }
   });
 }

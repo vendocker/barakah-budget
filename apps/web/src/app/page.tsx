@@ -8,7 +8,7 @@ import { RunwayCalculator } from '../components/landing/runway-calculator';
 import { loadWebEnv } from '../config/env';
 import { getI18n } from '@barakah/ui/i18n/server';
 import { fetchHealth } from '../lib/api';
-import { getSelectedHousehold, getSignedInLedgers } from '../lib/ledger-data';
+import { getOnboarded, getSelectedHousehold, getSignedInLedgers } from '../lib/ledger-data';
 import { homeTarget } from '../lib/ledgers';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +21,10 @@ const PILLAR_ICONS = ['◎', '◈', '◇'];
 export default async function HomePage() {
   await connection();
   const ledgers = await getSignedInLedgers();
-  if (ledgers) redirect(homeTarget(ledgers, await getSelectedHousehold()));
+  if (ledgers) {
+    const [selected, onboarded] = await Promise.all([getSelectedHousehold(), getOnboarded()]);
+    redirect(homeTarget(ledgers, selected, onboarded));
+  }
 
   const { t } = await getI18n();
   const env = loadWebEnv();

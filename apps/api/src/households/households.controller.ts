@@ -1,0 +1,90 @@
+import {
+  type AcceptedInvite,
+  type AuthorName,
+  type AuthUser,
+  type CreatedHousehold,
+  type CreatedInvite,
+  type CreateHouseholdRequest,
+  CreateHouseholdRequestSchema,
+  type CreateInviteRequest,
+  CreateInviteRequestSchema,
+  type Member,
+} from '@barakah/shared';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { householdError } from './household-errors.js';
+import { HouseholdsService } from './households.service.js';
+
+/** A malformed id belongs to nobody. */
+const IdPipe = new ParseUUIDPipe({ exceptionFactory: () => householdError('not_member') });
+
+@Controller()
+export class HouseholdsController {
+  constructor(@Inject(HouseholdsService) private readonly households: HouseholdsService) {}
+
+  @Post('households')
+  create(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(CreateHouseholdRequestSchema)) body: CreateHouseholdRequest,
+  ): Promise<CreatedHousehold> {
+    return this.households.create(user.id, body.name);
+  }
+
+  @Post('households/:id/invites')
+  createInvite(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+    @Body(new ZodValidationPipe(CreateInviteRequestSchema)) body: CreateInviteRequest,
+  ): Promise<CreatedInvite> {
+    return this.households.createInvite(user.id, id, body.role);
+  }
+
+  @Post('invites/:token/accept')
+  @HttpCode(200)
+  acceptInvite(
+    @CurrentUser() user: AuthUser,
+    @Param('token') token: string,
+  ): Promise<AcceptedInvite> {
+    return this.households.acceptInvite(user.id, token);
+  }
+
+  @Get('households/:id/members')
+  members(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: string): Promise<Member[]> {
+    return this.households.members(user.id, id);
+  }
+
+  @Get('households/:id/author-names')
+  authorNames(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+  ): Promise<AuthorName[]> {
+    return this.households.authorNames(user.id, id);
+  }
+
+  @Delete('households/:id/members/:userId')
+  @HttpCode(204)
+  removeMember(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+    @Param('userId', IdPipe) userId: string,
+  ): Promise<void> {
+    return this.households.removeMember(user.id, id, userId);
+  }
+
+  @Post('households/:id/leave')
+  @HttpCode(204)
+  leave(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: string): Promise<void> {
+    return this.households.leave(user.id, id);
+  }
+}
