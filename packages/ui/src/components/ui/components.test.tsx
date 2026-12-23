@@ -8,7 +8,7 @@ import { ConfirmDialog } from './confirm-dialog';
 import { Input } from './input';
 import { Skeleton } from './skeleton';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 /** Class names of the first element. */
@@ -65,8 +65,8 @@ describe('ConfirmDialog', () => {
           body="b"
           confirmLabel="Delete"
           busy={busy}
-          onConfirm={() => {}}
-          onCancel={() => {}}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
         />
       </I18nProvider>,
     );

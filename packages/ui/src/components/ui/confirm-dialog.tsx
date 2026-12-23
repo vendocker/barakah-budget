@@ -1,10 +1,13 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { useI18n } from '../../i18n/client';
 import { Button } from './button';
 
-/** Asks before something is done. A bottom sheet on phones, a centred card from 640px. */
+/**
+ * Asks before something is done. A bottom sheet on phones, a centred card from 640px.
+ * Render it to open it; unmount it in `onConfirm`/`onCancel` to close it. Escape cancels.
+ */
 export function ConfirmDialog({
   title,
   body,
@@ -23,15 +26,35 @@ export function ConfirmDialog({
   const { t } = useI18n();
   const titleId = useId();
   const bodyId = useId();
+  const ref = useRef<HTMLDialogElement>(null);
+
+  // The browser's own modal: focus starts on Cancel, stays inside, and returns on close().
+  // A layout effect, because focus can only return while the dialog is still in the page.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={bodyId}
-        className="flex max-h-full w-full flex-col gap-4.5 overflow-y-auto rounded-t-3xl border-t border-border-strong bg-card px-5 pt-2.5 pb-7 sm:max-w-sm sm:rounded-3xl sm:border sm:pt-6 sm:pb-6"
-      >
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
+      // Escape closes the dialog natively. Still open here means React's development remount.
+      onClose={(e) => {
+        if (!e.currentTarget.open) onCancel();
+      }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-black/60 p-0 backdrop:bg-transparent open:flex sm:items-center sm:p-4"
+    >
+      <div className="flex max-h-full w-full flex-col gap-4.5 overflow-y-auto rounded-t-3xl border-t border-border-strong bg-card px-5 pt-2.5 pb-7 sm:max-w-sm sm:rounded-3xl sm:border sm:pt-6 sm:pb-6">
         <div
           aria-hidden="true"
           className="h-1 w-10 shrink-0 self-center rounded-full bg-border-strong sm:hidden"
@@ -53,6 +76,6 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

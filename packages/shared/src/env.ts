@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const AppEnvSchema = z.enum(['development', 'staging', 'production', 'test']);
 export type AppEnv = z.infer<typeof AppEnvSchema>;
 
-/** Optional cookie domain. Empty means unset; anything browsers would silently drop is an error. */
+/** Optional cookie domain. Empty means unset. Catches a missing dot, a URL or a single label. */
 export const CookieDomainSchema = z.preprocess(
   (v) => (v === '' ? undefined : v),
   z
