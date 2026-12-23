@@ -6,7 +6,7 @@ import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { House, UserMinus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { removeMember } from '../../lib/household-actions';
 import { initial } from '../../lib/initial';
 import { FormError } from '../auth/parts';
@@ -28,11 +28,24 @@ export function MemberList({
   const [removing, setRemoving] = useState<Member>();
   const { busy, error, run } = useHouseholdAction();
   const close = () => setRemoving(undefined);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const asked = useRef(false);
+
+  // The dialog gives focus back to the button that opened it, which goes with the removed row.
+  useEffect(() => {
+    if (!asked.current || removing || document.activeElement !== document.body) return;
+    asked.current = false;
+    heading.current?.focus();
+  }, [members, removing]);
 
   return (
     <>
       <section className="overflow-hidden rounded-2xl border border-solid border-border bg-card">
-        <h2 className="flex items-center gap-2 px-3.5 py-3 font-sans text-base leading-6! font-semibold">
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="flex items-center gap-2 px-3.5 py-3 font-sans text-base leading-6! font-semibold outline-none"
+        >
           <House aria-hidden="true" className="size-5 shrink-0 text-primary" />
           <span className="min-w-0 wrap-break-word">{household.name}</span>
         </h2>
@@ -74,7 +87,10 @@ export function MemberList({
                     type="button"
                     data-slot="button"
                     aria-label={t.household.removeLabel(m.displayName)}
-                    onClick={() => setRemoving(m)}
+                    onClick={() => {
+                      asked.current = true;
+                      setRemoving(m);
+                    }}
                     className={cn(
                       control,
                       'flex size-11 shrink-0 items-center justify-center rounded-lg text-spending',
@@ -108,7 +124,10 @@ export function MemberList({
               },
             })
           }
-          onCancel={close}
+          onCancel={() => {
+            asked.current = false;
+            close();
+          }}
         />
       )}
     </>

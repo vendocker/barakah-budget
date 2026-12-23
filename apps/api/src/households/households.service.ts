@@ -18,7 +18,7 @@ type Tx = Prisma.TransactionClient;
 
 /**
  * Who belongs to which household (dev-taki's 0003_household_rpc.sql). Changes to one household's
- * members lock its row first, so they happen one after the other.
+ * members and invites lock its row first, so they happen one after the other.
  */
 @Injectable()
 export class HouseholdsService {
@@ -48,14 +48,17 @@ export class HouseholdsService {
     householdId: string,
     role: HouseholdRole,
   ): Promise<CreatedInvite> {
-    await assertOwner(this.prisma, userId, householdId);
-    const invite = await this.prisma.householdInvite.create({
-      data: {
-        householdId,
-        role: role === 'partner' ? 'PARTNER' : 'VIEWER',
-        token: randomBytes(24).toString('base64url'),
-        expiresAt: new Date(Date.now() + INVITE_LIFETIME_MS),
-      },
+    const invite = await this.prisma.$transaction(async (tx) => {
+      await lockHousehold(tx, householdId);
+      await assertOwner(tx, userId, householdId);
+      return tx.householdInvite.create({
+        data: {
+          householdId,
+          role: role === 'partner' ? 'PARTNER' : 'VIEWER',
+          token: randomBytes(24).toString('base64url'),
+          expiresAt: new Date(Date.now() + INVITE_LIFETIME_MS),
+        },
+      });
     });
     return { token: invite.token, expiresAt: invite.expiresAt.toISOString() };
   }
@@ -172,12 +175,8 @@ async function lockHousehold(tx: Tx, householdId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM household WHERE id = ${householdId}::uuid FOR UPDATE`;
 }
 
-async function assertOwner(
-  db: Pick<Tx, 'household'>,
-  userId: string,
-  householdId: string,
-): Promise<void> {
-  const owned = await db.household.count({ where: { id: householdId, ownerId: userId } });
+async function assertOwner(tx: Tx, userId: string, householdId: string): Promise<void> {
+  const owned = await tx.household.count({ where: { id: householdId, ownerId: userId } });
   if (!owned) throw householdError('not_owner');
 }
 

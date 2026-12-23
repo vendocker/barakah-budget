@@ -9,7 +9,7 @@ import {
 } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { createHousehold, registerNew, type TestUser, testDb } from './helpers.js';
 import { createTestApp } from './setup-e2e.js';
@@ -118,6 +118,34 @@ describe('POST /households/:id/invites', () => {
         .expect(code('not_owner'));
     }
   });
+
+  it.each(['passes to someone else', 'is deleted'])(
+    'refuses an owner whose household %s at that moment',
+    async (change) => {
+      await join(husband, 'partner');
+      const invites = await db.householdInvite.count({ where: { householdId: h } });
+      // Holds the household as leaving does, until the invite request waits for it.
+      const invite = await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM household WHERE id = ${h}::uuid FOR UPDATE`;
+        const pending = Promise.all([wife.post(`/households/${h}/invites`, { role: 'viewer' })]);
+        await vi.waitFor(async () => {
+          const waiting = await db.$queryRaw<unknown[]>`
+            SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          expect(waiting).toHaveLength(1);
+        });
+        if (change === 'is deleted') await tx.household.delete({ where: { id: h } });
+        else await tx.household.update({ where: { id: h }, data: { ownerId: husband.id } });
+        return { pending };
+      });
+      const [res] = await invite.pending;
+      expect(res.status).toBe(403);
+      code('not_owner')(res);
+      expect(await db.householdInvite.count({ where: { householdId: h } })).toBe(
+        change === 'is deleted' ? 0 : invites,
+      );
+    },
+  );
 });
 
 describe('POST /invites/:token/accept', () => {
