@@ -40,6 +40,14 @@ afterAll(async () => {
 });
 
 describe('register', () => {
+  test('keeps the language the person signed up in', async () => {
+    const res = await http()
+      .post('/api/auth/register')
+      .send({ email: newEmail(), name: 'Amina', password, locale: 'en' })
+      .expect(201);
+    expect(res.body.locale).toBe('en');
+  });
+
   test('creates the user, signs them in with an httpOnly cookie, and hides the hash', async () => {
     const { res, email } = await register();
     expect(res.status).toBe(201);

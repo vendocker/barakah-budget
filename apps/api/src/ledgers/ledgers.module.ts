@@ -1,22 +1,13 @@
 import { Module } from '@nestjs/common';
-import { AccountsService } from './accounts.service.js';
-import { CategoriesService } from './categories.service.js';
 import { LedgerAccessGuard } from './ledger-access.guard.js';
-import {
-  AccountsController,
-  CategoriesController,
-  TransactionsController,
-} from './ledger-resources.controller.js';
+import { LedgerAccessService } from './ledger-access.service.js';
 import { LedgersController } from './ledgers.controller.js';
-import { TransactionsService } from './transactions.service.js';
+import { LedgersService } from './ledgers.service.js';
 
+/** Other modules with `:ledgerId` routes import this one to use LedgerAccessGuard. */
 @Module({
-  controllers: [
-    LedgersController,
-    AccountsController,
-    CategoriesController,
-    TransactionsController,
-  ],
-  providers: [LedgerAccessGuard, AccountsService, CategoriesService, TransactionsService],
+  controllers: [LedgersController],
+  providers: [LedgerAccessService, LedgerAccessGuard, LedgersService],
+  exports: [LedgerAccessService, LedgerAccessGuard],
 })
 export class LedgersModule {}

@@ -5,13 +5,21 @@ import type { ApiEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { LedgersModule } from './ledgers/ledgers.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProfileModule } from './profile/profile.module.js';
 
 @Module({})
 export class AppModule {
   static register(env: ApiEnv): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(env), PrismaModule, AuthModule, LedgersModule, HealthModule],
+      imports: [
+        ConfigModule.forRoot(env),
+        PrismaModule,
+        AuthModule,
+        LedgersModule,
+        ProfileModule,
+        HealthModule,
+      ],
     };
   }
 }

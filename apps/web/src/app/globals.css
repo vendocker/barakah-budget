@@ -1,18 +1,4 @@
-/* ---- App shell ------------------------------------------------------------ */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  border-bottom: 1px solid var(--border);
-  background: rgb(11 17 20 / 0.82);
-  backdrop-filter: blur(12px);
-}
-.topbar-inner {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  min-height: 4rem;
-}
+/* ---- Brand ---------------------------------------------------------------- */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -36,64 +22,6 @@
   box-shadow:
     0 0 0 1px rgb(217 173 91 / 0.35),
     0 6px 16px -8px rgb(0 0 0 / 0.8);
-}
-.nav {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  flex: 1;
-}
-.nav a {
-  padding: 0.5rem 0.8rem;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: 0.93rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.nav a:hover {
-  color: var(--text);
-  background: var(--surface-2);
-}
-.nav a[aria-current='page'] {
-  color: var(--text);
-  background: var(--surface-3);
-  box-shadow: inset 0 -2px 0 var(--gold);
-}
-.user {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  white-space: nowrap;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--surface-3);
-  border: 1px solid var(--border-strong);
-  color: var(--gold);
-  font-weight: 600;
-  font-size: 0.85rem;
-}
-@media (max-width: 720px) {
-  .topbar-inner {
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.6rem 0;
-  }
-  .nav {
-    order: 3;
-    flex-basis: calc(100% + 0.5rem);
-    margin-left: -0.5rem;
-  }
-  .user-name {
-    display: none;
-  }
 }
 
 /* ---- Landing: hero, sections, steps ---------------------------------------- */
@@ -363,18 +291,6 @@
   margin-top: var(--space-2);
 }
 
-.confirm {
-  flex-wrap: nowrap;
-}
-
-/* Fade the edge of the scrolling mobile nav so it reads as scrollable. */
-@media (max-width: 720px) {
-  .nav {
-    mask-image: linear-gradient(90deg, #000 85%, transparent);
-    padding-right: 1.5rem;
-  }
-}
-
 /* ---- Shell details ---------------------------------------------------------- */
 .site-nav {
   gap: var(--space-2);
@@ -397,10 +313,6 @@
   font-size: 0.95rem;
   margin-top: 1rem;
 }
-.pager {
-  justify-content: space-between;
-  margin-top: var(--space-4);
-}
 .center-page {
   min-height: 70dvh;
   display: grid;
@@ -420,12 +332,7 @@
     display: none;
   }
 }
-/* Let wide tables scroll inside their card instead of widening the grid column. */
-.split > *,
+/* Let wide content shrink or scroll instead of widening the grid column. */
 .stack > * {
   min-width: 0;
-}
-/* Contain absolutely positioned screen-reader text inside the scrolling table. */
-.table-wrap {
-  position: relative;
 }

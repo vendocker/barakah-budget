@@ -1,7 +1,8 @@
 /* Theme for the new screens, from the design canvas. All variables are `--ui-*`, so they never
    touch the ones today's pages use (tokens.css).
    Values: docs/superpowers/design/mobile-ui/README.md, and for the names it does not list
-   docs/superpowers/specs/2026-12-22-ui-foundation-design.md. */
+   docs/superpowers/specs/2026-12-22-ui-foundation-design.md. `inset` (tiles and the chosen row
+   inside a card) and `nav` (the bottom tabs) come from Plan.html and PlanLight.html. */
 :root {
   --ui-background: #090f0d;
   --ui-card: #111b17;
@@ -10,6 +11,8 @@
   --ui-primary: #4cc495;
   --ui-primary-foreground: #090f0d;
   --ui-muted: #1b2b25;
+  --ui-inset: #15221d;
+  --ui-nav: #0d1512;
   --ui-muted-foreground: #a9ae9f;
   --ui-placeholder: #8f9689;
   --ui-border: #213530;
@@ -31,6 +34,8 @@ html.light {
   --ui-primary: #177a54;
   --ui-primary-foreground: #f4ecda;
   --ui-muted: #e9e2d2;
+  --ui-inset: #efe8d8;
+  --ui-nav: #fffdf8;
   --ui-muted-foreground: #5b6458;
   --ui-placeholder: #5b6458;
   --ui-border: #dcd3c0;
@@ -49,6 +54,8 @@ html.light {
   --color-primary: var(--ui-primary);
   --color-primary-foreground: var(--ui-primary-foreground);
   --color-muted: var(--ui-muted);
+  --color-inset: var(--ui-inset);
+  --color-nav: var(--ui-nav);
   --color-muted-foreground: var(--ui-muted-foreground);
   --color-placeholder: var(--ui-placeholder);
   --color-border: var(--ui-border);

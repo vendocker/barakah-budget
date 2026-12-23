@@ -3,3 +3,4 @@ export * from './health.js';
 export * from './auth.js';
 export * from './ledger.js';
 export * from './money.js';
+export * from './domain/month.js';

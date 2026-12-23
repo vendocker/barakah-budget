@@ -38,6 +38,20 @@ Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build
 - **Build once, promote.** Images contain no environment values; staging's image ships to production unchanged ([ADR 0008](adr/0008-build-once-promote.md)).
 - **Roll forward only** with expand/contract migrations ([database.md](database.md)).
 
+## Data model
+
+| Table              | What                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `user`, `session`  | An account with its display name, language and timezone, and its sign-ins.                    |
+| `household`        | A family that budgets together. It has one owner.                                             |
+| `household_member` | Who belongs to a household, as `PARTNER` (reads and writes) or `VIEWER` (reads only).         |
+| `ledger`           | One set of books: `PERSONAL` (belongs to one user) or `HOUSEHOLD` (belongs to one household). |
+
+- Everyone has exactly one personal ledger, created when they register. A household has one ledger.
+- The database enforces that a ledger's kind matches its owner, and that a user is a partner in at most one household. They can view any number of others.
+- A personal ledger is visible to its owner only, never to the household.
+- Routes under `/ledgers/:ledgerId` go through `LedgerAccessGuard`: someone without access gets 404, a viewer who tries to write gets 403 (`@LedgerWrite()`).
+
 ## Health
 
 `GET /api/health` → `{ status: "ok", version, env, db: "up" | "down" }` (HTTP 503 when the database is down). Deploys wait until it reports the new version.

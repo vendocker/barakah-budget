@@ -3,16 +3,8 @@
 import Link from 'next/link';
 import { useI18n } from '@barakah/ui/i18n/client';
 
-/** Shared body for error.tsx boundaries. */
-export function ErrorPanel({
-  error,
-  retry,
-  homeHref,
-}: {
-  error: unknown;
-  retry: () => void;
-  homeHref: string;
-}) {
+/** Body of the root error.tsx. */
+export function ErrorPanel({ error, retry }: { error: unknown; retry: () => void }) {
   const { t } = useI18n();
   const digest = error instanceof Error && 'digest' in error ? String(error.digest) : undefined;
   return (
@@ -25,8 +17,8 @@ export function ErrorPanel({
         <button type="button" className="btn" onClick={() => retry()}>
           {t.errors.tryAgain}
         </button>
-        <Link href={homeHref} className="btn btn--secondary">
-          {homeHref === '/' ? t.errors.backHome : t.errors.backToOverview}
+        <Link href="/" className="btn btn--secondary">
+          {t.errors.backHome}
         </Link>
       </div>
     </div>

@@ -26,7 +26,7 @@ export function BrandLogo({
   );
 }
 
-/** Logo + wordmark, linking home (or to the dashboard inside the app). */
+/** Logo + wordmark, linking home (or to `href`). */
 export function Brand({
   href = '/',
   label = 'Barakah Budget home',

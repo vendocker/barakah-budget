@@ -1,7 +1,10 @@
+import { SESSION_COOKIE_NAME } from '@barakah/shared';
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { LanguageModal } from '@barakah/ui/language-modal';
 import { RuntimeConfigScript } from '../config/runtime-config-script';
+import { parseTheme, THEME_COOKIE } from '../lib/theme';
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
 import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
@@ -45,11 +48,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#090f0d', colorScheme: 'dark' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [{ locale }, chosen] = await Promise.all([getI18n(), hasLocaleChoice()]);
+  const [{ locale }, chosen, jar] = await Promise.all([getI18n(), hasLocaleChoice(), cookies()]);
+  const light = parseTheme(jar.get(THEME_COOKIE)?.value) === 'light';
+  // Signed-in people have a language on their profile (see SavedLocale), so they are not asked.
+  const askLanguage = !chosen && !jar.has(SESSION_COOKIE_NAME);
   return (
     <html
       lang={locale}
-      className={`${displayFont.variable} ${uiFont.variable} ${banglaFont.variable}`}
+      className={`${displayFont.variable} ${uiFont.variable} ${banglaFont.variable}${light ? ' light' : ''}`}
     >
       <head>
         <RuntimeConfigScript />
@@ -57,7 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <I18nProvider locale={locale}>
           {children}
-          <LanguageModal initialOpen={!chosen} />
+          <LanguageModal initialOpen={askLanguage} />
         </I18nProvider>
       </body>
     </html>

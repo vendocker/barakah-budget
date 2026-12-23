@@ -6,8 +6,8 @@ export interface Formatters {
   money(minor: number, currency: string): string;
   /** 'YYYY-MM-DD' -> e.g. '19 Dec 2026'. */
   date(dateOnly: string): string;
-  /** e.g. 'December 2026'. */
-  month(date: Date): string;
+  /** 'YYYY-MM-01' -> 'December 2026' / 'ডিসেম্বর ২০২৬' (Bangla digits, as the design has it). */
+  month(monthKey: string): string;
   count(n: number): string;
 }
 
@@ -15,6 +15,11 @@ export function makeFormatters(locale: Locale): Formatters {
   const dates = new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const months = new Intl.DateTimeFormat(locale === 'en' ? 'en-BD' : 'bn-BD', {
+    month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
@@ -27,7 +32,7 @@ export function makeFormatters(locale: Locale): Formatters {
         currency === 'USD' && locale === 'en' ? 'en-US' : intlLocale(locale),
       ),
     date: (d) => dates.format(new Date(`${d}T00:00:00Z`)),
-    month: (d) => d.toLocaleDateString(dateLocale(locale), { month: 'long', year: 'numeric' }),
+    month: (key) => months.format(new Date(`${key}T00:00:00Z`)),
     count: (n) => counts.format(n),
   };
 }
