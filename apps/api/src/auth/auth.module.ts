@@ -8,6 +8,8 @@ import { SmsModule } from '../sms/sms.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { EmailLinkService } from './email-link.service.js';
+import { GoogleController } from './google.controller.js';
+import { GoogleService } from './google.service.js';
 import { PhoneService } from './phone.service.js';
 import { SessionGuard } from './session.guard.js';
 import { UsersService } from './users.service.js';
@@ -21,12 +23,13 @@ import { UsersService } from './users.service.js';
       useFactory: (env: ApiEnv) => [{ ttl: 60_000, limit: env.AUTH_THROTTLE_LIMIT }],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, GoogleController],
   providers: [
     AuthService,
     UsersService,
     EmailLinkService,
     PhoneService,
+    GoogleService,
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
   exports: [AuthService],
