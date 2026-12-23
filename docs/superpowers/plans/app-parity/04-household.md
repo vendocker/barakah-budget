@@ -15,6 +15,7 @@
 - Everything in `README.md` → Global Constraints.
 - Branch `feat/household` from `origin/develop`. PR title `feat: households, invites and onboarding`.
 - Error codes (`code` in the JSON body) and the dev-taki i18n key the web shows for each: `already_partner` → `errors.alreadyPartner` (409), `not_owner` → `errors.notOwner` (403), `name_required` → `errors.nameRequired` (400), `last_partner` → `errors.lastPartner` (400), `invalid_invite` → `errors.invalidInvite` (404), `already_member` → `errors.alreadyPartner` (409), `owner_cannot_remove_self` → `errors.generic` (400), `not_member` → `errors.generic` (404).
+- **Left over from 02:** show `ledger.noHouseholdNote` (already in both dictionaries) on the personal ledger of someone without a household, as dev-taki's ledger layout does. 02 left it out because its text points to the menu item this plan adds.
 - **Demo seed:** once `demo@example.com` leaves the demo household, `seedDemo` (`apps/api/prisma/seed/demo.ts`) makes a new one and fails on `one_partner_household` when it adds `partner@example.com`, which stops the staging deploy at the seed step. Make the seed survive that in this plan, with a case in `seed.e2e-spec.ts` (leave, then seed again).
 - Invites: 24 random bytes, base64url, valid 7 days, single use (dev-taki `create_invite`).
 

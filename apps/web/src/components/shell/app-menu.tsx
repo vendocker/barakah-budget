@@ -192,8 +192,8 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
             <button
               type="button"
               data-slot="button"
-              disabled={busy}
-              onClick={leave}
+              aria-disabled={busy}
+              onClick={() => !busy && leave()}
               className={cn(menuRow, 'text-spending')}
             >
               <LogOut aria-hidden="true" />

@@ -109,4 +109,18 @@ describe('ledger rows of the menu', () => {
     expect(rows[2]).toContain('My account');
     expect(markup.match(/aria-current/g)).toHaveLength(1);
   });
+
+  test('stay focusable while one is opening', async () => {
+    const { LedgerList } = await import('./ledger-list');
+    const markup = html(
+      <LedgerList
+        ledgers={[household('a', 'partner')]}
+        currentId="p"
+        disabled
+        onSelect={() => {}}
+      />,
+    );
+    expect(markup).toContain('aria-disabled="true"');
+    expect(markup).not.toContain(' disabled=""');
+  });
 });
