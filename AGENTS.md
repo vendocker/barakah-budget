@@ -17,5 +17,12 @@
 - **Review and merge your own work.** Review the pull request (superpowers code review in Claude
   Code), fix what it finds, wait until every CI check is green, then squash-merge into `develop`.
   Nobody else has to approve. Never merge while a check is red or still running.
+- **Before merging, in this order:** (1) plans 01 to 12 merge in number order: if an earlier plan's
+  pull request is not merged yet, wait and tell the person; (2) bring the branch up to date with
+  `origin/develop`, resolve conflicts without dropping the other person's work, push, and let CI run
+  again.
+- **After merging:** close the plan's issue (`gh issue close <n>`; GitHub does not do it for merges
+  into `develop`), then watch the run on `develop` (`gh run list --branch develop`). If it is red
+  because of your merge, fix it in a new pull request before starting anything else.
 - Never push to `develop` or `main` directly, merge into `main` (the owner releases), commit `.env`
   files or secrets, or weaken a test or a check to make it pass.

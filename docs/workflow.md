@@ -44,7 +44,8 @@ If behaviour, setup, configuration or operations change, update `docs/` in the s
 - Title in conventional-commit form: `feat: add budget export`, `fix(api): …`, `chore!: …` for breaking changes. It becomes the squash commit message and the changelog line.
 - Fill in the PR template (checks run, manual verification, docs, migration safety, Islamic-principles section when relevant).
 - Review your own change (superpowers code review in Claude Code) and fix what it finds. Nobody else has to approve.
-- Wait for CI (lint, typecheck, unit, full e2e, migration drift, design rules, builds, Docker images) to pass, then **squash merge** it yourself.
+- Wait for CI (lint, typecheck, unit, full e2e, migration drift, design rules, builds, Docker images) to pass, then **squash merge** it yourself. GitHub only allows it when the branch is up to date with `develop`: if someone merged meanwhile, update the branch (`gh pr update-branch`) and let CI run again.
+- After the merge, close the issue by hand (`gh issue close <n>`): `Closes #<n>` only works for merges into the default branch, `main`. Then check that the run on `develop` is green; if your merge broke it, fix that first.
 
 ## 6. Staging → production
 
