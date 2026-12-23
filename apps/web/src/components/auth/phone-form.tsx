@@ -7,6 +7,7 @@ import { cn } from '@barakah/ui/lib/utils';
 import { ArrowRight, Check, ChevronLeft, RefreshCw, Smartphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { describeFailure, isOffline } from '../../lib/messages';
 import { control } from '../shell/styles';
 import { CodeInput } from './code-input';
 import { FormError, IconInput } from './parts';
@@ -49,7 +50,10 @@ export function PhoneForm({
     setError(undefined);
     const res = await sendPhoneCode(to);
     setSending(false);
-    if (!res.ok) setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendCodeFailed);
+    if (!res.ok) {
+      if (res.code === 'too_many_codes') setError(t.auth.tooManyCodes);
+      else setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendCodeFailed);
+    }
     return res.ok;
   }
 
@@ -76,7 +80,9 @@ export function PhoneForm({
       return;
     }
     setVerifying(false);
-    setError(res.status === 429 ? t.errors.rateLimited : t.auth.verifyFailed);
+    setError(
+      res.status === 400 ? t.auth.verifyFailed : describeFailure(res, t, { offline: isOffline() }),
+    );
   }
 
   function changeNumber() {

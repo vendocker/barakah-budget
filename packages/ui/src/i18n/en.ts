@@ -205,6 +205,7 @@ export const en = {
     verify: 'Verify',
     verifying: 'Verifying…',
     verifyFailed: "That code didn't match. Try again.",
+    tooManyCodes: 'Too many codes were sent to this number. Try again in 10 minutes.',
     sendCodeFailed: "Couldn't send the code. Check the number and try again.",
     resendCode: 'Resend code',
     changeNumber: 'Change number',
@@ -226,7 +227,7 @@ export const en = {
     noEncryption:
       "This version doesn't encrypt records on your device, so this promise rests on your trust. We won't hide that.",
     dataTitle: 'What is stored',
-    data: 'Your email, name, household membership, income, plan, expenses and savings. A reminder message never contains an amount. There are no ads or tracking.',
+    data: 'Your email or phone number, name, household membership, income, plan, expenses and savings. A reminder message never contains an amount. There are no ads or tracking.',
     rulingTitle: 'On religious matters',
     ruling:
       "The app's questions, categories and Sunnah-based suggestions are helpful suggestions, not fatwas. Each shows its source or is labelled as our own rule. Before a public launch they should be reviewed by a qualified scholar.",

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Ported from dev-taki src/features/auth/PhoneForm.test.tsx; the last three cases are new.
+import { bn } from '@barakah/ui/i18n/dictionaries';
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,7 +13,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('./sign-in-actions', () => ({ sendPhoneCode: vi.fn(), verifyPhoneCode: vi.fn() }));
 
 const OK = { ok: true, data: null } as const;
-const failed = (status = 400) => ({ ok: false, status, message: 'No' }) as const;
+const failed = (status = 400, code?: string) =>
+  ({ ok: false, status, message: 'No', code }) as const;
 
 const phoneInput = () => screen.getByLabelText(/ফোন নম্বর/);
 const codeInput = () => screen.getByLabelText<HTMLInputElement>(/^কোড$/);
@@ -125,5 +127,20 @@ describe('PhoneForm', () => {
     await userEvent.type(phoneInput(), '01712345678');
     await press(/কোড পাঠান/);
     expect((await screen.findByRole('alert')).textContent).toContain('অনেকবার চেষ্টা');
+  });
+
+  it('says how long to wait when the number got too many codes', async () => {
+    vi.mocked(sendPhoneCode).mockResolvedValue(failed(429, 'too_many_codes'));
+    await userEvent.type(phoneInput(), '01712345678');
+    await press(/কোড পাঠান/);
+    expect((await screen.findByRole('alert')).textContent).toContain('১০ মিনিট');
+  });
+
+  it('does not blame the code when the server cannot be reached', async () => {
+    vi.mocked(verifyPhoneCode).mockResolvedValue(failed(0));
+    await toCodeStep();
+    await userEvent.type(codeInput(), '123456');
+    await press(/যাচাই করুন/);
+    expect((await screen.findByRole('alert')).textContent).toBe(bn.errors.unreachable);
   });
 });

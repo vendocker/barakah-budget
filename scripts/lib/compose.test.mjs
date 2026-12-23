@@ -57,6 +57,15 @@ describe('compose.selfhost.yml', () => {
     ]);
     expect([...used].filter((v) => !documented.has(v))).toEqual([]);
   });
+
+  test('deploy/.env.example can be loaded by a shell, as remote-deploy.sh does', () => {
+    const values = read('.env.example')
+      .split(/\r?\n/)
+      .filter((line) => line && !line.startsWith('#'))
+      .map((line) => line.slice(line.indexOf('=') + 1));
+    const safe = /^([\w./:@%+,-]*|"[^"$`\\]*")$/;
+    expect(values.filter((v) => !safe.test(v))).toEqual([]);
+  });
 });
 
 test('compose.server.yml backup service only runs on demand', () => {

@@ -52,7 +52,7 @@ docker compose -f compose.selfhost.yml up -d
 
 Migrations run automatically before the new API starts. Take a backup first (below).
 
-The release that replaces passwords with sign-in links needs `SMTP_URL` in `.env`; without it the stack does not start. People keep their account: they sign in with the email address they registered.
+The release that replaces passwords with sign-in links needs `SMTP_URL` in `.env`; without it the stack does not start. It signs everyone out once. People keep their account: they sign in with the email address they registered.
 
 ## Backup
 

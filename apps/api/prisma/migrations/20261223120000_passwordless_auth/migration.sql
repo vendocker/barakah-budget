@@ -54,3 +54,6 @@ CREATE UNIQUE INDEX "user_phone_key" ON "user"("phone");
 -- AddForeignKey
 ALTER TABLE "oauth_account" ADD CONSTRAINT "oauth_account_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- Sign everyone out once. The password release never checked that an email address belonged to the
+-- person who registered it, so an old session could otherwise stay open in the real owner's account.
+DELETE FROM "session";
