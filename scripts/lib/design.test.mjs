@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   baseColour,
@@ -6,17 +6,19 @@ import {
   checkLocked,
   checkPackages,
   checkTheme,
+  designColours,
   isScreenFile,
   readTokens,
 } from './design.mjs';
 
-const readme = readFileSync(
-  new URL('../../docs/superpowers/design/mobile-ui/README.md', import.meta.url),
-  'utf8',
-);
+const dir = new URL('../../docs/superpowers/design/mobile-ui/', import.meta.url);
+const readDesign = (name) => readFileSync(new URL(name, dir), 'utf8');
+const readme = readDesign('README.md');
+const screens = readdirSync(dir).filter((name) => name.endsWith('.html'));
 const tokens = readTokens(readme);
+const colours = designColours(tokens, screens.map(readDesign));
 const messages = (text, file = 'apps/web/src/app/page.tsx') =>
-  checkFile(file, text, tokens).map((p) => p.message);
+  checkFile(file, text, colours).map((p) => p.message);
 
 test('reads both themes from the design README', () => {
   expect(tokens.get('primary')).toEqual({ dark: '#4cc495', light: '#177a54' });
@@ -29,6 +31,16 @@ test('compares colours without their opacity', () => {
   expect(baseColour('#4cc49580')).toBe('#4cc495');
   expect(baseColour('rgb(76 196 149 / 0.12)')).toBe('#4cc495');
   expect(baseColour('rgba(76, 196, 149, 0.12)')).toBe('#4cc495');
+});
+
+test('the README lists every screen file', () => {
+  expect(screens.filter((name) => !readme.includes(`\`${name}\``))).toEqual([]);
+});
+
+test("a colour drawn in a screen's design file is part of the design", () => {
+  const extra = designColours(tokens, ['<i style="color:#123456;background:rgba(1,2,3,.5)"></i>']);
+  expect(extra.has('#123456') && extra.has('#010203')).toBe(true);
+  expect(messages(`const c = '#2d463e';`)).toEqual([]); // the strong border on most screens
 });
 
 describe('screens', () => {
@@ -59,7 +71,7 @@ describe('screens', () => {
   });
 
   test('reports the line', () => {
-    expect(checkFile('apps/web/a.tsx', `/* a\n b */\nconst c = '#ff0000';`, tokens)[0].line).toBe(
+    expect(checkFile('apps/web/a.tsx', `/* a\n b */\nconst c = '#ff0000';`, colours)[0].line).toBe(
       3,
     );
   });

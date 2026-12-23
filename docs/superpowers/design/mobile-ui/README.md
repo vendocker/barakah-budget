@@ -4,6 +4,9 @@ Static mockups of every screen in the app, at phone size (390×844). Open
 `Main.html` in a browser and click through: the bottom tabs, the menu and the
 main buttons link to each other.
 
+They are a copy of the owner's canvas, https://claude.ai/artifact/VyecRAw587EjQrKvBNZeHR. After a
+change there, copy the changed screens here.
+
 They show the look we move to. The features and copy follow the live app
 (dev-taki/barakah-budget) exactly, per the parity rule in
 `../../specs/2026-12-22-domain-split-and-docs-design.md`. Nothing here adds a
@@ -25,6 +28,7 @@ feature.
 | `Reminders.html`  | Daily reminder: time, push, email                            |
 | `Loading.html`    | Skeleton loading, no visible "Loading" text                  |
 | `PlanLight.html`  | Plan tab in the light theme                                  |
+| `Landing.html`    | Landing page, full length (issue #16, not part of parity)    |
 
 Charts, the first improvement after the migration (plan 13, not part of parity):
 

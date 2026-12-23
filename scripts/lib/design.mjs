@@ -92,6 +92,16 @@ export function readTokens(readme) {
   return tokens;
 }
 
+/** Every colour the design uses: the token table plus the colours drawn in the screens' HTML files. */
+export function designColours(tokens, screens) {
+  const colours = new Set();
+  for (const { dark, light } of tokens.values()) colours.add(dark).add(light);
+  for (const html of screens) {
+    for (const m of html.matchAll(LITERAL)) colours.add(baseColour(m[0]));
+  }
+  return colours;
+}
+
 export const isScreenFile = (file) =>
   /^(apps\/(?!api\/)[^/]+|packages\/ui)\//.test(file) &&
   /\.(tsx?|jsx?|mjs|css|scss)$/.test(file) &&
@@ -103,9 +113,8 @@ const withoutComments = (text) =>
     .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
     .replace(/(^|\s)\/\/.*$/gm, '$1');
 
-export function checkFile(file, text, tokens) {
-  const allowed = new Set(mayUseLegacy(file) ? LEGACY_COLOURS : []);
-  for (const { dark, light } of tokens.values()) allowed.add(dark).add(light);
+export function checkFile(file, text, colours) {
+  const allowed = new Set([...colours, ...(mayUseLegacy(file) ? LEGACY_COLOURS : [])]);
   const code = withoutComments(text);
   const problems = [];
   const report = (index, message) =>

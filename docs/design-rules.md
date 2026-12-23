@@ -1,8 +1,9 @@
 # Design rules
 
-The look of the app is decided. It lives in
+The look of the app is decided on the owner's canvas:
+https://claude.ai/artifact/VyecRAw587EjQrKvBNZeHR. The repository keeps a copy in
 [docs/superpowers/design/mobile-ui](superpowers/design/mobile-ui/README.md): one HTML file per
-screen, the colour tokens, the fonts, the icons and the logo. Build screens to match it; do not
+screen (the landing page too), the colour tokens, the fonts, the icons and the logo. Build screens to match it; do not
 design your own. A screen or state with no file there reuses the parts of the closest one. If that is
 not enough, ask the repository owner in the issue before building.
 
@@ -11,7 +12,7 @@ not enough, ask the repository owner in the issue before building.
 The `Design rules` check runs on every pull request. Run it yourself with `pnpm check:design`. It
 fails when:
 
-- a screen uses a colour that is not in the design's token table (also Tailwind's own colours such as
+- a screen uses a colour that is in neither the token table nor any of the design's screens (also Tailwind's own colours such as
   `bg-red-500`, and names such as `red`);
 - a variable in `packages/ui/src/styles/theme.css` differs from the token table, in either theme;
 - a font other than the design's is loaded;
@@ -30,4 +31,5 @@ pull request.
 
 ## Changing the design
 
-Only the repository owner does, by updating the files in `docs/superpowers/design/mobile-ui/` first.
+Only the repository owner does: change the canvas, then copy the changed screens into
+`docs/superpowers/design/mobile-ui/` before anyone builds them. CI reads the copy, not the canvas.

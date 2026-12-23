@@ -7,6 +7,7 @@ import {
   checkLocked,
   checkPackages,
   checkTheme,
+  designColours,
   isScreenFile,
   readTokens,
 } from './lib/design.mjs';
@@ -17,14 +18,17 @@ process.chdir(git('rev-parse', '--show-toplevel')[0]);
 
 const read = (file) => readFileSync(file, 'utf8');
 const files = git('ls-files', '--cached', '--others', '--exclude-standard').filter(existsSync);
-const tokens = readTokens(read('docs/superpowers/design/mobile-ui/README.md'));
+const DESIGN = 'docs/superpowers/design/mobile-ui/';
+const tokens = readTokens(read(`${DESIGN}README.md`));
+const screens = files.filter((file) => file.startsWith(DESIGN) && file.endsWith('.html'));
+const colours = designColours(tokens, screens.map(read));
 
 const problems = files.flatMap((file) => {
   if (/^(apps\/(?!api\/)[^/]+|packages\/ui)\/package\.json$/.test(file)) {
     return checkPackages(file, read(file));
   }
   if (!isScreenFile(file)) return [];
-  const found = checkFile(file, read(file), tokens);
+  const found = checkFile(file, read(file), colours);
   if (file === 'packages/ui/src/styles/theme.css')
     found.push(...checkTheme(file, read(file), tokens));
   return found;
