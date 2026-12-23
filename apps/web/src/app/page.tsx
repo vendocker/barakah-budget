@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Brand, BrandLogo } from '@barakah/ui/brand';
 import { LanguageSwitcher } from '@barakah/ui/language-switcher';
@@ -7,6 +8,8 @@ import { RunwayCalculator } from '../components/landing/runway-calculator';
 import { loadWebEnv } from '../config/env';
 import { getI18n } from '@barakah/ui/i18n/server';
 import { fetchHealth } from '../lib/api';
+import { getSelectedHousehold, getSignedInLedgers } from '../lib/ledger-data';
+import { homeTarget } from '../lib/ledgers';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -17,6 +20,9 @@ const PILLAR_ICONS = ['◎', '◈', '◇'];
 
 export default async function HomePage() {
   await connection();
+  const ledgers = await getSignedInLedgers();
+  if (ledgers) redirect(homeTarget(ledgers, await getSelectedHousehold()));
+
   const { t } = await getI18n();
   const env = loadWebEnv();
   const health = await fetchHealth(env.API_INTERNAL_URL);

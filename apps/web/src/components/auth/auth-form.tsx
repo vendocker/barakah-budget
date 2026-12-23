@@ -9,10 +9,10 @@ import { browserApi } from '../../lib/browser-api';
 import { describeFailure, isOffline } from '../../lib/messages';
 import { FormAlert, TextField } from '../ui/field';
 
-/** Register/login form: posts to the API (which sets the session cookie), then opens the dashboard. */
+/** Register/login form: posts to the API (which sets the session cookie), then opens the ledger. */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -26,7 +26,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     const body = Object.fromEntries(new FormData(e.currentTarget));
     const res = await browserApi(`/auth/${mode}`, AuthUserSchema, { method: 'POST', body });
     if (res.ok) {
-      router.replace('/dashboard');
+      // A new profile starts in Bangla: keep the language this person signed up in.
+      if (mode === 'register') {
+        await browserApi('/me', AuthUserSchema, { method: 'PATCH', body: { locale } });
+      }
+      router.replace('/');
       router.refresh();
       return;
     }

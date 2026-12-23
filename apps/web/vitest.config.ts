@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  // tsconfig keeps JSX for Next.js to compile; tests need it transformed here.
+  oxc: { jsx: { runtime: 'automatic' } },
+  test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'node' },
 });

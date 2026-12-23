@@ -1,44 +1,35 @@
-import type { ReactNode } from 'react';
-import { AppNav } from '../../components/app/app-nav';
-import { SignOutButton } from '../../components/app/sign-out-button';
-import { Brand } from '@barakah/ui/brand';
-import { LanguageSwitcher } from '@barakah/ui/language-switcher';
+import type { Viewport } from 'next';
+import { cookies } from 'next/headers';
+import { type ReactNode, Suspense } from 'react';
 import { getI18n } from '@barakah/ui/i18n/server';
+import { SavedLocale } from '../../components/shell/saved-locale';
 import { getMe } from '../../lib/ledger-data';
+import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 
+export async function generateViewport(): Promise<Viewport> {
+  return parseTheme((await cookies()).get(THEME_COOKIE)?.value) === 'light'
+    ? { themeColor: '#f6f1e6', colorScheme: 'light' }
+    : { themeColor: '#090f0d', colorScheme: 'dark' };
+}
+
+async function ProfileLocale() {
+  return <SavedLocale saved={(await getMe()).locale} />;
+}
+
+/** The signed-in screens: one column up to 480px, centred on larger screens. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const [user, { t }] = await Promise.all([getMe(), getI18n()]);
-  const initials = user.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
+  const { t } = await getI18n();
   return (
     <>
       <a href="#main" className="skip-link">
         {t.common.skipToContent}
       </a>
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <Brand href="/dashboard" label={t.common.brandHome} />
-          <AppNav />
-          <div className="user">
-            <LanguageSwitcher />
-            <span className="avatar" aria-hidden="true">
-              {initials}
-            </span>
-            <span className="user-name muted">
-              <span className="sr-only">{t.nav.signedInAs(user.name)}</span>
-              <span aria-hidden="true">{user.name}</span>
-            </span>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
-      <main id="main" className="container page" tabIndex={-1}>
-        {children}
-      </main>
+      <Suspense fallback={null}>
+        <ProfileLocale />
+      </Suspense>
+      <div className="min-h-dvh bg-background font-sans text-foreground">
+        <div className="mx-auto w-full max-w-[480px]">{children}</div>
+      </div>
     </>
   );
 }

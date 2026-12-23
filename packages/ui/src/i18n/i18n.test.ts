@@ -22,8 +22,8 @@ function strings(value: unknown): string[] {
 }
 
 describe('dictionaries', () => {
-  test('English and Bangla have exactly the same keys (api and data maps aside)', () => {
-    const strip = ({ api: _a, data: _d, ...rest }: typeof en) => rest;
+  test('English and Bangla have exactly the same keys (api map aside)', () => {
+    const strip = ({ api: _a, ...rest }: typeof en) => rest;
     expect(paths(strip(bn)).sort()).toEqual(paths(strip(en)).sort());
   });
 
@@ -35,8 +35,7 @@ describe('dictionaries', () => {
     expect(en.runway.duration(3, 12)).toBe('3 months, 12 days');
     expect(bn.runway.duration(3, 12)).toBe('3 মাস 12 দিন');
     expect(bn.runway.duration(0, 0)).toBe('এক দিনেরও কম');
-    expect(en.dashboard.acrossAccounts(1)).toBe('Across 1 account');
-    expect(en.dashboard.acrossAccounts(2)).toBe('Across 2 accounts');
+    expect(en.ledger.viewOnly('Home')).toBe('Home (view only)');
   });
 });
 
@@ -59,5 +58,10 @@ describe('config and formatting', () => {
     expect(makeFormatters('en').date('2026-12-19')).toBe('19 Dec 2026');
     expect(makeFormatters('bn').date('2026-12-19')).toBe('19 ডিসে, 2026');
     expect(makeFormatters('bn').count(2000)).toBe('2,000');
+  });
+
+  test('month names follow the design: Bangla digits in Bangla', () => {
+    expect(makeFormatters('en').month('2026-12-01')).toBe('December 2026');
+    expect(makeFormatters('bn').month('2026-12-01')).toBe('ডিসেম্বর ২০২৬');
   });
 });

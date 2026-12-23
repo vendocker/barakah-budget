@@ -17,8 +17,3 @@ export function translateFieldErrors(
     ]),
   );
 }
-
-/** Names the app seeds (ledger "Personal", default categories). Names people type stay as typed. */
-export function translateDataName(name: string, t: Dictionary): string {
-  return t.data[name] ?? name;
-}
