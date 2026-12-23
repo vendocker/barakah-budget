@@ -56,7 +56,7 @@ Follow the split plan's Task 2.
 
 The split plan's Task 2b gives the files, exports, `tailwind.css` and `components.json`.
 
-**Also modify:** `packages/ui/src/styles/base.css`, `apps/web/package.json` (`lucide-react`, plus dev deps `@tailwindcss/postcss`, `tailwindcss`, `tw-animate-css`), `lefthook.yml` (a `lint-ui` entry like `lint-shared`, for `*.{ts,tsx}`), `docs/superpowers/design/mobile-ui/README.md` (the added tokens).
+**Also modify:** `packages/ui/src/styles/base.css`, `apps/web/package.json` (`lucide-react`, plus dev deps `@tailwindcss/postcss`, `tailwindcss`, `tw-animate-css`), `lefthook.yml` (a `lint-ui` entry like `lint-shared`, for `*.{ts,tsx}`).
 
 **Interfaces:** Component props exactly as in Task 2b. Each root carries `data-slot` (`button`, `input`, `skeleton`). Tailwind colours: every spec colour token by name, plus `destructive` = spending. `--ui-radius` is `0.75rem`.
 
@@ -100,7 +100,7 @@ expect(cardInput).not.toContain('bg-background');
   - `theme.css`: both palettes, `color-scheme: light` under `html.light`, the `@theme inline` map, and `--animate-skeleton` (1.4s ease-in-out infinite, background position `100% 0` to `-100% 0`).
   - `theme.css`, `@layer base`: for button and input slots reset margin, border, background, colour and font (`inherit`), and give enabled buttons a pointer.
   - `theme.css`, unlayered: on `:focus-visible` of those slots set `outline`, `box-shadow` and `border-radius` to `revert-layer`, so today's gold ring and 6px radius do not apply.
-  - `base.css`: wrap only the `h1`–`h3` and `p` defaults in `@layer base`.
+  - `base.css`: wrap only the `h1`–`h3`, `p` and link defaults in `@layer base`.
 - [x] **Step 4: Components.** Take these values:
   - Button: `min-h-13`, `px-4`, `gap-2`, `text-base`, `rounded-lg`. `default`: primary, 600. `outline`: transparent, 1px `border-strong`, 500. `ghost`: 500, muted on hover. Icons inside are 20px. Focus: 2px outline, 2px offset. Disabled: 50% opacity.
   - Input: `min-h-13`, `w-full`, `px-3.5`, `text-base`, `rounded-lg`, 1px `border-strong`, `bg-background`, placeholder colour. Focus: 2px `primary` outline.

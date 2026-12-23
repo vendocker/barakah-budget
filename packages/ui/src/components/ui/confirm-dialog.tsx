@@ -48,9 +48,12 @@ export function ConfirmDialog({
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={bodyId}
-      // Escape closes the dialog natively. Still open here means React's development remount.
+      // Escape closes the dialog natively. Reopen it and let the parent decide: unmounting closes
+      // it. Already open here means React's development remount.
       onClose={(e) => {
-        if (!e.currentTarget.open) onCancel();
+        if (e.currentTarget.open) return;
+        e.currentTarget.showModal();
+        onCancel();
       }}
       className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-black/60 p-0 backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
