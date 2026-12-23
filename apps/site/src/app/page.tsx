@@ -1,15 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Brand, BrandLogo } from '@barakah/ui/brand';
 import { LanguageSwitcher } from '@barakah/ui/language-switcher';
 import { RunwayCalculator } from '../components/landing/runway-calculator';
-import { loadWebEnv } from '../config/env';
+import { loadSiteEnv } from '../config/env';
 import { getI18n } from '@barakah/ui/i18n/server';
-import { fetchHealth } from '../lib/api';
-import { getOnboarded, getSelectedHousehold, getSignedInLedgers } from '../lib/ledger-data';
-import { homeTarget } from '../lib/ledgers';
+import { fetchHealth } from '../lib/health';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -20,14 +17,8 @@ const PILLAR_ICONS = ['◎', '◈', '◇'];
 
 export default async function HomePage() {
   await connection();
-  const ledgers = await getSignedInLedgers();
-  if (ledgers) {
-    const [selected, onboarded] = await Promise.all([getSelectedHousehold(), getOnboarded()]);
-    redirect(homeTarget(ledgers, selected, onboarded));
-  }
-
   const { t } = await getI18n();
-  const env = loadWebEnv();
+  const env = loadSiteEnv();
   const health = await fetchHealth(env.API_INTERNAL_URL);
   const status = !health ? 'down' : health.db === 'up' ? 'up' : 'degraded';
   const L = t.landing;
@@ -42,10 +33,10 @@ export default async function HomePage() {
           <Brand label={t.common.brandHome} />
           <nav aria-label={L.navLabel} className="cluster site-nav">
             <LanguageSwitcher />
-            <Link href="/signin" className="btn btn--ghost">
+            <Link href={`${env.APP_URL}/login`} className="btn btn--ghost">
               {t.common.signIn}
             </Link>
-            <Link href="/signin" className="btn btn--secondary">
+            <Link href={`${env.APP_URL}/register`} className="btn btn--secondary">
               {t.common.createAccount}
             </Link>
           </nav>
@@ -65,7 +56,7 @@ export default async function HomePage() {
                 ))}
               </ul>
             </div>
-            <RunwayCalculator />
+            <RunwayCalculator appUrl={env.APP_URL} />
           </section>
 
           <section className="section" aria-labelledby="pillars-title">
@@ -101,10 +92,10 @@ export default async function HomePage() {
               ))}
             </ol>
             <div className="cluster" style={{ marginTop: 'var(--space-5)' }}>
-              <Link href="/signin" className="btn">
+              <Link href={`${env.APP_URL}/register`} className="btn">
                 {L.startBudget}
               </Link>
-              <Link href="/signin" className="btn btn--secondary">
+              <Link href={`${env.APP_URL}/login`} className="btn btn--secondary">
                 {L.haveAccount}
               </Link>
             </div>

@@ -71,7 +71,7 @@ function AmountStep({
   );
 }
 
-export function RunwayCalculator() {
+export function RunwayCalculator({ appUrl }: { appUrl: string }) {
   const id = useId();
   const { t, fmt } = useI18n();
   const R = t.runway;
@@ -269,10 +269,10 @@ export function RunwayCalculator() {
       </details>
 
       <div className="cluster">
-        <Link href="/signin" className="btn">
+        <Link href={`${appUrl}/register`} className="btn">
           {R.ctaRegister}
         </Link>
-        <Link href="/signin" className="btn btn--ghost">
+        <Link href={`${appUrl}/login`} className="btn btn--ghost">
           {R.ctaSignIn}
         </Link>
       </div>
