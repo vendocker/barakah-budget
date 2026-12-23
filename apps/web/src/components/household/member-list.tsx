@@ -32,7 +32,7 @@ export function MemberList({
   return (
     <>
       <section className="overflow-hidden rounded-2xl border border-solid border-border bg-card">
-        <h2 className="flex items-center gap-2 px-3.5 py-3 font-sans text-base font-semibold">
+        <h2 className="flex items-center gap-2 px-3.5 py-3 font-sans text-base leading-6! font-semibold">
           <House aria-hidden="true" className="size-5 shrink-0 text-primary" />
           <span className="min-w-0 wrap-break-word">{household.name}</span>
         </h2>
@@ -58,8 +58,8 @@ export function MemberList({
                   {initial(m.displayName)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="wrap-break-word">{m.displayName}</p>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="leading-[22px]! wrap-break-word">{m.displayName}</p>
+                  <p className="text-[13px] leading-[18px]! text-muted-foreground">
                     {[
                       t.household.roles[m.role],
                       isOwner && t.household.owner,
