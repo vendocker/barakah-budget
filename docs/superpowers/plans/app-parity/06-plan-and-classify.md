@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in `README.md` → Global Constraints.
-- Branch `feat/plan-classify` from `origin/develop` (after 05 is merged). PR title `feat: plan tab with the think-before-buying questions`.
+- Branch `feat/plan-classify` from `origin/develop` after 05 is merged. Task 1 needs nothing from 05: do it first as its own pull request from branch `feat/classify-logic`. PR title `feat: plan tab with the think-before-buying questions`.
 - Question texts and sources are copied verbatim from dev-taki (`sources.ts`, `classify.*` keys). The religious content follows `docs/islamic-principles.md`; tick that box in the PR template.
 - dev-taki's `classify.loading` text is not shown; the sheet shows a skeleton while the verdict loads.
 - `createdById` is set from the session, never from the body, and never changes (dev-taki trigger).

@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in `README.md` → Global Constraints.
-- Branch `chore/supabase-migration` from `origin/develop` after 11 is merged. PR title `chore: migrate live data from Supabase`.
+- Branch `chore/supabase-migration` from `origin/develop` after 09, 10 and 11 are merged. PR title `chore: migrate live data from Supabase`.
 - Ids are kept: every uuid in Supabase is the same uuid here, so invite links, push endpoints and authorship stay valid.
 - Amounts: `numeric(12,2)` taka → `BigInt` paisa with exact decimal arithmetic (`round(amount * 100)::bigint` in the SELECT), never JavaScript floats. Quantities stay decimals as strings. Percents stay `Decimal(5,2)`.
 - Enum values map lowercase → uppercase (`partner` → `PARTNER`, `household` → `HOUSEHOLD`, `bkash` → `BKASH`, `exact` → `EXACT`, sector kinds likewise).

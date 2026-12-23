@@ -6,25 +6,36 @@ pull request and is sized for one fresh Claude Code session.
 
 ## Order
 
-```
-01 ui-foundation
- └─ 02 core-data-and-shell
-     └─ 03 sign-in
-         └─ 04 household
-             └─ 05 months-income-status
-                 ├─ 06 plan-and-classify ─┐
-                 ├─ 07 expenses-transfers ┤ (07 uses 06's verdicts)
-                 └─ 08 savings-sectors ───┴─ 09 month-close
-                                              └─ 10 reminders
-                                                  └─ 11 pwa
-                                                      └─ 12 supabase-migration
-                                                          └─ 13 charts (after cutover)
-```
+Three people work at the same time, each on their own branch. A plan starts as soon as the plans it
+builds on are merged, not when the previous number is. This table decides, wherever another text
+seems to say otherwise:
 
-Merge them in number order. 06, 07 and 08 touch different files apart from the status inputs
-(see "Status grows PR by PR"), so 07 and 08 can be worked on while 06 is in review, but they merge
-in number order: 07 after 06 (it reuses the classify sheet), 08 after 07 (average spending reads
-expenses).
+| Plan | Who             | Start after          | Merge after | Why                                                            |
+| ---- | --------------- | -------------------- | ----------- | -------------------------------------------------------------- |
+| 02   | `KhalidHasan03` | 01                   | 01          | The data core and shell everything else uses                   |
+| 03   | `KhalidHasan03` | 02                   | 02          |                                                                |
+| 05   | `mmhriad`       | 02                   | 02          | Uses the ledger and month core only, not sign-in or households |
+| 04   | `KhalidHasan03` | 03                   | 03          | Invites return through the sign-in page                        |
+| 06   | `mmhriad`       | Task 1: 01; rest: 05 | 04, 05      | Task 1 is pure logic; the API extends 04's `authorNames`       |
+| 07   | `Khadizasriti`  | 05                   | 06          | Reuses 06's classify sheet and verdicts                        |
+| 08   | `KhalidHasan03` | 04, 05               | 07          | Seeds sectors in 04's household; average spending reads 07     |
+| 09   | `KhalidHasan03` | 08                   | 08          | Allocates to 08's sectors                                      |
+| 10   | `mmhriad`       | 07                   | 07          | The job reads expenses and plan items                          |
+| 11   | `Khadizasriti`  | 07                   | 10          | Extends 10's `sw.js`: do Task 1 first, Task 2 last             |
+| 12   | `KhalidHasan03` | 09, 10, 11           | 09, 10, 11  | Copies into the finished schema                                |
+| 13   | `mmhriad`       | 12 and the cutover   | 12          | First improvement after the move                               |
+
+`Khadizasriti` does the domain split (issue #14) and the landing page (#16) before 07.
+
+- **Starting before a "merge after" plan is in:** build the parts that do not need it first, with the
+  names from "Shared names". Finish the rest once it is merged and pulled in.
+- **06, Task 1 is its own small pull request** (branch `feat/classify-logic`, title
+  `feat(shared): classify questions and sources from the live app`), so it need not wait for 05. It
+  does not close issue #6.
+- **Files several people touch** (`schema.prisma`, the dictionaries, `AppMenu`,
+  `status-inputs.service.ts`): on a conflict keep both sides. If `develop` got a new migration, delete
+  your own unmerged one, pull, and generate it again with `pnpm db:migrate`, adding back any raw SQL,
+  so migrations stay in order.
 
 | #   | File                         | Branch                     | PR title                                                        |
 | --- | ---------------------------- | -------------------------- | --------------------------------------------------------------- |

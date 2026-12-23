@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in `README.md` → Global Constraints.
-- Branch `feat/expenses` from `origin/develop` after 06 is merged. PR title `feat: expenses tab and personal-household transfers`.
+- Branch `feat/expenses` from `origin/develop` after 05 is merged; build the parts that do not need 06 first, and merge after 06. PR title `feat: expenses tab and personal-household transfers`.
 - Payment methods exactly `cash`, `bkash`, `nagad`, `bank`, `card` (labels `নগদ`, `bKash`, `Nagad`, `ব্যাংক`, `কার্ড` from dev-taki copy).
 - Expenses are add-only in dev-taki's UI: no edit or delete routes are added.
 - A transfer needs write access to both ledgers (the personal owner who is a partner), is add-only, and never links two personal ledgers or a ledger to itself.
