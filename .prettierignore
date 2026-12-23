@@ -7,3 +7,5 @@ apps/api/prisma/migrations
 apps/api/src/generated
 .superpowers
 apps/web/next-env.d.ts
+# Design mockups, kept as exported
+docs/superpowers/design/**/*.html
