@@ -23,13 +23,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true);
     setMessage(undefined);
     setErrors({});
-    const body = Object.fromEntries(new FormData(e.currentTarget));
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    // A new profile keeps the language this person signed up in.
+    const body = mode === 'register' ? { ...fields, locale } : fields;
     const res = await browserApi(`/auth/${mode}`, AuthUserSchema, { method: 'POST', body });
     if (res.ok) {
-      // A new profile starts in Bangla: keep the language this person signed up in.
-      if (mode === 'register') {
-        await browserApi('/me', AuthUserSchema, { method: 'PATCH', body: { locale } });
-      }
       router.replace('/');
       router.refresh();
       return;

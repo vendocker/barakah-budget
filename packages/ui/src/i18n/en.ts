@@ -69,6 +69,7 @@ export const en = {
     dark: 'Dark',
     light: 'Light',
     closeMenu: 'Close menu',
+    languageFailed: "Couldn't change the language. Check your internet and try again.",
   },
   language: {
     switcherLabel: 'Language',

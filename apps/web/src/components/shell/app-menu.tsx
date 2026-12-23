@@ -1,17 +1,16 @@
 'use client';
 
-import { type AuthUser, AuthUserSchema, type LedgerSummary } from '@barakah/shared';
+import type { AuthUser, LedgerSummary } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import type { Locale } from '@barakah/ui/i18n/config';
 import { cn } from '@barakah/ui/lib/utils';
 import { Globe, LogOut, Menu, Moon, Sun } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { browserApi } from '../../lib/browser-api';
 import { initial } from '../../lib/initial';
-import { selectHousehold } from '../../lib/select-household';
 import { type Theme, themeCookieString } from '../../lib/theme';
 import { LedgerList } from './ledger-list';
+import { ledgerTarget, saveLocale, signOut } from './menu-actions';
 import { menuRow } from './menu-row';
 import { control } from './styles';
 import { useViewedMonth } from './use-viewed-month';
@@ -73,24 +72,23 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
   async function openLedger(ledger: LedgerSummary) {
     setBusy(true);
     setError(undefined);
-    try {
-      if (ledger.household) await selectHousehold(ledger.household.id);
-    } catch {
+    const target = await ledgerTarget(ledger, search);
+    if (!target) {
       setBusy(false);
       setError(t.common.loadFailed);
       return;
     }
-    router.push(`/ledger/${ledger.kind}/plan${search}`);
+    router.push(target);
     onClose();
   }
 
   async function chooseLocale(next: Locale) {
     if (next === locale) return;
     setBusy(true);
-    // Saved first, so the refresh below already reads the new language from the profile. If saving
-    // fails, the language still changes on this device.
-    await browserApi('/me', AuthUserSchema, { method: 'PATCH', body: { locale: next } });
-    setLocale(next);
+    setError(undefined);
+    // Saved first: the profile's language wins, so an unsaved one would be gone on the next visit.
+    if (await saveLocale(next)) setLocale(next);
+    else setError(t.shell.languageFailed);
     setBusy(false);
   }
 
@@ -101,11 +99,10 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
     router.refresh();
   }
 
-  async function signOut() {
+  async function leave() {
     setBusy(true);
     setError(undefined);
-    const res = await browserApi('/auth/logout', null, { method: 'POST' });
-    if (!res.ok) {
+    if (!(await signOut())) {
       setBusy(false);
       setError(t.auth.signOutFailed);
       return;
@@ -196,7 +193,7 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
               type="button"
               data-slot="button"
               disabled={busy}
-              onClick={signOut}
+              onClick={leave}
               className={cn(menuRow, 'text-spending')}
             >
               <LogOut aria-hidden="true" />

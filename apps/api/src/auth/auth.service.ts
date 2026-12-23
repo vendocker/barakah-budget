@@ -37,7 +37,12 @@ export class AuthService {
       // User and their personal ledger are created together or not at all.
       user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
-          data: { email: input.email, displayName: input.name, passwordHash },
+          data: {
+            email: input.email,
+            displayName: input.name,
+            passwordHash,
+            locale: input.locale,
+          },
         });
         await createPersonalLedger(tx, created.id);
         return AuthUserSchema.parse(created);

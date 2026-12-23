@@ -22,6 +22,9 @@ export const PasswordSchema = z
   .min(PASSWORD_MIN, { error: `Use at least ${PASSWORD_MIN} characters` })
   .max(PASSWORD_MAX, { error: `Use at most ${PASSWORD_MAX} characters` });
 
+/** The languages the app has. */
+export const LocaleSchema = z.enum(['bn', 'en']);
+
 export const RegisterRequestSchema = z.object({
   email: EmailSchema,
   name: z
@@ -30,6 +33,8 @@ export const RegisterRequestSchema = z.object({
     .min(1, { error: 'Enter your name' })
     .max(100, { error: 'Use at most 100 characters' }),
   password: PasswordSchema,
+  /** The language on screen while signing up; Bangla if left out. */
+  locale: LocaleSchema.optional(),
 });
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
 
@@ -49,7 +54,7 @@ export const AuthUserSchema = z.object({
   email: z.string().nullable(),
   displayName: z.string(),
   /** UI language, saved on the profile. */
-  locale: z.enum(['bn', 'en']),
+  locale: LocaleSchema,
   /** IANA zone: decides which month and day it is for this person. */
   timezone: z.string(),
 });

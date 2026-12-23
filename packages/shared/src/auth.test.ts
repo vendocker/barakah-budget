@@ -33,6 +33,11 @@ describe('RegisterRequestSchema', () => {
     expect(RegisterRequestSchema.safeParse(input).success).toBe(false);
   });
 
+  test('takes the language the person signed up in, if it is one the app has', () => {
+    expect(RegisterRequestSchema.parse({ ...valid, locale: 'en' }).locale).toBe('en');
+    expect(RegisterRequestSchema.safeParse({ ...valid, locale: 'fr' }).success).toBe(false);
+  });
+
   test('accepts an 8 and a 128 character password', () => {
     expect(RegisterRequestSchema.safeParse({ ...valid, password: '12345678' }).success).toBe(true);
     expect(RegisterRequestSchema.safeParse({ ...valid, password: 'x'.repeat(128) }).success).toBe(

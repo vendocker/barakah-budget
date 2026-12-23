@@ -1,6 +1,6 @@
 import type { Dictionary } from './en';
 
-/** Bangla. Digits stay Latin on purpose (see intlLocale in config.ts). */
+/** Bangla. Amounts and dates keep Latin digits (intlLocale in config.ts); month names use Bangla ones. */
 export const bn: Dictionary = {
   meta: {
     homeTitle: 'বারাকাহ বাজেট: সচেতন, হালাল-মনস্ক বাজেট',
@@ -78,6 +78,7 @@ export const bn: Dictionary = {
     dark: 'গাঢ়',
     light: 'হালকা',
     closeMenu: 'মেনু বন্ধ করুন',
+    languageFailed: 'ভাষা বদলানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
   },
   language: {
     switcherLabel: 'ভাষা',
