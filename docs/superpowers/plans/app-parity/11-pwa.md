@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in `README.md` → Global Constraints.
-- Branch `feat/pwa` from `origin/develop` after 10 is merged. PR title `feat(web): installable PWA with offline shell`.
+- Branch `feat/pwa` from `origin/develop` after 07 is merged. Do Task 1 first; Task 2 changes 10's `sw.js`, so do it once 10 is merged, and merge after 10. PR title `feat(web): installable PWA with offline shell`.
 - Manifest as dev-taki's, except colours: `name: 'বারাকাহ বাজেট'`, `short_name: 'বারাকাহ'`, `description: 'Bangla-first household budgeting'`, `lang: 'bn'`, `start_url: '/'`, `scope: '/'`, `display: 'standalone'`, `background_color` and `theme_color` `#090f0d` (the dark background). Icons copied from dev-taki `public/`.
 - dev-taki has no in-app install button, so none is added (the mockup `Menu.html` shows one; parity wins). The browser's own install prompt is enough.
 - Never cache responses from the API origin or any request with credentials to it; never cache `/auth/*`. Only same-origin `GET`.

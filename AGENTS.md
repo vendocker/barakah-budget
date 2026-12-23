@@ -17,8 +17,11 @@
 - **Review and merge your own work.** Review the pull request (superpowers code review in Claude
   Code), fix what it finds, wait until every CI check is green, then squash-merge into `develop`.
   Nobody else has to approve. Never merge while a check is red or still running.
-- **Before merging, in this order:** (1) plans 01 to 12 merge in number order: if an earlier plan's
-  pull request is not merged yet, wait and tell the person; (2) bring the branch up to date with
+- **Three people work at the same time.** The table in `docs/superpowers/plans/app-parity/README.md`
+  says who does which plan and what it starts and merges after. If the plans under "Start after" are
+  merged, start; do not wait for lower numbers.
+- **Before merging, in this order:** (1) the plans under "Merge after" must be merged: if one is not,
+  finish what you can, then wait and tell the person; (2) bring the branch up to date with
   `origin/develop`, resolve conflicts without dropping the other person's work, push, and let CI run
   again.
 - **After merging:** close the plan's issue (`gh issue close <n>`; GitHub does not do it for merges

@@ -37,11 +37,11 @@ The team shares usage limits, so be economical:
 Ask for their GitHub username (or read it from `gh api user --jq .login` once signed in), then find
 their role in this table. Each role's work is explained in [docs/team-guide.md](docs/team-guide.md).
 
-| GitHub username | Role                                                | Tool        | First work                                        |
-| --------------- | --------------------------------------------------- | ----------- | ------------------------------------------------- |
-| `KhalidHasan03` | ক: builds the app's core                            | Claude Code | Issue #1, then #2, #3, #4, #5, #8, #9, #12        |
-| `mmhriad`       | খ: builds tabs                                      | Claude Code | Issue #6 (after #5 is merged), then #10, #13      |
-| `Khadizasriti`  | গ: landing, docs site, deploy, landing page, 07, 11 | ChatGPT Pro | Issue #14 (after #1 is merged), then #16, #7, #11 |
+| GitHub username | Role                                                | Tool        | First work                                         |
+| --------------- | --------------------------------------------------- | ----------- | -------------------------------------------------- |
+| `KhalidHasan03` | ক: builds the app's core                            | Claude Code | Issue #2, then #3, #4, #8, #9, #12                 |
+| `mmhriad`       | খ: builds tabs                                      | Claude Code | Issue #6 Task 1, then #5, the rest of #6, #10, #13 |
+| `Khadizasriti`  | গ: landing, docs site, deploy, landing page, 07, 11 | ChatGPT Pro | Issue #14, then #16, #7, #11                       |
 
 If their username is not in the table, tell them to ask the repository owner which role they have,
 and continue with steps 2 to 5 meanwhile.
@@ -105,13 +105,9 @@ Show them, in this order, one line each:
 ## Step 5: Their first task
 
 1. Open their first issue (table in step 1): `gh issue view <number> -R vendocker/barakah-budget`.
-2. Check its **Depends on** line: is that issue closed (its PR merged)? If not, they cannot start
-   it yet. Meanwhile:
-   - ক's issues start with #1, which depends on nothing.
-   - খ waits for #5 to be merged, and meanwhile reads the plan of issue #6 and the design files it
-     names.
-   - গ waits for #1 to be merged, and meanwhile reads the domain split spec and plan named in
-     issue #14.
+2. Check its **Start after** line: are those issues closed (their PRs merged)? If not, look in the
+   table in [app-parity/README.md](docs/superpowers/plans/app-parity/README.md) for a part of their
+   work that can start now. Everyone works at the same time; nobody waits for lower numbers.
 3. When the issue can start, assign it to them (`gh issue edit <n> --add-assignee @me`).
 4. Start the work in a **fresh session** with the prompt for their tool:
    - Claude Code: the prompt in the issue's "Run it in a fresh Claude Code session" section.
