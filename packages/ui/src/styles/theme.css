@@ -46,6 +46,11 @@ html.light {
   --ui-skeleton-bright: #f6f1e6;
 }
 
+/* The page behind the new screens, seen when scrolling past an edge; base.css paints it dark. */
+html:has([data-slot='app']) {
+  background: var(--ui-background);
+}
+
 @theme inline {
   --color-background: var(--ui-background);
   --color-card: var(--ui-card);

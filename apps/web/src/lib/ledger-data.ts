@@ -20,7 +20,10 @@ export async function getSelectedHousehold(): Promise<string | null> {
   return (await cookies()).get(HOUSEHOLD_COOKIE)?.value ?? null;
 }
 
-/** For the public landing page: the visitor's ledgers, or null when signed out (or the API is down). */
+/**
+ * For the public landing page: the visitor's ledgers, or null when signed out. Throws when the API
+ * fails, so that signed-in people see an error with a retry instead of a page asking them to sign in.
+ */
 export async function getSignedInLedgers(): Promise<LedgerSummary[] | null> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -30,5 +33,7 @@ export async function getSignedInLedgers(): Promise<LedgerSummary[] | null> {
     LedgerSummarySchema.array(),
     { cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}` },
   );
-  return res.ok ? res.data : null;
+  if (res.ok) return res.data;
+  if (res.status === 401) return null;
+  throw new Error(`API /ledgers failed (${res.status}): ${res.message}`);
 }

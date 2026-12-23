@@ -28,8 +28,9 @@ export function LedgerList({
         type="button"
         data-slot="button"
         aria-current={current ? 'true' : undefined}
-        disabled={disabled}
-        onClick={() => onSelect(l)}
+        // Not `disabled`: the row just pressed would lose the focus.
+        aria-disabled={disabled}
+        onClick={() => !disabled && onSelect(l)}
         className={cn(menuRow, current && 'bg-inset')}
       >
         <Icon aria-hidden="true" className={current ? 'text-primary' : 'text-muted-foreground'} />

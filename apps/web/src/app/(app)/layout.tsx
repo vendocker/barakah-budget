@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         {t.common.skipToContent}
       </a>
-      <div className="min-h-dvh bg-background font-sans text-foreground">
+      <div data-slot="app" className="min-h-dvh bg-background font-sans text-foreground">
         <div className="mx-auto w-full max-w-[480px]">{children}</div>
       </div>
     </>
