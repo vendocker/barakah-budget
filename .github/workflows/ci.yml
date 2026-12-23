@@ -100,6 +100,24 @@ jobs:
       - run: shellcheck deploy/server/*.sh apps/api/docker-entrypoint.sh
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
+  design:
+    name: Design rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+          # The merge commit and its parents, to see which files the pull request changes.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Screens must follow the approved design (docs/design-rules.md)
+        env:
+          PR_AUTHOR: ${{ github.base_ref == 'develop' && github.event.pull_request.user.login || '' }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: node scripts/check-design.mjs
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'

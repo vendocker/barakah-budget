@@ -6,7 +6,7 @@
 এখানে তিনজনকে বলা হয়েছে:
 
 - **ক:** Claude, মূল কাঠামো বানাবেন
-- **খ:** Claude, review করবেন আর ট্যাবগুলো বানাবেন
+- **খ:** Claude, ট্যাবগুলো বানাবেন
 - **গ:** ChatGPT Pro
 
 ## প্রথম দিন: এক কমান্ডে শুরু
@@ -47,28 +47,26 @@ https://raw.githubusercontent.com/vendocker/barakah-budget/develop/ONBOARDING.md
 
 | ধাপ | ক (Claude)                  | খ (Claude)                     | গ (ChatGPT Pro)                                   |
 | --- | --------------------------- | ------------------------------ | ------------------------------------------------- |
-| ১   | ০১ UI-র ভিত                 | ক-এর PR review                 | (০১ merge হওয়া পর্যন্ত অপেক্ষা, repo পড়ে নেওয়া)      |
-| ২   | ০২ মূল ডেটা আর অ্যাপের কাঠামো | ক-এর PR review                 | ডোমেইন ভাগের প্ল্যান, Task 3: `apps/site` (ল্যান্ডিং) |
-| ৩   | ০৩ সাইন-ইন                  | ক-এর PR review                 | ডোমেইন ভাগ, Task 4 আর 5                           |
-| ৪   | ০৪ সংসার আর আমন্ত্রণ          | ক-এর PR review                 | ডোমেইন ভাগ, Task 6: `apps/docs` (Fumadocs)        |
-| ৫   | ০৫ মাস, আয়, হিসাবের কার্ড    | ক-এর PR review                 | ডোমেইন ভাগ, Task 7 আর 8: deploy, CI, docs         |
+| ১   | ০১ UI-র ভিত                 | (০৫ merge হওয়া পর্যন্ত অপেক্ষা)   | (০১ merge হওয়া পর্যন্ত অপেক্ষা, repo পড়ে নেওয়া)      |
+| ২   | ০২ মূল ডেটা আর অ্যাপের কাঠামো | (০৫ merge হওয়া পর্যন্ত অপেক্ষা)   | ডোমেইন ভাগের প্ল্যান, Task 3: `apps/site` (ল্যান্ডিং) |
+| ৩   | ০৩ সাইন-ইন                  | (০৫ merge হওয়া পর্যন্ত অপেক্ষা)   | ডোমেইন ভাগ, Task 4 আর 5                           |
+| ৪   | ০৪ সংসার আর আমন্ত্রণ          | (০৫ merge হওয়া পর্যন্ত অপেক্ষা)   | ডোমেইন ভাগ, Task 6: `apps/docs` (Fumadocs)        |
+| ৫   | ০৫ মাস, আয়, হিসাবের কার্ড    | (০৫ merge হওয়া পর্যন্ত অপেক্ষা)   | ডোমেইন ভাগ, Task 7 আর 8: deploy, CI, docs         |
 | ৬   | ০৮ সঞ্চয়ের খাত               | ০৬ পরিকল্পনা আর কেনার আগে যাচাই | #১৬ ল্যান্ডিং পেজ, তারপর ০৭ খরচ আর টাকা সরানো       |
 | ৭   | ০৯ মাস বন্ধ করা              | ১০ রিমাইন্ডার                   | ১১ PWA                                            |
-| ৮   | ১২ Supabase থেকে ডেটা আনা   | ১২-এর review                   | ০৯, ১০, ১১-এর review                              |
-| ৯   | —                           | ১৩ গ্রাফ (নতুন অ্যাপ চালুর পরে)    | ১৩-এর review                                      |
+| ৮   | ১২ Supabase থেকে ডেটা আনা   | —                              | —                                                 |
+| ৯   | —                           | ১৩ গ্রাফ (নতুন অ্যাপ চালুর পরে)    | —                                                 |
 
 কেন এভাবে ভাগ করা হলো:
 
 - **ক পাচ্ছেন ০১–০৫, ০৮, ০৯, ১২:** এগুলো সবচেয়ে বড় আর সবকিছু ছুঁয়ে যায় (ডাটাবেস, ঢোকার অনুমতি, টাকার হিসাব)।
   প্ল্যানগুলো Claude Code-এর "superpowers" skill ধরে লেখা, তাই Claude-এ সবচেয়ে ভালো ফল আসবে। একজনের হাতে থাকলে নাম আর
   কাঠামো এক থাকে।
-- **খ শুরুতে review করবেন:** ক যখন কাঠামো বানাচ্ছেন, খ প্রতিটা PR খুঁটিয়ে দেখবেন। এতে খ পুরো কোড চিনে ফেলবেন, পরে ০৬, ১০
-  আর ১৩ নিজে বানাতে সুবিধা হবে।
+- **খ পাচ্ছেন ০৬, ১০, ১৩:** এগুলো ০৫-এর উপর দাঁড়িয়ে। তার আগে নিজের প্ল্যান আর ডিজাইনের ফাইলগুলো পড়ে রাখবেন।
 - **গ পাচ্ছেন আলাদা আর সীমিত কাজ:** ল্যান্ডিং (ডোমেইন ভাগ আর পেজটা বানানো, #14 আর #16), docs সাইট আর deploy নতুন ফোল্ডারে হয়, অ্যাপের কাঠামোর সাথে কম জড়ায়।
   তাই গ প্রথম দিন থেকেই কাজ করতে পারবেন, কারও জন্য বসে থাকতে হবে না। পরে ০৭ আর ১১ পরিষ্কারভাবে সীমিত কাজ, অন্য ধরনের AI
   দিয়ে করলেও ঝুঁকি কম।
-- **review সবসময় অন্যজন করবেন:** কেউ নিজের PR নিজে review বা merge করবেন না। Claude-এর লেখা কোড ChatGPT দিয়ে, ChatGPT-এর
-  লেখা কোড Claude দিয়ে review করলে এমন ভুল বেশি ধরা পড়ে, যা একই AI নিজে চোখ এড়িয়ে যায়।
+- **যার কাজ, তিনিই review আর merge করবেন:** অন্য কারও অনুমোদন লাগবে না। নিয়ম নিচে ৮ নম্বরে।
 
 ## কাজের নিয়ম (তিনজনের জন্যই)
 
@@ -78,14 +76,18 @@ https://raw.githubusercontent.com/vendocker/barakah-budget/develop/ONBOARDING.md
 3. **আগের প্ল্যান merge না হলে শুরু নয়:** প্রতিটা Issue-তে "Depends on" লেখা আছে। ব্যতিক্রম শুধু ধাপ ৬: ০৭ আর ০৮ শুরু
    করা যায় ০৬ review-এ থাকা অবস্থায়। তবে merge হবে ক্রমানুসারে: ০৬, তারপর ০৭, তারপর ০৮।
 4. **প্রতিদিন `develop` টানুন:** কাজের মাঝে অন্য কারও PR merge হলে নিজের ব্রাঞ্চ `develop`-এর উপর rebase করুন।
-5. **PR খোলার আগে সব চেক:** `pnpm lint`, `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`। এরপর
+5. **PR খোলার আগে সব চেক:** `pnpm lint`, `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`, `pnpm check:design`। এরপর
    `pnpm dev` চালিয়ে ৩৯০×৮৪৪ মাপে স্ক্রিনগুলো নিজের চোখে দেখুন, বাংলা আর ইংরেজি দুই ভাষায়, গাঢ় আর হালকা দুই থিমে।
 6. **PR-এর বিবরণ:** PR template পূরণ করুন, আর বিবরণে `Closes #<Issue নম্বর>` লিখুন।
 7. **AI-এর কাজ নিজে পড়ুন:** AI কী লিখল, PR খোলার আগে নিজে একবার পড়ুন। কোনো টেস্ট বাদ দেওয়া, টেস্ট দুর্বল করা বা
    `skip` করা চলবে না।
-8. **merge করবেন repo-র মালিক:** review পাস হলে মালিক squash-merge করবেন।
+8. **নিজের PR নিজে review আর merge করবেন:** superpowers দিয়ে code review করান, যা ভুল পাওয়া যায় ঠিক করান। CI-এর সব চেক
+   সবুজ হলে নিজেই `develop`-এ squash-merge করবেন। একটা চেকও লাল বা চলমান থাকলে merge নয়। `main`-এ merge করবেন শুধু
+   repo-র মালিক।
 9. **আটকে গেলে জানান:** প্ল্যানে কোনো কিছু ভুল বা অস্পষ্ট মনে হলে AI-কে আন্দাজে চালাতে দেবেন না। Issue-তে লিখে
    জানান।
+10. **ডিজাইনের বাইরে যাওয়া যাবে না:** স্ক্রিন হবে `docs/superpowers/design/mobile-ui/`-এর হুবহু। নিজে বা AI দিয়ে নতুন রং,
+    ফন্ট, আইকন বা সাজ বানাবেন না। বাইরে গেলে CI-এর `Design rules` চেক লাল হবে। বিস্তারিত: [design-rules.md](design-rules.md)।
 
 ## শুরু করার আগে একবার
 
@@ -116,12 +118,11 @@ git -C ../dev-taki-ref checkout 4b1ed85
 
 4. Claude জিজ্ঞেস করলে "Native" (একই session-এ নিজে করা) বেছে নিন, এতে token সবচেয়ে কম লাগে। "Subagent-driven" প্রতিটা ধাপে
    নতুন করে সব পড়ে, তাই কয়েক গুণ বেশি খরচ হয়।
-5. **review-এর জন্য (খ):** PR-এর ব্রাঞ্চ checkout করে নতুন session-এ `/code-review medium <PR নম্বর>` চালান (`high` অনেক বেশি token খায়, শুধু ০২, ০৩, ০৮-এর মতো বড় PR-এ)। যেগুলো সত্যিকারের
-   ভুল, PR-এ মন্তব্য করে জানান।
+5. **PR খোলার পর:** নতুন session-এ superpowers-এর code review চালান (বা `/code-review medium <PR নম্বর>`), সত্যিকারের ভুলগুলো
+   ঠিক করান, CI সবুজ হলে squash-merge করুন।
 
 **একটা অ্যাকাউন্ট দুজনে ব্যবহার করলে:** দুজনের কাজ একই usage সীমা থেকে খরচ হয়। দুজন একসাথে বড় session চালালে সীমা
-তাড়াতাড়ি ফুরিয়ে যেতে পারে, তখন কাজ মাঝপথে থেমে যাবে। তাই ভারী কাজ (ক-এর build) আর হালকা কাজ (খ-এর review)
-একই সময়ে রাখুন। দুজনে একসাথে দুটো বড় প্ল্যান চালানো এড়িয়ে চলুন।
+তাড়াতাড়ি ফুরিয়ে যেতে পারে, তখন কাজ মাঝপথে থেমে যাবে। তাই একজনের বড় কাজের সময় অন্যজন হালকা কাজ রাখুন। দুজনে একসাথে দুটো বড় প্ল্যান চালানো এড়িয়ে চলুন।
 
 ## গ: ChatGPT Pro (Codex) দিয়ে
 
@@ -148,7 +149,10 @@ Codex-এ Claude-এর superpowers skill নেই, তাই প্ল্য�
    - Behaviour, copy and test cases come from ../dev-taki-ref at the files the plan names.
    - Work economically: read only the files the plan names (and what they import), run only the
      test command each step gives, and run the full checks once, before the PR.
-   - Before opening the PR run: pnpm lint, pnpm typecheck, pnpm test:changed, pnpm test:e2e:changed.
+   - Before opening the PR run: pnpm lint, pnpm typecheck, pnpm test:changed, pnpm test:e2e:changed,
+     pnpm check:design.
+   - Build screens exactly as in docs/superpowers/design/mobile-ui/ and follow docs/design-rules.md.
+     Never invent a look, colour, font or icon set.
    - Open the PR against develop with the title the plan gives, fill in
      .github/pull_request_template.md, and add "Closes #<issue>".
    ```
@@ -156,8 +160,8 @@ Codex-এ Claude-এর superpowers skill নেই, তাই প্ল্য�
 4. ডোমেইন ভাগের কাজের জন্য প্ল্যান ফাইল হবে `docs/superpowers/plans/2026-12-22-domain-split-and-docs.md`। prompt-এ লিখে
    দিন, এবার কোন Task-গুলো করতে হবে (যেমন "Do only Task 3")। ডোমেইন ভাগের ডিজাইন স্পেকও পড়তে বলুন:
    `docs/superpowers/specs/2026-12-22-domain-split-and-docs-design.md`।
-5. **review-এর জন্য:** Codex-কে PR-এর লিংক দিয়ে বলুন, প্ল্যানের সাথে মিলিয়ে ভুল খুঁজতে। শুধু সত্যিকারের ভুল PR-এ মন্তব্য
-   হিসেবে লিখুন, রুচির ব্যাপার নয়।
+5. **PR খোলার পর:** নতুন session-এ Codex-কে PR-এর লিংক দিয়ে বলুন, প্ল্যানের সাথে মিলিয়ে ভুল খুঁজতে। সত্যিকারের ভুলগুলো ঠিক
+   করান, CI সবুজ হলে squash-merge করুন।
 
 ## token খরচ কম রাখতে
 
