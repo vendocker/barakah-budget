@@ -42,6 +42,20 @@ export type EmailLinkRequest = z.infer<typeof EmailLinkRequestSchema>;
 export const VerifyEmailLinkRequestSchema = z.object({ token: z.string().min(1).max(200) });
 export type VerifyEmailLinkRequest = z.infer<typeof VerifyEmailLinkRequestSchema>;
 
+/** Body of POST /auth/phone/send. */
+export const PhoneSendRequestSchema = z.object({ phone: z.string().max(40) });
+export type PhoneSendRequest = z.infer<typeof PhoneSendRequestSchema>;
+
+/** Body of POST /auth/phone/verify. */
+export const PhoneVerifyRequestSchema = z.object({
+  phone: z.string().max(40),
+  code: z.string().regex(/^\d{6}$/),
+  next: NextSchema,
+  /** The language on screen, for a new profile. */
+  locale: LocaleSchema.default('bn'),
+});
+export type PhoneVerifyRequest = z.infer<typeof PhoneVerifyRequestSchema>;
+
 /** The user as the API returns it. Never includes internal fields. */
 export const AuthUserSchema = z.object({
   id: z.uuid(),
