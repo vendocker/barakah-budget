@@ -45,7 +45,7 @@ const ledger = (canWrite: boolean): RequestLedger => ({
 describe('LedgerAccessGuard', () => {
   test('a readable ledger passes a read route and is attached to the request', async () => {
     const { guard, resolve } = guardWith(ledger(false));
-    const req: Record<string, unknown> = { params: { ledgerId }, user };
+    const req: Record<string, unknown> = { method: 'GET', params: { ledgerId }, user };
     await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
     expect(resolve).toHaveBeenCalledWith('u1', ledgerId);
     expect(req.ledger).toEqual(ledger(false));
@@ -74,6 +74,15 @@ describe('LedgerAccessGuard', () => {
     await expect(denied).rejects.toBeInstanceOf(ForbiddenException);
     await expect(denied).rejects.toMatchObject({ response: { code: 'read_only' } });
   });
+
+  test.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+    'a viewer gets 403 on %s even when the route forgot @LedgerWrite()',
+    async (method) => {
+      const { guard } = guardWith(ledger(false));
+      const denied = guard.canActivate(ctx({ method, params: { ledgerId }, user }));
+      await expect(denied).rejects.toMatchObject({ response: { code: 'read_only' } });
+    },
+  );
 
   test('a partner passes a write route', async () => {
     const { guard } = guardWith(ledger(true));

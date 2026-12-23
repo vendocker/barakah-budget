@@ -247,8 +247,9 @@ function Segmented<T extends string>({
           data-slot="button"
           aria-label={o.name}
           aria-pressed={o.value === value}
-          disabled={disabled}
-          onClick={() => onChange(o.value)}
+          // Not `disabled`: the button just pressed would lose the focus.
+          aria-disabled={disabled}
+          onClick={() => !disabled && onChange(o.value)}
           className={cn(
             control,
             // The pseudo-element makes the 32px button a 48px high touch target.

@@ -52,9 +52,13 @@ describe('MonthBar', () => {
     expect(html(<MonthBar timezone="Asia/Dhaka" />, 'bn')).toContain('ডিসেম্বর ২০২৬');
   });
 
-  test('stops at the current month and the one after it', () => {
-    const disabled = (markup: string) =>
-      [...markup.matchAll(/<button([^>]*)>/g)].map((m) => / disabled=""/.test(m[1] ?? ''));
+  test('stops at the current month and the one after it, keeping the arrow focusable', () => {
+    const disabled = (markup: string) => {
+      expect(markup).not.toContain(' disabled=""');
+      return [...markup.matchAll(/<button([^>]*)>/g)].map((m) =>
+        (m[1] ?? '').includes('aria-disabled="true"'),
+      );
+    };
     expect(disabled(html(<MonthBar timezone="Asia/Dhaka" />))).toEqual([true, false]);
     nav.search = 'm=2027-01-01';
     expect(disabled(html(<MonthBar timezone="Asia/Dhaka" />))).toEqual([false, true]);

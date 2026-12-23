@@ -10,6 +10,7 @@ export interface RequestLedger {
 }
 
 export interface LedgerRequest extends AuthRequest {
+  method: string;
   params: Record<string, string | undefined>;
   ledger?: RequestLedger;
 }

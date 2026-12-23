@@ -15,7 +15,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Guards every `:ledgerId` route. Someone who can't read the ledger gets 404, so ledgers can't be
- * probed; someone who can only read it gets 403 on routes marked @LedgerWrite().
+ * probed; someone who can only read it gets 403 on everything but GET and HEAD, and on any route
+ * marked @LedgerWrite().
  */
 @Injectable()
 export class LedgerAccessGuard implements CanActivate {
@@ -36,10 +37,12 @@ export class LedgerAccessGuard implements CanActivate {
       throw new NotFoundException({ message: 'Ledger not found', code: 'ledger_not_found' });
     }
 
-    const writes = this.reflector.getAllAndOverride<boolean>(LEDGER_WRITE, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const writes =
+      !['GET', 'HEAD'].includes(req.method) ||
+      this.reflector.getAllAndOverride<boolean>(LEDGER_WRITE, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
     if (writes && !ledger.canWrite) {
       throw new ForbiddenException({
         message: 'You can only view this ledger',

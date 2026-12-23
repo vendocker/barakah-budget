@@ -5,6 +5,7 @@ import { LedgerKindSchema } from '@barakah/shared';
 import { getI18n } from '@barakah/ui/i18n/server';
 import { BottomNav } from '../../../../components/shell/bottom-nav';
 import { MonthBar } from '../../../../components/shell/month-bar';
+import { SavedLocale } from '../../../../components/shell/saved-locale';
 import { TopBar } from '../../../../components/shell/top-bar';
 import { getLedgers, getMe, getSelectedHousehold } from '../../../../lib/ledger-data';
 import { pickHousehold } from '../../../../lib/ledgers';
@@ -39,6 +40,7 @@ export default async function LedgerLayout({
 
   return (
     <>
+      <SavedLocale saved={me.locale} />
       <TopBar
         me={me}
         ledgers={ledgers}

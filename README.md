@@ -61,7 +61,7 @@ The whole interface is available in English and Bangla (বাংলা).
 - On a first visit, a dialog asks which language to use. The choice is saved in the `barakah_lang` cookie (read by the server, so pages render in the right language with no flicker) and in `localStorage`.
 - The **EN | বাংলা** switch in the header (in the menu once signed in) changes the language in place, without losing what you've typed. Signed-in users keep their language in their profile, so it follows them to other devices.
 - Text lives in typed dictionaries: `packages/ui/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages are translated through the `api` map.
-- Amounts and dates use Latin digits in both languages (for example `1,50,000.50৳`), so figures are easy to compare.
+- On the landing page, amounts use Latin digits in both languages (for example `1,50,000.50৳`). The signed-in screens follow the design: Bangla digits in Bangla.
 
 ## Self-hosting
 

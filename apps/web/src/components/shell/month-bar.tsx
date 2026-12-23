@@ -19,11 +19,12 @@ export function MonthBar({ timezone }: { timezone: string }) {
       type="button"
       data-slot="button"
       aria-label={label}
-      disabled={!to}
-      onClick={() => router.replace(`${pathname}?m=${to}`)}
+      // Not `disabled`: each arrow switches itself off when used, and would lose the focus.
+      aria-disabled={!to}
+      onClick={() => to && router.replace(`${pathname}?m=${to}`)}
       className={cn(
         control,
-        'flex size-11 items-center justify-center rounded-full text-muted-foreground disabled:opacity-40',
+        'flex size-11 items-center justify-center rounded-full text-muted-foreground aria-disabled:cursor-default aria-disabled:opacity-40',
       )}
     >
       <Icon aria-hidden="true" className="size-5" />
