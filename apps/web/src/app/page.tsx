@@ -39,10 +39,10 @@ export default async function HomePage() {
           <Brand label={t.common.brandHome} />
           <nav aria-label={L.navLabel} className="cluster site-nav">
             <LanguageSwitcher />
-            <Link href="/login" className="btn btn--ghost">
+            <Link href="/signin" className="btn btn--ghost">
               {t.common.signIn}
             </Link>
-            <Link href="/register" className="btn btn--secondary">
+            <Link href="/signin" className="btn btn--secondary">
               {t.common.createAccount}
             </Link>
           </nav>
@@ -98,10 +98,10 @@ export default async function HomePage() {
               ))}
             </ol>
             <div className="cluster" style={{ marginTop: 'var(--space-5)' }}>
-              <Link href="/register" className="btn">
+              <Link href="/signin" className="btn">
                 {L.startBudget}
               </Link>
-              <Link href="/login" className="btn btn--secondary">
+              <Link href="/signin" className="btn btn--secondary">
                 {L.haveAccount}
               </Link>
             </div>

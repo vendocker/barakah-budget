@@ -1,15 +1,20 @@
 import { SESSION_COOKIE_NAME } from '@barakah/shared';
 import { type NextRequest, NextResponse } from 'next/server';
+import { PATH_HEADER, signInPath } from './lib/signin-path';
 
 /**
  * Fast redirect for signed-out visitors. Only checks the cookie exists; the API still validates
- * the session on every request (pages redirect to /login if it's stale).
+ * the session on every request (pages redirect to /signin if it's stale).
  */
 export function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname + request.nextUrl.search;
   if (!request.cookies.has(SESSION_COOKIE_NAME)) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL(signInPath(path), request.url));
   }
-  return NextResponse.next();
+  // Pages cannot read their own address; they need it to come back after signing in again.
+  const headers = new Headers(request.headers);
+  headers.set(PATH_HEADER, path);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

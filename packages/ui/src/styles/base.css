@@ -360,19 +360,6 @@ body {
 .input--money {
   font-variant-numeric: tabular-nums;
 }
-.input-group {
-  position: relative;
-  display: flex;
-}
-.input-group .input {
-  padding-right: 4.5rem;
-}
-.input-group .btn {
-  position: absolute;
-  right: 0.3rem;
-  top: 50%;
-  transform: translateY(-50%);
-}
 .segmented {
   display: grid;
   grid-auto-flow: column;
@@ -607,58 +594,6 @@ body {
   margin-top: 3rem;
   font-size: 0.85rem;
   color: var(--text-faint);
-}
-.auth-shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 960px) {
-  .auth-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-.auth-aside {
-  display: none;
-  padding: 3rem;
-  border-right: 1px solid var(--border);
-  background:
-    radial-gradient(600px 400px at 20% 20%, rgb(60 196 143 / 0.12), transparent 60%),
-    radial-gradient(500px 300px at 80% 90%, rgb(216 180 106 / 0.1), transparent 60%),
-    var(--bg-raised);
-}
-@media (min-width: 960px) {
-  .auth-aside {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-}
-.auth-aside blockquote {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.6rem;
-  line-height: 1.35;
-  max-width: 28rem;
-}
-.auth-main {
-  display: grid;
-  place-items: center;
-  padding: 2rem 1.25rem;
-}
-.auth-card {
-  width: 100%;
-  max-width: 26rem;
-  display: grid;
-  gap: 1.5rem;
-}
-.auth-card .brand {
-  margin-bottom: 0.5rem;
-}
-@media (min-width: 960px) {
-  .auth-card .brand {
-    display: none;
-  }
 }
 
 /* ---- Bangla ---------------------------------------------------------------- */

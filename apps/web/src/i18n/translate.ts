@@ -4,16 +4,3 @@ import type { Dictionary } from '@barakah/ui/i18n/dictionaries';
 export function translateApiMessage(message: string, t: Dictionary): string {
   return t.api[message] ?? message;
 }
-
-export function translateFieldErrors(
-  errors: Record<string, string[]> | undefined,
-  t: Dictionary,
-): Record<string, string[]> | undefined {
-  if (!errors) return errors;
-  return Object.fromEntries(
-    Object.entries(errors).map(([field, msgs]) => [
-      field,
-      msgs.map((m) => translateApiMessage(m, t)),
-    ]),
-  );
-}

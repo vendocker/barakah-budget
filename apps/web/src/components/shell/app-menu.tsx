@@ -4,7 +4,8 @@ import type { AuthUser, LedgerSummary } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import type { Locale } from '@barakah/ui/i18n/config';
 import { cn } from '@barakah/ui/lib/utils';
-import { Globe, LogOut, Menu, Moon, Sun } from 'lucide-react';
+import { Globe, LogOut, Menu, Moon, Shield, Sun } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { initial } from '../../lib/initial';
@@ -107,7 +108,7 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
       setError(t.auth.signOutFailed);
       return;
     }
-    router.replace('/login');
+    router.replace('/signin');
     router.refresh();
   }
 
@@ -189,6 +190,14 @@ function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClos
                 {error}
               </p>
             )}
+            <Link
+              href="/privacy"
+              data-slot="button"
+              className={cn(menuRow, 'hover:text-foreground')}
+            >
+              <Shield aria-hidden="true" className="text-muted-foreground" />
+              {t.privacy.title}
+            </Link>
             <button
               type="button"
               data-slot="button"
