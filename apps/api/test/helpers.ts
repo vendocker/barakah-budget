@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
+import { AuthService } from '../src/auth/auth.service.js';
+import { SESSION_COOKIE } from '../src/auth/cookies.js';
+import { UsersService } from '../src/auth/users.service.js';
 import { type HouseholdRole, PrismaClient } from '../src/generated/prisma/client.js';
+import type { Mail } from '../src/mail/mailer.service.js';
 
 /** A Prisma client on the e2e database, for arranging and checking rows. Disconnect it in afterAll. */
 export function testDb(): PrismaClient {
@@ -19,23 +23,32 @@ export interface TestUser {
   patch(path: string, body: object): request.Test;
 }
 
-/** Registers a new user through the API. */
-export async function registerNew(app: INestApplication, displayName = 'Test'): Promise<TestUser> {
-  const http = () => request(app.getHttpServer());
-  const res = await http()
-    .post('/api/auth/register')
-    .send({
-      email: `t-${randomUUID()}@example.com`,
-      name: displayName,
-      password: 'correct horse battery',
-    })
-    .expect(201);
+/** The session cookie a response sets, as `name=value` for the next request. */
+export function sessionCookie(res: request.Response): string {
   const cookie = ([] as string[])
     .concat(res.headers['set-cookie'] ?? [])
-    .find((c) => c.startsWith('barakah_session='))
-    ?.split(';')[0] as string;
+    .find((c) => c.startsWith('barakah_session='));
+  if (!cookie) throw new Error('no session cookie set');
+  return cookie.split(';')[0] as string;
+}
+
+/** The token in the link of a sign-in mail. */
+export function tokenFrom(mail: Mail): string {
+  const token = /\/auth\/callback\?token=([\w-]+)/.exec(mail.text)?.[1];
+  if (!token) throw new Error('no sign-in link in the mail');
+  return token;
+}
+
+/** A new signed-in user. The sign-in itself is tested in the auth specs. */
+export async function registerNew(app: INestApplication, displayName = 'Test'): Promise<TestUser> {
+  const http = () => request(app.getHttpServer());
+  const user = await app
+    .get(UsersService)
+    .findOrCreateByEmail(`t-${randomUUID()}@example.com`, displayName);
+  const { token } = await app.get(AuthService).startSession(user);
+  const cookie = `${SESSION_COOKIE}=${token}`;
   return {
-    id: res.body.id as string,
+    id: user.id,
     get: (p) => http().get(`/api${p}`).set('Cookie', cookie),
     post: (p, b) => http().post(`/api${p}`).set('Cookie', cookie).send(b),
     patch: (p, b) => http().patch(`/api${p}`).set('Cookie', cookie).send(b),

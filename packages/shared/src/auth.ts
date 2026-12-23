@@ -14,41 +14,35 @@ export const EmailSchema = z
       .max(254, { error: 'Enter a valid email address' }),
   );
 
-/** Passwords are kept exactly as typed; length limits only (NIST 800-63B). */
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 128;
-export const PasswordSchema = z
-  .string()
-  .min(PASSWORD_MIN, { error: `Use at least ${PASSWORD_MIN} characters` })
-  .max(PASSWORD_MAX, { error: `Use at most ${PASSWORD_MAX} characters` });
-
 /** The languages the app has. */
 export const LocaleSchema = z.enum(['bn', 'en']);
 
-export const RegisterRequestSchema = z.object({
-  email: EmailSchema,
-  name: z
-    .string()
-    .trim()
-    .min(1, { error: 'Enter your name' })
-    .max(100, { error: 'Use at most 100 characters' }),
-  password: PasswordSchema,
-  /** The language on screen while signing up; Bangla if left out. */
-  locale: LocaleSchema.optional(),
-});
-export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
+/**
+ * Only same-origin paths may be a post-sign-in destination (no open redirect). Control characters
+ * are refused because browsers drop them: `/<tab>/evil.example` would become `//evil.example`.
+ */
+export function safeNext(next: string | null | undefined): string {
+  if (!next?.startsWith('/') || /^\/[/\\]/.test(next) || /\p{Cc}/u.test(next)) return '/';
+  return next;
+}
 
-export const LoginRequestSchema = z.object({
-  email: EmailSchema,
-  // No length rules at login: wrong passwords get the same generic 401.
-  password: z
-    .string()
-    .min(1, { error: 'Enter your password' })
-    .max(PASSWORD_MAX, { error: 'Invalid email or password' }),
-});
-export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+/** Where to go after signing in, as sent by the browser: pass it through `safeNext`. */
+const NextSchema = z.string().max(500).default('/');
 
-/** The user as the API returns it. Never includes the password hash. */
+/** Body of POST /auth/email-link. */
+export const EmailLinkRequestSchema = z.object({
+  email: EmailSchema,
+  next: NextSchema,
+  /** The language on screen: of the mail, and of a new profile. */
+  locale: LocaleSchema.default('bn'),
+});
+export type EmailLinkRequest = z.infer<typeof EmailLinkRequestSchema>;
+
+/** Body of POST /auth/email-link/verify. */
+export const VerifyEmailLinkRequestSchema = z.object({ token: z.string().min(1).max(200) });
+export type VerifyEmailLinkRequest = z.infer<typeof VerifyEmailLinkRequestSchema>;
+
+/** The user as the API returns it. Never includes internal fields. */
 export const AuthUserSchema = z.object({
   id: z.uuid(),
   email: z.string().nullable(),
@@ -59,6 +53,10 @@ export const AuthUserSchema = z.object({
   timezone: z.string(),
 });
 export type AuthUser = z.infer<typeof AuthUserSchema>;
+
+/** What a finished sign-in returns, together with the session cookie. */
+export const SignInResponseSchema = z.object({ user: AuthUserSchema, next: z.string() });
+export type SignInResponse = z.infer<typeof SignInResponseSchema>;
 
 /** Body of PATCH /me. */
 export const UpdateProfileRequestSchema = AuthUserSchema.pick({ locale: true });
