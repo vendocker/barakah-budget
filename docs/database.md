@@ -40,10 +40,12 @@ The PR template asks about this for every migration.
 
 ## Seeds
 
-|                                                       | Runs in                                                       | Command                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| Base (`seed/base.ts`): currencies, default categories | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
-| Demo (`seed/demo.ts`)                                 | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
+|                                                    | Runs in                                                       | Command                                   |
+| -------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
+| Base (`seed/base.ts`): reference data, none so far | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
+| Demo (`seed/demo.ts`)                              | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
+
+The demo seed creates `demo@example.com`, `partner@example.com` and `viewer@example.com` with a shared household; the password is `DEMO_PASSWORD` in `seed/data.ts`. It is public, so never keep real data in these accounts.
 
 ## Tests
 

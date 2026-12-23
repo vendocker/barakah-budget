@@ -2,7 +2,7 @@
 
 Mindful, halal-conscious budgeting in **English and বাংলা**. Monorepo with a Next.js web app, a NestJS API, PostgreSQL (Prisma), shared TypeScript packages and documentation.
 
-> **Status:** Accounts, sign-in, a personal ledger (accounts, categories, transactions) and the savings runway calculator are live. Family ledgers, Need/Want tagging and bKash/Nagad orders come next. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
+> **Status:** Accounts, sign-in, the savings runway calculator and the mobile app shell (personal and household ledgers, month bar, menu) are in place. The budget plan, expenses, savings and income screens come next. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
 
 ## Quick start (contributors)
 
@@ -59,8 +59,8 @@ If the web app says it can't reach the server, check that the API is running on 
 The whole interface is available in English and Bangla (বাংলা).
 
 - On a first visit, a dialog asks which language to use. The choice is saved in the `barakah_lang` cookie (read by the server, so pages render in the right language with no flicker) and in `localStorage`.
-- The **EN | বাংলা** switch in the header changes the language in place, without losing what you've typed.
-- Text lives in typed dictionaries: `packages/ui/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages and the seeded category names are translated through the `api` and `data` maps.
+- The **EN | বাংলা** switch in the header (in the menu once signed in) changes the language in place, without losing what you've typed. Signed-in users keep their language in their profile, so it follows them to other devices.
+- Text lives in typed dictionaries: `packages/ui/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages are translated through the `api` map.
 - Amounts and dates use Latin digits in both languages (for example `1,50,000.50৳`), so figures are easy to compare.
 
 ## Self-hosting
