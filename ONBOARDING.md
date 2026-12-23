@@ -121,7 +121,7 @@ Show them, in this order, one line each:
    with them.
 6. After opening it: review the change (superpowers code review in Claude Code, a review prompt in
    Codex), fix what it finds, and once every CI check is green, squash-merge it into `develop`.
-   Nobody else has to approve.
+   Nobody else has to approve. The steps before and after the merge are in [AGENTS.md](AGENTS.md).
 
 ## Never
 

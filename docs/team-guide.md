@@ -84,6 +84,10 @@ https://raw.githubusercontent.com/vendocker/barakah-budget/develop/ONBOARDING.md
 8. **নিজের PR নিজে review আর merge করবেন:** superpowers দিয়ে code review করান, যা ভুল পাওয়া যায় ঠিক করান। CI-এর সব চেক
    সবুজ হলে নিজেই `develop`-এ squash-merge করবেন। একটা চেকও লাল বা চলমান থাকলে merge নয়। `main`-এ merge করবেন শুধু
    repo-র মালিক।
+   - **merge-এর আগে:** সর্বশেষ `develop` নিজের ব্রাঞ্চে আনুন, CI আবার সবুজ হোক। না আনলে GitHub merge করতে দেবে না।
+     প্ল্যানগুলো merge হবে নম্বরের ক্রমে।
+   - **merge-এর পরে:** নিজের Issue বন্ধ করুন (GitHub নিজে থেকে করে না)। `develop`-এর CI লাল হলে, যাঁর merge-এ লাল হয়েছে
+     তিনি অন্য কাজের আগে সেটা ঠিক করবেন।
 9. **আটকে গেলে জানান:** প্ল্যানে কোনো কিছু ভুল বা অস্পষ্ট মনে হলে AI-কে আন্দাজে চালাতে দেবেন না। Issue-তে লিখে
    জানান।
 10. **ডিজাইনের বাইরে যাওয়া যাবে না:** স্ক্রিন হবে `docs/superpowers/design/mobile-ui/`-এর হুবহু। নিজে বা AI দিয়ে নতুন রং,
