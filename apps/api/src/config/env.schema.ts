@@ -1,7 +1,12 @@
 import { AppEnvSchema, parseEnv } from '@barakah/shared';
 import { z } from 'zod';
 
-export const ApiEnvSchema = z.object({
+/** An http(s) address without a trailing slash, so that paths can be appended. */
+const BaseUrlSchema = z
+  .url({ protocol: /^https?$/, error: 'Use an http(s) address, e.g. https://budget.example.com' })
+  .transform((url) => url.replace(/\/+$/, ''));
+
+const BaseApiEnvSchema = z.object({
   APP_ENV: AppEnvSchema,
   APP_VERSION: z.string().min(1).default('dev'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -9,7 +14,7 @@ export const ApiEnvSchema = z.object({
   DATABASE_URL_TEST: z.url().optional(),
   /** How long a sign-in lasts. */
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
-  /** Register/login attempts per minute per IP. */
+  /** Sign-in attempts per minute per IP, for each kind of request. */
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
   CORS_ORIGIN: z
     .string()
@@ -20,9 +25,51 @@ export const ApiEnvSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Where people open the app. Sign-in links point here. */
+  APP_URL: BaseUrlSchema,
+  /** Where browsers reach this API; `/api` on APP_URL unless set. Google redirects back to it. */
+  API_PUBLIC_URL: BaseUrlSchema.optional(),
+  /** Mail server, e.g. smtps://user:password@smtp.example.com:465. */
+  SMTP_URL: z.url({ protocol: /^smtps?$/, error: 'Use an smtp:// or smtps:// address' }),
+  MAIL_FROM: z.string().default('Barakah Budget <no-reply@localhost>'),
+  /** The main way to sign in: an emailed link or a code by SMS. */
+  AUTH_MODE: z.enum(['email', 'phone']).default('email'),
+  /** Sign in with Google: set both or neither. */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Google's own addresses; only tests change them. */
+  GOOGLE_TOKEN_URL: z.url().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_JWKS_URL: z.url().default('https://www.googleapis.com/oauth2/v3/certs'),
+  /** `console` writes the messages to the log, for development. */
+  SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_FROM: z.string().optional(),
 });
+
+export const ApiEnvSchema = BaseApiEnvSchema.superRefine((env, ctx) => {
+  const refuse = (key: keyof typeof env, message: string) =>
+    ctx.addIssue({ code: 'custom', path: [key], message });
+
+  if (env.GOOGLE_CLIENT_ID && !env.GOOGLE_CLIENT_SECRET) {
+    refuse('GOOGLE_CLIENT_SECRET', 'Required together with GOOGLE_CLIENT_ID');
+  }
+  if (env.GOOGLE_CLIENT_SECRET && !env.GOOGLE_CLIENT_ID) {
+    refuse('GOOGLE_CLIENT_ID', 'Required together with GOOGLE_CLIENT_SECRET');
+  }
+  if (env.SMS_PROVIDER === 'twilio') {
+    for (const key of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'] as const) {
+      if (!env[key]) refuse(key, 'Required when SMS_PROVIDER=twilio');
+    }
+  }
+  if (env.APP_ENV === 'production' && env.AUTH_MODE === 'phone' && env.SMS_PROVIDER === 'console') {
+    refuse('SMS_PROVIDER', 'Phone sign-in needs a real SMS provider in production');
+  }
+}).transform((env) => ({ ...env, API_PUBLIC_URL: env.API_PUBLIC_URL ?? `${env.APP_URL}/api` }));
 export type ApiEnv = z.infer<typeof ApiEnvSchema>;
 
 export function loadApiEnv(source: Record<string, string | undefined> = process.env): ApiEnv {
-  return parseEnv(ApiEnvSchema, source);
+  // Compose passes a variable nobody set as an empty string.
+  const set = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  return parseEnv(ApiEnvSchema, set);
 }

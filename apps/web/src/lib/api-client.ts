@@ -5,6 +5,8 @@ export type ApiError = {
   /** HTTP status; 0 when the API could not be reached. */
   status: number;
   message: string;
+  /** Says what went wrong, for code to act on, e.g. `link_invalid`. */
+  code?: string;
   /** Per-field messages from a 400. */
   errors?: Record<string, string[]>;
 };
@@ -56,7 +58,7 @@ export async function apiRequest<S extends z.ZodType | null>(
 }
 
 function toError(status: number, body: unknown): ApiError {
-  const b = (body ?? {}) as { message?: unknown; errors?: unknown };
+  const b = (body ?? {}) as { message?: unknown; code?: unknown; errors?: unknown };
   const message = Array.isArray(b.message)
     ? b.message.join(', ')
     : typeof b.message === 'string'
@@ -64,5 +66,11 @@ function toError(status: number, body: unknown): ApiError {
       : `Request failed (${status})`;
   const errors =
     b.errors && typeof b.errors === 'object' ? (b.errors as Record<string, string[]>) : undefined;
-  return errors ? { ok: false, status, message, errors } : { ok: false, status, message };
+  return {
+    ok: false,
+    status,
+    message,
+    ...(typeof b.code === 'string' ? { code: b.code } : {}),
+    ...(errors ? { errors } : {}),
+  };
 }

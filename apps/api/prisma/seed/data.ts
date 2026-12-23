@@ -1,8 +1,6 @@
 import type { HouseholdRole } from '../../src/generated/prisma/client.js';
 
-/** Sample people for development/staging only. They all sign in with DEMO_PASSWORD. */
-export const DEMO_PASSWORD = 'barakah-demo';
-
+/** Sample people for development/staging only. Sign in with a link: it arrives in Mailpit. */
 export const DEMO_USERS: ReadonlyArray<{
   email: string;
   displayName: string;

@@ -3,19 +3,35 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
+import { MailModule } from '../mail/mail.module.js';
+import { SmsModule } from '../sms/sms.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { EmailLinkService } from './email-link.service.js';
+import { GoogleController } from './google.controller.js';
+import { GoogleService } from './google.service.js';
+import { PhoneService } from './phone.service.js';
 import { SessionGuard } from './session.guard.js';
+import { UsersService } from './users.service.js';
 
 @Module({
   imports: [
+    MailModule,
+    SmsModule,
     ThrottlerModule.forRootAsync({
       inject: [API_ENV],
       useFactory: (env: ApiEnv) => [{ ttl: 60_000, limit: env.AUTH_THROTTLE_LIMIT }],
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: SessionGuard }],
+  controllers: [AuthController, GoogleController],
+  providers: [
+    AuthService,
+    UsersService,
+    EmailLinkService,
+    PhoneService,
+    GoogleService,
+    { provide: APP_GUARD, useClass: SessionGuard },
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

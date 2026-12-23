@@ -2,12 +2,22 @@ import type { AppEnv } from '@barakah/shared';
 import { loadWebEnv } from './env';
 
 /** Values the browser needs. Never put secrets here. */
-export type PublicConfig = { apiUrl: string; appEnv: AppEnv };
+export type PublicConfig = {
+  apiUrl: string;
+  appEnv: AppEnv;
+  authMode: 'email' | 'phone';
+  googleEnabled: boolean;
+};
 
 /** Server only: build the browser config from runtime env vars. */
 export function getPublicConfig(): PublicConfig {
   const env = loadWebEnv();
-  return { apiUrl: env.API_PUBLIC_URL, appEnv: env.APP_ENV };
+  return {
+    apiUrl: env.API_PUBLIC_URL,
+    appEnv: env.APP_ENV,
+    authMode: env.AUTH_MODE,
+    googleEnabled: env.GOOGLE_CLIENT_ID !== undefined,
+  };
 }
 
 const UNSAFE: Record<string, string> = {

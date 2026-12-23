@@ -1,9 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { seedBase } from '../prisma/seed/base.js';
-import { DEMO_HOUSEHOLD, DEMO_PASSWORD } from '../prisma/seed/data.js';
+import { DEMO_HOUSEHOLD } from '../prisma/seed/data.js';
 import { seedDemo } from '../prisma/seed/demo.js';
-import { verifyPassword } from '../src/auth/password.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const prisma = new PrismaClient({
@@ -38,11 +37,10 @@ test('seedDemo creates the demo household once, however often it runs', async ()
   });
 
   const users = await prisma.user.findMany({
-    where: { email: { in: home!.members.map((m) => m.user.email) } },
+    where: { id: { in: home!.members.map((m) => m.userId) } },
     include: { personalLedger: true },
   });
   expect(users.map((u) => u.personalLedger?.kind)).toEqual(['PERSONAL', 'PERSONAL', 'PERSONAL']);
-  expect(await verifyPassword(users[0]!.passwordHash, DEMO_PASSWORD)).toBe(true);
 });
 
 test('seedDemo refuses to run in production', async () => {

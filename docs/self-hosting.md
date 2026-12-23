@@ -7,6 +7,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 - A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start)
 - A domain name pointing at the server (for automatic HTTPS)
 - Ports 80 and 443 open
+- A mail server (SMTP) that may send from your address, e.g. a free [Resend](https://resend.com) account: people sign in with a link sent by mail
 
 ## Install
 
@@ -18,7 +19,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
    cp env.example .env
    ```
 
-   Edit `.env`: set `BARAKAH_OWNER`, `BARAKAH_VERSION` (the release, e.g. `v1.4.0`), `BARAKAH_DOMAIN`, and a long random `POSTGRES_PASSWORD` (`openssl rand -hex 32`).
+   Edit `.env`: set `BARAKAH_OWNER`, `BARAKAH_VERSION` (the release, e.g. `v1.4.0`), `BARAKAH_DOMAIN`, a long random `POSTGRES_PASSWORD` (`openssl rand -hex 32`), and `SMTP_URL` and `MAIL_FROM` for the sign-in mails. Example for Resend: `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`.
 
 3. Start:
 
@@ -30,6 +31,16 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 4. Open `https://<your-domain>`. `https://<your-domain>/api/health` shows the running version.
 
+## Sign in with Google (optional)
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and set up its OAuth consent screen (user type _External_; the scopes are `openid`, `email` and `profile`). Publish it, or only the test users you list can sign in.
+2. Under _Credentials_, create an _OAuth client ID_ of type _Web application_ with the authorized redirect URI `https://<your-domain>/api/auth/google/callback`.
+3. Put its ID and secret into `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and run `docker compose -f compose.selfhost.yml up -d`.
+
+## Sign in with a phone number (optional)
+
+Sign-in by email link and Google is free. To use a Bangladeshi mobile number and an SMS code instead of the email link, you need a [Twilio](https://www.twilio.com) account, and **every SMS costs money**. Set `AUTH_MODE=phone`, `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (your Twilio number or approved sender) in `.env`. A number gets at most 5 codes in 10 minutes. Google keeps working, if it is set up.
+
 ## Upgrade
 
 ```bash
@@ -40,6 +51,8 @@ docker compose -f compose.selfhost.yml up -d
 ```
 
 Migrations run automatically before the new API starts. Take a backup first (below).
+
+The release that replaces passwords with sign-in links needs `SMTP_URL` in `.env`; without it the stack does not start. It signs everyone out once. People keep their account: they sign in with the email address they registered.
 
 ## Backup
 

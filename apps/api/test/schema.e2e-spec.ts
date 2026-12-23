@@ -13,7 +13,7 @@ afterAll(async () => {
 
 const makeUser = (): Promise<User> =>
   prisma.user.create({
-    data: { email: `s-${randomUUID()}@example.com`, displayName: 'S', passwordHash: 'x' },
+    data: { email: `s-${randomUUID()}@example.com`, displayName: 'S' },
   });
 
 const makeHousehold = (owner: User): Promise<Household> =>

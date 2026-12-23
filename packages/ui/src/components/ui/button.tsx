@@ -2,7 +2,8 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
 
-const buttonVariants = cva(
+/** Also for links that look like a button. */
+export const buttonVariants = cva(
   'inline-flex min-h-13 items-center justify-center gap-2 rounded-lg px-4 py-2 text-base transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0',
   {
     variants: {

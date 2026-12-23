@@ -10,4 +10,5 @@ export interface AuthRequest {
 export interface CookieResponse {
   cookie(name: string, value: string, options: object): unknown;
   clearCookie(name: string, options: object): unknown;
+  redirect(status: number, url: string): void;
 }
