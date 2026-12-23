@@ -47,7 +47,7 @@ Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build
 | `household_member` | Who belongs to a household, as `PARTNER` (reads and writes) or `VIEWER` (reads only).         |
 | `ledger`           | One set of books: `PERSONAL` (belongs to one user) or `HOUSEHOLD` (belongs to one household). |
 
-- Everyone has exactly one personal ledger, created when they register. A household has one ledger.
+- Everyone has exactly one personal ledger, created at their first sign-in. A household has one ledger.
 - The database enforces that a ledger's kind matches its owner, and that a user is a partner in at most one household. They can view any number of others.
 - A personal ledger is visible to its owner only, never to the household.
 - Routes under `/ledgers/:ledgerId` go through `LedgerAccessGuard`: someone without access gets 404, a viewer who tries to write gets 403 (`@LedgerWrite()`).

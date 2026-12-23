@@ -35,6 +35,11 @@ DATABASE_URL_TEST=postgresql://barakah:barakah@localhost:5432/barakah_test_main
 CORS_ORIGIN=http://localhost:3000
 SESSION_TTL_DAYS=30
 AUTH_THROTTLE_LIMIT=10
+APP_URL=http://localhost:3000
+API_PUBLIC_URL=http://localhost:4000/api
+# Sign-in links arrive in Mailpit: http://localhost:8025
+SMTP_URL=smtp://localhost:1025
+# Google and phone sign-in: see docs/environments.md
 ```
 
 `apps/web/.env.local`:
@@ -48,7 +53,7 @@ API_INTERNAL_URL=http://localhost:4000/api
 API_PUBLIC_URL=http://localhost:4000/api
 ```
 
-If the web app says it can't reach the server, check that the API is running on the port in `API_PUBLIC_URL`, and that `CORS_ORIGIN` matches the address in your browser. After pulling API changes, restart `pnpm dev`.
+If the web app says it can't reach the server, check that the API is running on the port in `API_PUBLIC_URL`, and that `CORS_ORIGIN` matches the address in your browser. After pulling API changes, restart `pnpm dev`; if it names a missing variable, run `pnpm run setup` again: it adds the new ones.
 
 ### Building
 

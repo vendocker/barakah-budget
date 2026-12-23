@@ -15,14 +15,24 @@ Both apps validate their environment at startup and refuse to start with a list 
 
 **API** (`apps/api/.env.example`)
 
-| Variable            | Meaning                                                   |
-| ------------------- | --------------------------------------------------------- |
-| `APP_ENV`           | `development` · `staging` · `production` · `test`         |
-| `APP_VERSION`       | Version shown by `/api/health` (servers: the release tag) |
-| `PORT`              | API port (default 4000)                                   |
-| `DATABASE_URL`      | Postgres connection string                                |
-| `DATABASE_URL_TEST` | Separate database for e2e tests (local/CI only)           |
-| `CORS_ORIGIN`       | Comma-separated browser origins allowed to call the API   |
+| Variable                                                 | Meaning                                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `APP_ENV`                                                | `development` · `staging` · `production` · `test`                                    |
+| `APP_VERSION`                                            | Version shown by `/api/health` (servers: the release tag)                            |
+| `PORT`                                                   | API port (default 4000)                                                              |
+| `DATABASE_URL`                                           | Postgres connection string                                                           |
+| `DATABASE_URL_TEST`                                      | Separate database for e2e tests (local/CI only)                                      |
+| `CORS_ORIGIN`                                            | Comma-separated browser origins allowed to call the API                              |
+| `SESSION_TTL_DAYS`                                       | How long a sign-in lasts (default 30)                                                |
+| `AUTH_THROTTLE_LIMIT`                                    | Sign-in requests per minute per IP, for each kind of request (default 10)            |
+| `APP_URL`                                                | Where people open the app; sign-in links point here                                  |
+| `API_PUBLIC_URL`                                         | How browsers reach the API (default `APP_URL` + `/api`); Google redirects back to it |
+| `SMTP_URL`                                               | Mail server for sign-in links, `smtp://` or `smtps://` (development: Mailpit)        |
+| `MAIL_FROM`                                              | Sender of the mails                                                                  |
+| `AUTH_MODE`                                              | `email` (a link by mail, default) or `phone` (a code by SMS)                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | Google sign-in, in both modes; set both or neither                                   |
+| `SMS_PROVIDER`                                           | Phone mode: `console` (codes go to the log, refused in production) or `twilio`       |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed with `SMS_PROVIDER=twilio`                                                    |
 
 **Web** (`apps/web/.env.example`)
 
@@ -32,6 +42,16 @@ Both apps validate their environment at startup and refuse to start with a list 
 | `PORT`             | web port (default 3000)                                                   |
 | `API_INTERNAL_URL` | How the Next.js server reaches the API (in Docker: `http://api:4000/api`) |
 | `API_PUBLIC_URL`   | How browsers reach the API (servers: `https://<domain>/api`)              |
+| `AUTH_MODE`        | Which form the sign-in page shows; the same value as on the API           |
+| `GOOGLE_CLIENT_ID` | Shows "Continue with Google"; the same value as on the API                |
+
+### Sign-in
+
+There are no passwords. People sign in with an emailed link, or with a code by SMS when `AUTH_MODE=phone`, and with Google in both modes once it is set up. The first sign-in creates the account and its personal ledger.
+
+- **Email link:** works out of the box in development; open the mail in Mailpit (http://localhost:8025).
+- **Phone code:** set `AUTH_MODE=phone` in `apps/api/.env` and `apps/web/.env.local`. With `SMS_PROVIDER=console` the code appears in the API's log.
+- **Google:** see [self-hosting.md](self-hosting.md#sign-in-with-google-optional). For development the redirect URI is `http://localhost:4000/api/auth/google/callback`.
 
 ### Build once, run anywhere
 

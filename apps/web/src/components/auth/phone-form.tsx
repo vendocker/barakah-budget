@@ -14,7 +14,7 @@ import { sendPhoneCode, verifyPhoneCode } from './sign-in-actions';
 
 type Step = 'phone' | 'code';
 
-const textButton = cn(control, 'flex min-h-11 items-center gap-1.5 text-[15px]');
+const textButton = cn(control, 'flex min-h-11 items-center gap-1.5 px-0 text-[15px]');
 
 /** +8801712345678 as people write it: 01712-345678. */
 const localNumber = (e164: string) => `${e164.slice(3, 8)}-${e164.slice(8)}`;

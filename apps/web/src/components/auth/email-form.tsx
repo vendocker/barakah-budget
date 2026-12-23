@@ -27,7 +27,7 @@ export function EmailForm({ next }: { next: string }) {
     return (
       <div className="flex gap-3 rounded-[14px] border border-solid border-border bg-card p-4">
         <Mail aria-hidden="true" className="size-5 shrink-0 text-primary" />
-        <p role="status" className="text-sm leading-[1.6]!">
+        <p role="status" className="text-sm leading-[1.6]! text-muted-foreground">
           {t.auth.checkEmail}
         </p>
       </div>
