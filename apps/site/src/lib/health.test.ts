@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { fetchHealth } from './api';
+import { fetchHealth } from './health';
 
 const ok = { status: 'ok', version: 'v1.0.0', env: 'staging', db: 'up' };
 

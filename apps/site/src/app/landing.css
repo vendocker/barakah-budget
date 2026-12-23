@@ -1,0 +1,325 @@
+/* ---- Brand ---------------------------------------------------------------- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brand:hover {
+  color: var(--text);
+}
+.brand-logo {
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(217 173 91 / 0.35),
+    0 6px 16px -8px rgb(0 0 0 / 0.8);
+}
+
+/* ---- Landing: hero, sections, steps ---------------------------------------- */
+.hero {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  padding: clamp(2rem, 6vw, 4.5rem) 0 var(--space-7);
+  max-width: none;
+}
+@media (min-width: 980px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: var(--space-8);
+  }
+  .hero-copy {
+    position: sticky;
+    top: var(--space-6);
+    padding-top: var(--space-6);
+  }
+}
+.hero-copy {
+  display: grid;
+  gap: var(--space-5);
+}
+.hero h1 {
+  font-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.1rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--parchment);
+}
+/* base.css loads first, so its Bangla heading rule needs repeating over `.hero h1`. */
+:lang(bn) .hero h1 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.hero h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--gold);
+}
+.hero-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.hero-points li::before {
+  content: '';
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--emerald);
+  vertical-align: 0.1em;
+}
+.section {
+  padding: var(--space-7) 0 0;
+}
+.section-title {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 500;
+  margin-bottom: var(--space-5);
+  color: var(--parchment);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  counter-reset: none;
+}
+.step {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) 0 0;
+  border-top: 1px solid var(--border-strong);
+}
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid rgb(217 173 91 / 0.45);
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.step-num--lg {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+}
+
+/* ---- Runway calculator ------------------------------------------------------ */
+.calc {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+}
+.calc-head {
+  display: grid;
+  gap: var(--space-2);
+}
+.calc-head h2 {
+  font-size: 1.45rem;
+  font-weight: 500;
+}
+/* Noto Sans Bengali runs slightly wider; this keeps the heading on one line. */
+:lang(bn) .calc-head h2 {
+  word-spacing: -0.06em;
+}
+.calc-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.calc-step {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.calc-step legend,
+.calc-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.segmented--wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+.segmented--wrap label {
+  flex: 1 1 auto;
+}
+.segmented--wrap span {
+  white-space: nowrap;
+  padding-inline: 0.75rem;
+}
+.money-input {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.calc-result {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.calc-runway {
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--parchment);
+  font-variant-numeric: lining-nums;
+}
+/* Same reason: keep the taller Bangla line over the figure's own line height. */
+:lang(bn) .calc-runway {
+  line-height: 1.7;
+}
+.runway-bar {
+  position: relative;
+  height: 0.6rem;
+  margin: var(--space-2) 0 var(--space-5);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.runway-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--emerald-strong), var(--emerald));
+  transition: width var(--dur) var(--ease);
+}
+.runway-mark {
+  position: absolute;
+  top: -0.25rem;
+  width: 2px;
+  height: 1.1rem;
+  background: var(--border-strong);
+  transform: translateX(-1px);
+}
+.runway-mark span {
+  position: absolute;
+  top: 1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.runway-mark.is-reached {
+  background: var(--gold);
+}
+.runway-mark.is-reached span {
+  color: var(--gold);
+}
+.milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+.milestones li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.milestone-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+.milestones li.is-reached .milestone-dot {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.milestone-label {
+  color: var(--text-muted);
+}
+.milestone-value {
+  font-weight: 600;
+}
+.milestones li.is-reached .milestone-value {
+  color: var(--gold);
+}
+.calc-notes {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.calc-notes summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+.calc-notes p {
+  margin-top: var(--space-2);
+}
+
+/* ---- Shell details ---------------------------------------------------------- */
+.site-nav {
+  gap: var(--space-2);
+}
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.center-page {
+  min-height: 70dvh;
+  display: grid;
+  place-items: center;
+}
+.not-found {
+  max-width: 32rem;
+  justify-items: start;
+}
+@media (max-width: 480px) {
+  .site-header {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+  }
+  .site-nav .btn--ghost {
+    display: none;
+  }
+}
+/* Let wide content shrink or scroll instead of widening the grid column. */
+.stack > * {
+  min-width: 0;
+}
