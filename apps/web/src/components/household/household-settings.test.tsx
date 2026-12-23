@@ -22,12 +22,16 @@ vi.mock('../../lib/household-actions', () => ({
 }));
 
 beforeAll(() => {
-  // jsdom has no modal dialogs.
+  // jsdom has no modal dialogs. Like the browser's, these give focus back when they close.
+  let opener: Element | null;
   HTMLDialogElement.prototype.showModal = function () {
+    opener = document.activeElement;
     this.open = true;
+    this.querySelector('button')?.focus();
   };
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
+    if (opener instanceof HTMLElement) opener.focus();
   };
 });
 afterEach(() => {
@@ -55,7 +59,7 @@ const household = (role: Member['role'] = 'partner'): NonNullable<LedgerSummary[
 });
 
 function setup(props: Partial<Parameters<typeof HouseholdSettings>[0]> = {}) {
-  render(
+  const page = (changed: typeof props = {}) => (
     <I18nProvider locale="bn">
       <HouseholdSettings
         me="nadia"
@@ -63,9 +67,13 @@ function setup(props: Partial<Parameters<typeof HouseholdSettings>[0]> = {}) {
         members={members}
         runsHousehold
         {...props}
+        {...changed}
       />
-    </I18nProvider>,
+    </I18nProvider>
   );
+  const { rerender } = render(page());
+  /** What `router.refresh()` does when the server's answer arrives. */
+  return { reload: (changed: typeof props) => rerender(page(changed)) };
 }
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -108,6 +116,28 @@ describe('members', () => {
     await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['was removed', { ok: true }],
+    ['had already left', { ok: false, code: 'not_member' }],
+  ] as const)('moves focus to the heading when the row of someone who %s goes', async (_, res) => {
+    vi.mocked(removeMember).mockResolvedValue(res);
+    const { reload } = setup();
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    reload({ members: members.slice(0, 2) });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'আমাদের সংসার' }));
+  });
+
+  it('leaves focus alone when the list reloads for another reason', async () => {
+    const { reload } = setup();
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    await userEvent.click(button('বাদ দিন'));
+    expect(document.activeElement).toBe(button('সালমা-কে সরিয়ে দিন'));
+    reload({ members: members.slice(0, 2) });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('gives nobody but the owner the invite and remove buttons', () => {
