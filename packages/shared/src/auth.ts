@@ -46,7 +46,15 @@ export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 /** The user as the API returns it. Never includes the password hash. */
 export const AuthUserSchema = z.object({
   id: z.uuid(),
-  email: z.string(),
-  name: z.string(),
+  email: z.string().nullable(),
+  displayName: z.string(),
+  /** UI language, saved on the profile. */
+  locale: z.enum(['bn', 'en']),
+  /** IANA zone: decides which month and day it is for this person. */
+  timezone: z.string(),
 });
 export type AuthUser = z.infer<typeof AuthUserSchema>;
+
+/** Body of PATCH /me. */
+export const UpdateProfileRequestSchema = AuthUserSchema.pick({ locale: true });
+export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;

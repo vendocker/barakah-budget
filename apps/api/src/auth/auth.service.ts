@@ -1,4 +1,9 @@
-import type { AuthUser, LoginRequest, RegisterRequest } from '@barakah/shared';
+import {
+  type AuthUser,
+  AuthUserSchema,
+  type LoginRequest,
+  type RegisterRequest,
+} from '@barakah/shared';
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
@@ -7,7 +12,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { hashSessionToken, newSessionToken } from './session-token.js';
 
-const USER_FIELDS = { id: true, email: true, name: true } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface IssuedSession {
@@ -33,11 +37,10 @@ export class AuthService {
       // User and their personal ledger are created together or not at all.
       user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
-          data: { email: input.email, name: input.name, passwordHash },
-          select: USER_FIELDS,
+          data: { email: input.email, displayName: input.name, passwordHash },
         });
         await createPersonalLedger(tx, created.id);
-        return created;
+        return AuthUserSchema.parse(created);
       });
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') {
@@ -56,7 +59,7 @@ export class AuthService {
       return null;
     }
     if (!(await verifyPassword(found.passwordHash, input.password))) return null;
-    return this.startSession({ id: found.id, email: found.email, name: found.name }, userAgent);
+    return this.startSession(AuthUserSchema.parse(found), userAgent);
   }
 
   async logout(token: string): Promise<void> {
@@ -68,14 +71,14 @@ export class AuthService {
     const id = hashSessionToken(token);
     const session = await this.prisma.session.findUnique({
       where: { id },
-      select: { expiresAt: true, user: { select: USER_FIELDS } },
+      select: { expiresAt: true, user: true },
     });
     if (!session) return null;
     if (session.expiresAt.getTime() <= Date.now()) {
       await this.prisma.session.deleteMany({ where: { id } });
       return null;
     }
-    return session.user;
+    return AuthUserSchema.parse(session.user);
   }
 
   private async startSession(user: AuthUser, userAgent?: string): Promise<IssuedSession> {
