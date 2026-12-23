@@ -101,6 +101,15 @@ describe('members', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('এটা শুধু সংসারের মালিক করতে পারেন।');
   });
 
+  it('reloads the list when someone else already changed it', async () => {
+    vi.mocked(removeMember).mockResolvedValue({ ok: false, code: 'not_member' });
+    setup();
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
   it('gives nobody but the owner the invite and remove buttons', () => {
     setup({ me: 'arif' });
     expect(screen.queryByRole('button', { name: /সরিয়ে দিন/ })).toBeNull();

@@ -286,6 +286,16 @@ describe('POST /households/:id/leave', () => {
     expect(await db.household.findUnique({ where: { id: h } })).toBeNull();
   });
 
+  it('never hands the household to someone being removed at that moment', async () => {
+    await join(husband, 'partner');
+    await Promise.all([
+      wife.post(`/households/${h}/leave`),
+      wife.delete(`/households/${h}/members/${husband.id}`),
+    ]);
+    const left = await db.household.findUnique({ where: { id: h }, include: { members: true } });
+    if (left) expect(left.members.map((m) => m.userId)).toContain(left.ownerId);
+  });
+
   it('ends cleanly when someone joins while the last member leaves', async () => {
     const token = await inviteToken();
     const [left, joined] = await Promise.all([

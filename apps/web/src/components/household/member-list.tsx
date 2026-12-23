@@ -101,7 +101,11 @@ export function MemberList({
                 router.refresh();
                 close();
               },
-              onFailure: close,
+              // The list may be out of date: changed on another device.
+              onFailure: () => {
+                router.refresh();
+                close();
+              },
             })
           }
           onCancel={close}

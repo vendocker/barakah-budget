@@ -64,6 +64,14 @@ it('does not show the note to members, and remembers they are past onboarding', 
   expect(document.cookie).toContain('barakah_onboarded=1');
 });
 
+it('keeps the cookie the server set: Safari would cut a rewritten one to 7 days', async () => {
+  document.cookie = 'barakah_onboarded=1; path=/';
+  const write = vi.spyOn(document, 'cookie', 'set');
+  await open('personal', [personal, home]);
+  expect(write).not.toHaveBeenCalled();
+  write.mockRestore();
+});
+
 it('sends a removed member who reloads the household ledger home', async () => {
   await expect(open('household', [personal])).rejects.toThrow('redirect /');
 });
