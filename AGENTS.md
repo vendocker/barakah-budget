@@ -8,9 +8,14 @@
 - Reply in the language the person writes in (often Bangla); code, commands and file names stay in
   English.
 - Setup is `pnpm run setup` (not `pnpm setup`). Checks before a pull request: `pnpm lint`,
-  `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`.
+  `pnpm typecheck`, `pnpm test:changed`, `pnpm test:e2e:changed`, `pnpm check:design`.
 - Next.js in `apps/web` is newer than your training data: read `apps/web/AGENTS.md`.
 - Work economically: read only the files the task names (and what they import), run the test
   command each step gives, run the full checks once before the pull request, keep replies short.
-- Never push to `develop` or `main` directly, merge your own pull request, commit `.env` files or
-  secrets, or weaken a test to make it pass.
+- **Design is fixed.** Build screens exactly as in `docs/superpowers/design/mobile-ui/`; never invent a
+  look, colour, font or icon set. Read `docs/design-rules.md` before touching a screen.
+- **Review and merge your own work.** Review the pull request (superpowers code review in Claude
+  Code), fix what it finds, wait until every CI check is green, then squash-merge into `develop`.
+  Nobody else has to approve. Never merge while a check is red or still running.
+- Never push to `develop` or `main` directly, merge into `main` (the owner releases), commit `.env`
+  files or secrets, or weaken a test or a check to make it pass.

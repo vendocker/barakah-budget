@@ -43,7 +43,8 @@ If behaviour, setup, configuration or operations change, update `docs/` in the s
 
 - Title in conventional-commit form: `feat: add budget export`, `fix(api): …`, `chore!: …` for breaking changes. It becomes the squash commit message and the changelog line.
 - Fill in the PR template (checks run, manual verification, docs, migration safety, Islamic-principles section when relevant).
-- Wait for CI (lint, typecheck, unit, full e2e, migration drift, builds, Docker images) to pass, then **squash merge**.
+- Review your own change (superpowers code review in Claude Code) and fix what it finds. Nobody else has to approve.
+- Wait for CI (lint, typecheck, unit, full e2e, migration drift, design rules, builds, Docker images) to pass, then **squash merge** it yourself.
 
 ## 6. Staging → production
 

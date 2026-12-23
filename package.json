@@ -24,6 +24,7 @@
     "infra:down": "docker compose -p barakah-dev -f deploy/compose.dev.yml down",
     "worktree:clean": "node scripts/worktree-clean.mjs",
     "release:tag": "node scripts/release-tag.mjs",
+    "check:design": "node scripts/check-design.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

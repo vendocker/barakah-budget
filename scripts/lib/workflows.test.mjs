@@ -22,6 +22,7 @@ describe('GitHub workflows', () => {
         'e2e',
         'migrations',
         'static',
+        'design',
         'pr-title',
         'main-source',
         'docker',

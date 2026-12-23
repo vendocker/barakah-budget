@@ -40,7 +40,7 @@ their role in this table. Each role's work is explained in [docs/team-guide.md](
 | GitHub username | Role                                                | Tool        | First work                                        |
 | --------------- | --------------------------------------------------- | ----------- | ------------------------------------------------- |
 | `KhalidHasan03` | ক: builds the app's core                            | Claude Code | Issue #1, then #2, #3, #4, #5, #8, #9, #12        |
-| `mmhriad`       | খ: reviews ক's PRs, then builds tabs                | Claude Code | Review ক's PRs; then #6, #10, #13                 |
+| `mmhriad`       | খ: builds tabs                                      | Claude Code | Issue #6 (after #5 is merged), then #10, #13      |
 | `Khadizasriti`  | গ: landing, docs site, deploy, landing page, 07, 11 | ChatGPT Pro | Issue #14 (after #1 is merged), then #16, #7, #11 |
 
 If their username is not in the table, tell them to ask the repository owner which role they have,
@@ -107,10 +107,8 @@ Show them, in this order, one line each:
 2. Check its **Depends on** line: is that issue closed (its PR merged)? If not, they cannot start
    it yet. Meanwhile:
    - ক's issues start with #1, which depends on nothing.
-   - খ starts by reviewing ক's open pull requests: `gh pr list -R vendocker/barakah-budget`.
-     Show them how: check out the branch (`gh pr checkout <n>`), read the plan the PR implements,
-     run the checks, try the screens, and in Claude Code run `/code-review medium <n>`. Real bugs go
-     in the PR as comments.
+   - খ waits for #5 to be merged, and meanwhile reads the plan of issue #6 and the design files it
+     names.
    - গ waits for #1 to be merged, and meanwhile reads the domain split spec and plan named in
      issue #14.
 3. When the issue can start, assign it to them (`gh issue edit <n> --add-assignee @me`).
@@ -120,11 +118,15 @@ Show them, in this order, one line each:
      (Codex) দিয়ে", with the plan's file name filled in.
 5. Before they open the pull request, go through the checklist in the issue's "Done when" section
    with them.
+6. After opening it: review the change (superpowers code review in Claude Code, a review prompt in
+   Codex), fix what it finds, and once every CI check is green, squash-merge it into `develop`.
+   Nobody else has to approve.
 
 ## Never
 
-- Push to `develop` or `main` directly, or merge your own pull request. Every change goes through a
-  pull request that someone else reviews; the repository owner merges.
+- Push to `develop` or `main` directly. Every change goes through a pull request, and is merged only
+  when every CI check is green. Only the repository owner merges into `main`.
+- Design a screen yourself, or change the design files: [docs/design-rules.md](docs/design-rules.md).
 - Commit `.env` files, passwords, tokens or keys.
 - Skip, weaken or delete a test to make it pass.
 - Add features the plan does not ask for: until the move from the old app is finished, the app
