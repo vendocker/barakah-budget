@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in `README.md` → Global Constraints.
-- Branch `feat/savings` from `origin/develop` after 05 is merged (independent of 06/07 except `useAverageSpent`, which reads expenses: merge after 07). PR title `feat: savings sectors, splits and Sunnah template`.
+- Branch `feat/savings` from `origin/develop` after 04 and 05 are merged (independent of 06/07 except `useAverageSpent`, which reads expenses: merge after 07). PR title `feat: savings sectors, splits and Sunnah template`.
 - Default sectors, in this order, created with Bangla names and shown translated while unrenamed (dev-taki `sectorName.ts`): `জরুরি তহবিল` emergency 40%, `সদকা` sadaqah 10%, `হালাল বিনিয়োগ` investment 30%, `লক্ষ্য` goal 20%, `অবণ্টিত` unallocated (no split).
 - Percentages are suggestions, never rulings: the page shows dev-taki's `savings.*` disclaimer. The app records numbers only and moves no real money.
 - What clients may change on a sector: name, target, sort. Kind and ledger never change; splits only through the splits route. A sector holding money and the unallocated sector cannot be deleted. Clients create only `custom` and `family` sectors, with no split.
