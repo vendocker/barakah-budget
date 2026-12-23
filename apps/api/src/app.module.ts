@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { ApiEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
+import { HouseholdsModule } from './households/households.module.js';
 import { LedgersModule } from './ledgers/ledgers.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProfileModule } from './profile/profile.module.js';
@@ -16,6 +17,7 @@ export class AppModule {
         ConfigModule.forRoot(env),
         PrismaModule,
         AuthModule,
+        HouseholdsModule,
         LedgersModule,
         ProfileModule,
         HealthModule,

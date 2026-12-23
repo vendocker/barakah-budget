@@ -21,6 +21,7 @@ export interface TestUser {
   get(path: string): request.Test;
   post(path: string, body?: object): request.Test;
   patch(path: string, body: object): request.Test;
+  delete(path: string): request.Test;
 }
 
 /** The session cookie a response sets, as `name=value` for the next request. */
@@ -52,6 +53,7 @@ export async function registerNew(app: INestApplication, displayName = 'Test'): 
     get: (p) => http().get(`/api${p}`).set('Cookie', cookie),
     post: (p, b) => http().post(`/api${p}`).set('Cookie', cookie).send(b),
     patch: (p, b) => http().patch(`/api${p}`).set('Cookie', cookie).send(b),
+    delete: (p) => http().delete(`/api${p}`).set('Cookie', cookie),
   };
 }
 

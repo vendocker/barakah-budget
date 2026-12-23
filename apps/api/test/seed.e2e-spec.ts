@@ -4,6 +4,8 @@ import { seedBase } from '../prisma/seed/base.js';
 import { DEMO_HOUSEHOLD } from '../prisma/seed/data.js';
 import { seedDemo } from '../prisma/seed/demo.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { HouseholdsService } from '../src/households/households.service.js';
+import type { PrismaService } from '../src/prisma/prisma.service.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL_TEST! }),
@@ -41,6 +43,40 @@ test('seedDemo creates the demo household once, however often it runs', async ()
     include: { personalLedger: true },
   });
   expect(users.map((u) => u.personalLedger?.kind)).toEqual(['PERSONAL', 'PERSONAL', 'PERSONAL']);
+});
+
+test('seedDemo survives the demo user leaving the household, and brings them back', async () => {
+  await seedDemo(prisma, 'test');
+  const { id } = await prisma.household.findFirstOrThrow({ where: { name: DEMO_HOUSEHOLD.name } });
+  const demo = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@example.com' } });
+  await new HouseholdsService(prisma as PrismaService).leave(demo.id, id);
+
+  await seedDemo(prisma, 'test');
+  const households = await prisma.household.findMany({
+    where: { name: DEMO_HOUSEHOLD.name },
+    include: { members: true },
+  });
+  expect(households).toHaveLength(1);
+  expect(households[0]).toMatchObject({ id, ownerId: demo.id });
+  expect(households[0]?.members).toHaveLength(3);
+});
+
+test('seedDemo leaves a demo user alone who now runs another household', async () => {
+  await seedDemo(prisma, 'test');
+  const { id } = await prisma.household.findFirstOrThrow({ where: { name: DEMO_HOUSEHOLD.name } });
+  const demo = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@example.com' } });
+  const households = new HouseholdsService(prisma as PrismaService);
+  await households.leave(demo.id, id);
+  const own = await households.create(demo.id, 'Own');
+
+  await seedDemo(prisma, 'test');
+  const memberships = await prisma.householdMember.findMany({ where: { userId: demo.id } });
+  expect(memberships.map((m) => m.householdId)).toEqual([own.householdId]);
+
+  // Back to the usual demo household for whoever runs next.
+  await households.leave(demo.id, own.householdId);
+  await seedDemo(prisma, 'test');
+  expect(await prisma.household.findUnique({ where: { id } })).toMatchObject({ ownerId: demo.id });
 });
 
 test('seedDemo refuses to run in production', async () => {

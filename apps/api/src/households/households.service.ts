@@ -1,0 +1,190 @@
+import { randomBytes } from 'node:crypto';
+import type {
+  AcceptedInvite,
+  AuthorName,
+  CreatedHousehold,
+  CreatedInvite,
+  HouseholdRole,
+  Member,
+} from '@barakah/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { householdError } from './household-errors.js';
+
+const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Who belongs to which household (dev-taki's 0003_household_rpc.sql). Changes to one household's
+ * members lock its row first, so they happen one after the other.
+ */
+@Injectable()
+export class HouseholdsService {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /** Starts a household with its ledger. The creator owns it and is its first partner. */
+  async create(userId: string, name: string): Promise<CreatedHousehold> {
+    const trimmed = name.trim();
+    if (!trimmed) throw householdError('name_required');
+    return this.onePartnerHousehold(async (tx) => {
+      if (await isPartnerSomewhere(tx, userId)) throw householdError('already_partner');
+      const { id, ledger } = await tx.household.create({
+        data: {
+          name: trimmed,
+          ownerId: userId,
+          members: { create: { userId, role: 'PARTNER' } },
+          ledger: { create: { kind: 'HOUSEHOLD' } },
+        },
+        select: { id: true, ledger: { select: { id: true } } },
+      });
+      return { householdId: id, ledgerId: (ledger as { id: string }).id };
+    });
+  }
+
+  async createInvite(
+    userId: string,
+    householdId: string,
+    role: HouseholdRole,
+  ): Promise<CreatedInvite> {
+    await assertOwner(this.prisma, userId, householdId);
+    const invite = await this.prisma.householdInvite.create({
+      data: {
+        householdId,
+        role: role === 'partner' ? 'PARTNER' : 'VIEWER',
+        token: randomBytes(24).toString('base64url'),
+        expiresAt: new Date(Date.now() + INVITE_LIFETIME_MS),
+      },
+    });
+    return { token: invite.token, expiresAt: invite.expiresAt.toISOString() };
+  }
+
+  async acceptInvite(userId: string, token: string): Promise<AcceptedInvite> {
+    // Anything else was never a token, and may be text the database refuses.
+    if (!/^[\w-]+$/.test(token)) throw householdError('invalid_invite');
+    return this.onePartnerHousehold(async (tx) => {
+      const found = await tx.householdInvite.findUnique({ where: { token } });
+      if (!found) throw householdError('invalid_invite');
+      const { id, householdId } = found;
+      // The household before the invite: the last member leaving takes them in that order too.
+      await lockHousehold(tx, householdId);
+      await tx.$queryRaw`SELECT id FROM household_invite WHERE id = ${id}::uuid FOR UPDATE`;
+      // Read again: it may have been used, or gone with its household, while waiting.
+      const invite = await tx.householdInvite.findUnique({ where: { id } });
+      if (!invite || invite.acceptedById || invite.expiresAt <= new Date()) {
+        throw householdError('invalid_invite');
+      }
+      if (await isMember(tx, userId, householdId)) throw householdError('already_member');
+      if (invite.role === 'PARTNER' && (await isPartnerSomewhere(tx, userId))) {
+        throw householdError('already_partner');
+      }
+      await tx.householdMember.create({ data: { householdId, userId, role: invite.role } });
+      await tx.householdInvite.update({ where: { id }, data: { acceptedById: userId } });
+      return { householdId };
+    });
+  }
+
+  async removeMember(userId: string, householdId: string, targetUserId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockHousehold(tx, householdId);
+      await assertOwner(tx, userId, householdId);
+      if (targetUserId === userId) throw householdError('owner_cannot_remove_self');
+      const { count } = await tx.householdMember.deleteMany({
+        where: { householdId, userId: targetUserId },
+      });
+      if (count === 0) throw householdError('not_member');
+    });
+  }
+
+  /**
+   * Ownership passes to the partner who joined first. The last partner cannot leave viewers behind,
+   * and the last member takes the household with its ledger and invites with them.
+   */
+  async leave(userId: string, householdId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockHousehold(tx, householdId);
+      const household = await tx.household.findUnique({
+        where: { id: householdId },
+        select: {
+          ownerId: true,
+          members: { orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }] },
+        },
+      });
+      if (!household?.members.some((m) => m.userId === userId)) throw householdError('not_member');
+
+      const others = household.members.filter((m) => m.userId !== userId);
+      if (others.length === 0) {
+        await tx.household.delete({ where: { id: householdId } });
+        return;
+      }
+      if (household.ownerId === userId) {
+        const next = others.find((m) => m.role === 'PARTNER');
+        if (!next) throw householdError('last_partner');
+        await tx.household.update({
+          where: { id: householdId },
+          data: { ownerId: next.userId },
+        });
+      }
+      await tx.householdMember.delete({
+        where: { householdId_userId: { householdId, userId } },
+      });
+    });
+  }
+
+  /** In the order they joined. For members only. */
+  async members(userId: string, householdId: string): Promise<Member[]> {
+    const members = await this.prisma.householdMember.findMany({
+      where: { householdId },
+      orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
+      include: { user: { select: { displayName: true } } },
+    });
+    if (!members.some((m) => m.userId === userId)) throw householdError('not_member');
+    return members.map((m) => ({
+      userId: m.userId,
+      displayName: m.user.displayName,
+      role: m.role === 'PARTNER' ? 'partner' : 'viewer',
+      joinedAt: m.joinedAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Names for everyone who appears on the household's ledger. Until plans 06 and 07 add entries,
+   * and with them people who wrote one and have since left, that is its members.
+   */
+  async authorNames(userId: string, householdId: string): Promise<AuthorName[]> {
+    const members = await this.members(userId, householdId);
+    return members.map((m) => ({ userId: m.userId, displayName: m.displayName, isMember: true }));
+  }
+
+  /** Two requests at once can both pass the partner check; the index then stops the second. */
+  private async onePartnerHousehold<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(work);
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw householdError('already_partner');
+      throw e;
+    }
+  }
+}
+
+async function lockHousehold(tx: Tx, householdId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM household WHERE id = ${householdId}::uuid FOR UPDATE`;
+}
+
+async function assertOwner(
+  db: Pick<Tx, 'household'>,
+  userId: string,
+  householdId: string,
+): Promise<void> {
+  const owned = await db.household.count({ where: { id: householdId, ownerId: userId } });
+  if (!owned) throw householdError('not_owner');
+}
+
+async function isMember(tx: Tx, userId: string, householdId: string): Promise<boolean> {
+  return (await tx.householdMember.count({ where: { userId, householdId } })) > 0;
+}
+
+async function isPartnerSomewhere(tx: Tx, userId: string): Promise<boolean> {
+  return (await tx.householdMember.count({ where: { userId, role: 'PARTNER' } })) > 0;
+}

@@ -45,6 +45,7 @@ Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build
 | `user`, `session`  | An account with its display name, language and timezone, and its sign-ins.                    |
 | `household`        | A family that budgets together. It has one owner.                                             |
 | `household_member` | Who belongs to a household, as `PARTNER` (reads and writes) or `VIEWER` (reads only).         |
+| `household_invite` | A link that lets one person join a household. It works once, for 7 days.                      |
 | `ledger`           | One set of books: `PERSONAL` (belongs to one user) or `HOUSEHOLD` (belongs to one household). |
 
 - Everyone has exactly one personal ledger, created at their first sign-in. A household has one ledger.
