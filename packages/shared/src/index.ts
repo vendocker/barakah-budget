@@ -10,6 +10,7 @@ export * from './domain/amount.js';
 export * from './domain/classify.js';
 export * from './domain/itemKey.js';
 export * from './domain/month.js';
+export * from './domain/savings.js';
 export * from './domain/sources.js';
 export * from './domain/status.js';
 export * from './phone.js';
