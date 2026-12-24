@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { QUANTITY_DECIMALS } from './domain/amount.js';
 import { type Answers, classify, type Tier } from './domain/classify.js';
 import { isItemName, normalizeItemKey } from './domain/itemKey.js';
 import { AmountMinorSchema, MonthKeySchema } from './months.js';
@@ -66,7 +67,7 @@ const amounts = {
   quantity: z
     .string()
     .max(20)
-    .regex(/^\d+(\.\d+)?$/)
+    .regex(new RegExp(`^\\d+(\\.\\d{1,${QUANTITY_DECIMALS}})?$`))
     .refine((q) => Number(q) > 0),
   unitPriceMinor: AmountMinorSchema,
 };

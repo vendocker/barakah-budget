@@ -33,7 +33,7 @@ export function parseAmount(input: string): ParseAmountResult {
 }
 
 /** The most decimals of a quantity: a millionth is finer than any scale in a kitchen or a shop. */
-const QUANTITY_DECIMALS = 6;
+export const QUANTITY_DECIMALS = 6;
 
 /**
  * What someone typed as a quantity, to a plain decimal number: "০.১২৫" -> "0.125". Null when it is

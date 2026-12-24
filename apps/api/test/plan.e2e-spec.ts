@@ -103,6 +103,11 @@ describe('plan items', () => {
     expect(await list(husband, household)).toEqual([changed]);
   });
 
+  it('have a quantity as fine as the app can edit, no finer', async () => {
+    await add(wife, personal, { ...rice, quantity: '0.123456' });
+    await wife.post(items(personal), { ...rice, quantity: '0.1234567' }).expect(400);
+  });
+
   it('are deleted, once', async () => {
     const { id } = await add(husband, household);
     await wife.delete(`${items(household)}/${id}`).expect(204);

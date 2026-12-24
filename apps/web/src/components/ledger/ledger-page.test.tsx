@@ -28,10 +28,12 @@ const status = {
   savingGoal: 0,
 };
 const asked = () => vi.mocked(serverGet).mock.calls.map(([path]) => path);
+const load = vi.fn(async (_ledgerId: string, _month: string) => {});
 async function open(kind: string, m?: string | string[]) {
   const page = await LedgerPage({
     params: Promise.resolve({ kind }),
     searchParams: Promise.resolve(m === undefined ? {} : { m }),
+    load,
     children: ({ view, ledger }) => `${ledger.id} ${view.month}`,
   });
   render(<I18nProvider locale="en">{page}</I18nProvider>);
@@ -69,19 +71,20 @@ it('never opens a month out of range: that would create it', async () => {
     cleanup();
   }
   expect(new Set(asked())).toEqual(new Set(['/ledgers/p/months/2026-12-01']));
+  expect(new Set(load.mock.calls.map(([, month]) => month))).toEqual(new Set(['2026-12-01']));
 });
 
 it('loads what the tab needs while the month is still loading', async () => {
   let answer = (_: unknown) => {};
   vi.mocked(serverGet).mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
-  const load = vi.fn(async (ledgerId: string, month: string) => `${ledgerId} has ${month}`);
+  const loadText = vi.fn(async (ledgerId: string, month: string) => `${ledgerId} has ${month}`);
   const page = LedgerPage({
     params: Promise.resolve({ kind: 'personal' }),
     searchParams: Promise.resolve({}),
-    load,
+    load: loadText,
     children: ({ data }) => data,
   });
-  await vi.waitFor(() => expect(load).toHaveBeenCalledWith('p', '2026-12-01'));
+  await vi.waitFor(() => expect(loadText).toHaveBeenCalledWith('p', '2026-12-01'));
   answer({ month: '2026-12-01', status, earliestMonth: null });
   render(<I18nProvider locale="en">{await page}</I18nProvider>);
   expect(screen.getByText('p has 2026-12-01')).toBeTruthy();

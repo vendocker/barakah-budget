@@ -58,7 +58,7 @@
 **Interfaces:**
 
 - `enum Tier { NECESSITY NEED WANT }`.
-- `Verdict { ledgerId → Ledger (cascade), itemKey String, tier Tier, answers Json @default("{}"), overrideReason String?, updatedAt DateTime @updatedAt }`, `@@id([ledgerId, itemKey])`.
+- `Verdict { ledgerId → Ledger (cascade), itemKey String, tier Tier, answers Json, overrideReason String?, updatedAt DateTime @updatedAt }`, `@@id([ledgerId, itemKey])`.
 - `PlanItem { id uuid, ledgerId → Ledger (cascade), month Date, name String, itemKey String, quantity Decimal, unitPriceMinor BigInt, tier Tier, excess Boolean @default(false), createdById String? → User (SetNull), createdAt DateTime @default(now()) }`, `@@index([ledgerId, month])`, `@@unique([id, ledgerId])`; raw checks: day 1, quantity > 0, unit price ≥ 0.
 - Schemas: `VerdictSchema = { itemKey, tier, answers: AnswersSchema, overrideReason: string | null }`; `PlanItemSchema = { id, month, name, itemKey, quantity: string /* decimal as string */, unitPriceMinor, tier, excess, createdBy: uuid | null, createdAt }`; create body `{ month, name: trimmed 1–60, quantity: string matching /^\d+(\.\d+)?$/ and > 0, unitPriceMinor: 0…999999999999, tier, excess }` (server sets `itemKey = normalizeItemKey(name)`); update body `{ quantity?, unitPriceMinor? }` (dev-taki edits only these).
 - Routes: `GET /ledgers/:ledgerId/verdicts/:itemKey` → `Verdict | 404`; `PUT /ledgers/:ledgerId/verdicts/:itemKey` `{ tier, answers, overrideReason? }` `@LedgerWrite()`; `GET /ledgers/:ledgerId/plan-items?month=` → `PlanItem[]` ordered by `createdAt`; `POST`, `PATCH /:id`, `DELETE /:id` `@LedgerWrite()`.

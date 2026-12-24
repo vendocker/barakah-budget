@@ -264,6 +264,23 @@ describe('ClassifySheet', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('drops the message about a failed save once they go another way', async () => {
+    vi.mocked(saveVerdict).mockResolvedValue({ ok: false });
+    await setup();
+    await answerWant();
+    await press('রায় বদলান');
+    await userEvent.type(reason(), 'x');
+    await userEvent.click(confirm());
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await press('বাদ দিন');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(confirm());
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await press('পেছনে');
+    await no();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows the source of the risk question on tap', async () => {
     await setup();
     await yes();

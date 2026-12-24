@@ -111,6 +111,7 @@ export function ClassifySheet({
   const behind = Math.max(goalShortfall(after), kind === 'plan' ? -after.plannedLeft : 0);
 
   function goBack() {
+    setFailed(false);
     const last = ORDER.findLast((q) => given[q] !== undefined);
     if (last) setGiven({ ...given, [last]: undefined });
   }
@@ -187,7 +188,11 @@ export function ClassifySheet({
         back={back}
         busy={busy}
         failed={failed}
-        onReask={() => setStored(null)}
+        onReask={() => {
+          setFailed(false);
+          setStored(null);
+        }}
+        onKeep={() => setFailed(false)}
         onConfirm={(tier, reason) => confirm(answers as Answers, tier, result.excess, reason)}
       />
     );
@@ -310,6 +315,7 @@ function VerdictStep({
   busy,
   failed,
   onReask,
+  onKeep,
   onConfirm,
 }: {
   remembered: boolean;
@@ -322,6 +328,8 @@ function VerdictStep({
   busy: boolean;
   failed: boolean;
   onReask: () => void;
+  /** They keep the verdict after all. */
+  onKeep: () => void;
   onConfirm: (tier: Tier, overrideReason?: string) => void;
 }) {
   const { t } = useI18n();
@@ -394,6 +402,7 @@ function VerdictStep({
               if (busy) return;
               setOverride(null);
               setReason('');
+              onKeep();
             }}
             className={cn(control, quiet, 'self-start')}
           >
