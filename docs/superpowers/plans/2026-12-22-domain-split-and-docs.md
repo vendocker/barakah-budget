@@ -34,7 +34,7 @@
 3. **Self-host install pulls the new release:** it still has exactly the same services and needs no new env. Test: Task 7 compose tests (existing service list unchanged; server-only vars only referenced by server files).
 4. **A doc links outside `docs/`** (`../../SECURITY.md`) or into `docs/superpowers`: the first becomes a GitHub URL, the second is forbidden. Test: Task 6 `repoLinkFor`, and Task 8 doc-links addition.
 5. **Tailwind added to `web`/`site`:** existing pages look pixel-for-pixel the same (no preflight reset, no variable clash). Test: Task 2b Step 4 visual comparison, and a unit test that `theme.css` defines no unprefixed custom property.
-6. **Signed-in user opens `app.mydomain.com/`** → dashboard. Signed-out → login, never a 404 or the old landing. Test: Task 4 `homeRedirectTarget`.
+6. **Signed-in user opens `app.mydomain.com/`** → their household, personal ledger or onboarding (`homeTarget`). Signed-out → `/signin`, never a 404 or the old landing. Test: `apps/web/src/app/page.test.tsx` (#31).
 
 ---
 
@@ -252,8 +252,8 @@ test('theme.css defines only --ui-* custom properties outside @theme', () => {
 - Consumes: Tasks 1–2; `CookieDomainSchema`, `AppEnvSchema`, `parseEnv` from `@barakah/shared`.
 - Produces: `SiteEnvSchema` / `loadSiteEnv(source?)`: `{ APP_ENV, PORT (default 3001), API_INTERNAL_URL: url, APP_URL: url, DOCS_URL: url, SITE_URL: url, COOKIE_DOMAIN?: string }`.
 - Landing links:
-  - "Sign in" → `${APP_URL}/login`
-  - "Create account" → `${APP_URL}/register`
+  - "Sign in" → `${APP_URL}/signin` (`/login` is the old address and redirects there)
+  - "Create account" → `${APP_URL}/signin`, which also creates accounts; `/register` no longer exists
   - any in-page CTA that pointed to `/register` → same
   - header gains no new items (parity of landing content)
   - footer may link "Docs" → `DOCS_URL`, the one addition allowed on the marketing site
@@ -282,38 +282,37 @@ test('rejects a missing APP_URL', () => {
 
 - [ ] **Step 2: Run, and see it fail**: `pnpm --filter @barakah/site test`. Expected: FAIL (module missing).
 - [ ] **Step 3: Build the app as listed.** Landing text and strings are unchanged; it still uses `t.landing` and `t.runway` from the shared dictionary.
-- [ ] **Step 4: Verify**: `pnpm --filter @barakah/site test && pnpm --filter @barakah/site build`. Then, with the API running and `apps/site/.env.local` copied from `.env.example`, check `pnpm --filter @barakah/site dev`: the landing on :3001 looks the same as it did on :3000 before, the runway calculator works, the health indicator shows "up", and "Sign in" goes to `http://localhost:3000/login`.
+- [ ] **Step 4: Verify**: `pnpm --filter @barakah/site test && pnpm --filter @barakah/site build`. Then, with the API running and `apps/site/.env.local` copied from `.env.example`, check `pnpm --filter @barakah/site dev`: the landing on :3001 looks the same as it did on :3000 before, the runway calculator works, the health indicator shows "up", and "Sign in" and "Create account" end on `http://localhost:3000/signin`.
 - [ ] **Step 5: Commit**: `feat(site): move the landing page into apps/site`
 
 ---
 
 ### Task 4: `apps/web` product-only
 
+**Already done in #31, do not build it again:** `apps/web/src/app/page.tsx` (+ `page.test.tsx`), a redirect only.
+
+- It calls `getSignedInLedgers()`, not just a check that the session cookie exists: `homeTarget()` needs the ledgers, and an expired session gives null.
+- Null (signed out or expired session) → `/signin`. Otherwise `homeTarget()` picks the household, the personal ledger or onboarding.
+- No `home-redirect.ts` is needed. `/dashboard` and `/register` no longer exist, and `/login` only redirects to `/signin`.
+
+What is left is `COOKIE_DOMAIN`.
+
 **Files:**
 
-- Create: `apps/web/src/app/page.tsx`, a redirect only
-- Create: `apps/web/src/lib/home-redirect.ts` (+ `.test.ts`)
 - Modify: `apps/web/src/config/env.ts` (+ `COOKIE_DOMAIN: CookieDomainSchema`), its test, `apps/web/.env.example` (commented `COOKIE_DOMAIN=`), `apps/web/src/app/layout.tsx` (pass `cookieDomain={loadWebEnv().COOKIE_DOMAIN}` to `I18nProvider`)
 - Delete: any web dictionary usage left only by the landing (none expected: dictionary is shared)
 
 **Interfaces:**
 
-- Consumes: `SESSION_COOKIE_NAME` (`@barakah/shared`), Task 1 provider prop.
-- Produces: `homeRedirectTarget(hasSessionCookie: boolean): '/dashboard' | '/login'`. `page.tsx` calls `redirect(homeRedirectTarget((await cookies()).has(SESSION_COOKIE_NAME)))`.
+- Consumes: `CookieDomainSchema` (`@barakah/shared`), Task 1 provider prop.
+- Produces: `loadWebEnv().COOKIE_DOMAIN?: string`.
 
-- [ ] **Step 1: Failing test**:
-
-```ts
-test('signed in goes to dashboard', () => expect(homeRedirectTarget(true)).toBe('/dashboard'));
-test('signed out goes to login', () => expect(homeRedirectTarget(false)).toBe('/login'));
-```
-
-plus in web env test: `COOKIE_DOMAIN: ''` → `undefined`, `'.mydomain.com'` kept.
+- [ ] **Step 1: Failing test**, in the web env test: `COOKIE_DOMAIN: ''` → `undefined`, `'.mydomain.com'` kept.
 
 - [ ] **Step 2: Run, and see it fail**: `pnpm --filter @barakah/web test`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Verify**: `pnpm --filter @barakah/web test && pnpm --filter @barakah/web build`. Manual check: `/` signed out → `/login`, signed in → `/dashboard`, and a stale cookie still ends on `/login` via the dashboard's existing check.
-- [ ] **Step 5: Commit**: `feat(web): serve only the product; / redirects to dashboard or login`
+- [ ] **Step 4: Verify**: `pnpm --filter @barakah/web test && pnpm --filter @barakah/web build`. Manual check that the redirect still works: `/` signed out or with a stale cookie → `/signin`, signed in → the household, personal ledger or onboarding.
+- [ ] **Step 5: Commit**: `feat(web): share the language cookie across subdomains`
 
 ---
 
