@@ -269,7 +269,7 @@ export function RunwayCalculator({ appUrl }: { appUrl: string }) {
       </details>
 
       <div className="cluster">
-        <Link href={`${appUrl}/register`} className="btn">
+        <Link href={`${appUrl}/signin`} className="btn">
           {R.ctaRegister}
         </Link>
         <Link href={`${appUrl}/login`} className="btn btn--ghost">

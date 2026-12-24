@@ -27,7 +27,7 @@ export async function getOnboarded(): Promise<boolean> {
 }
 
 /**
- * For the public landing page: the visitor's ledgers, or null when signed out. Throws when the API
+ * For `/`: the visitor's ledgers, or null when signed out. Throws when the API
  * fails, so that signed-in people see an error with a retry instead of a page asking them to sign in.
  */
 export async function getSignedInLedgers(): Promise<LedgerSummary[] | null> {

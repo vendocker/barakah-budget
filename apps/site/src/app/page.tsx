@@ -36,7 +36,7 @@ export default async function HomePage() {
             <Link href={`${env.APP_URL}/login`} className="btn btn--ghost">
               {t.common.signIn}
             </Link>
-            <Link href={`${env.APP_URL}/register`} className="btn btn--secondary">
+            <Link href={`${env.APP_URL}/signin`} className="btn btn--secondary">
               {t.common.createAccount}
             </Link>
           </nav>
@@ -92,7 +92,7 @@ export default async function HomePage() {
               ))}
             </ol>
             <div className="cluster" style={{ marginTop: 'var(--space-5)' }}>
-              <Link href={`${env.APP_URL}/register`} className="btn">
+              <Link href={`${env.APP_URL}/signin`} className="btn">
                 {L.startBudget}
               </Link>
               <Link href={`${env.APP_URL}/login`} className="btn btn--secondary">
