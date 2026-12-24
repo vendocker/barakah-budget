@@ -10,6 +10,7 @@ import {
   leaveHousehold,
   removeMember,
 } from '../../lib/household-actions';
+import { mockDialogs } from '../../test/dialogs';
 import { HouseholdSettings } from './household-settings';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
@@ -21,19 +22,7 @@ vi.mock('../../lib/household-actions', () => ({
   removeMember: vi.fn(),
 }));
 
-beforeAll(() => {
-  // jsdom has no modal dialogs. Like the browser's, these give focus back when they close.
-  let opener: Element | null;
-  HTMLDialogElement.prototype.showModal = function () {
-    opener = document.activeElement;
-    this.open = true;
-    this.querySelector('button')?.focus();
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    if (opener instanceof HTMLElement) opener.focus();
-  };
-});
+beforeAll(mockDialogs);
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();

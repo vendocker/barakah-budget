@@ -13,7 +13,7 @@ export type ApiError = {
 export type ApiResult<T> = { ok: true; data: T } | ApiError;
 
 export interface ApiRequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Server side only: the Cookie header to forward to the API. */
   cookie?: string;

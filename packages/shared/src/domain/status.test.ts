@@ -4,6 +4,7 @@ import {
   goalShortfall,
   lineTotal,
   previewAdd,
+  statusInputOf,
   type StatusInput,
   suggestSavingGoal,
   wantChecks,
@@ -164,5 +165,16 @@ describe('fractional taka', () => {
       plannedTotals: [lineTotal('3.333', 3_000)],
     });
     expect(s.plannedLeft).toBe(0);
+  });
+});
+
+describe('statusInputOf', () => {
+  it('gives the same figures, now and after an addition', () => {
+    const input = statusInputOf(computeStatus(base));
+    expect(computeStatus(input)).toEqual(computeStatus(base));
+    for (const kind of ['plan', 'expense'] as const) {
+      const add = { kind, amount: 12_345 };
+      expect(previewAdd(input, add)).toEqual(previewAdd(base, add));
+    }
   });
 });

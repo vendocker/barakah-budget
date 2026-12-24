@@ -20,6 +20,7 @@ export interface TestUser {
   /** Requests to `/api/...` as this user. */
   get(path: string): request.Test;
   post(path: string, body?: object): request.Test;
+  put(path: string, body: object): request.Test;
   patch(path: string, body: object): request.Test;
   delete(path: string): request.Test;
 }
@@ -52,6 +53,7 @@ export async function registerNew(app: INestApplication, displayName = 'Test'): 
     id: user.id,
     get: (p) => http().get(`/api${p}`).set('Cookie', cookie),
     post: (p, b) => http().post(`/api${p}`).set('Cookie', cookie).send(b),
+    put: (p, b) => http().put(`/api${p}`).set('Cookie', cookie).send(b),
     patch: (p, b) => http().patch(`/api${p}`).set('Cookie', cookie).send(b),
     delete: (p) => http().delete(`/api${p}`).set('Cookie', cookie),
   };
