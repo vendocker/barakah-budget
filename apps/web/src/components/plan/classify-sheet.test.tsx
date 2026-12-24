@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QUESTION_SOURCES, type StatusInput, type Verdict } from '@barakah/shared';
 import { I18nProvider } from '@barakah/ui/i18n/client';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
@@ -166,6 +166,44 @@ describe('ClassifySheet', () => {
     expect(onDone).toHaveBeenCalledWith({ ...override, excess: false });
   });
 
+  it('goes back to the verdict when they do not want to change it after all', async () => {
+    const { onDone } = await setup();
+    await answerWant();
+    await press('রায় বদলান');
+    await press('প্রয়োজনীয়');
+    await userEvent.type(reason(), 'x');
+    await press('বাদ দিন');
+    expect(screen.queryByLabelText('কারণ লিখুন')).toBeNull();
+    expect(document.activeElement?.textContent).toContain('শখের');
+    expect(button('পেছনে')).toBeTruthy();
+    await press('রায় বদলান');
+    expect((reason() as HTMLTextAreaElement).value).toBe('');
+    await press('বাদ দিন');
+    await userEvent.click(confirm());
+    expect(saveVerdict).toHaveBeenCalledWith('L1', 'হেডফোন', {
+      tier: 'want',
+      answers: wantAnswers,
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be left while the verdict is being saved', async () => {
+    let answer = (_: { ok: boolean }) => {};
+    vi.mocked(saveVerdict).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { onDone, onClose } = await setup();
+    await answerWant();
+    await userEvent.click(confirm());
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+    // What the browser does on Escape.
+    dialog.close();
+    fireEvent(dialog, new Event('close'));
+    await press('বন্ধ করুন');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(true);
+    answer({ ok: true });
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+  });
+
   it('does not accept a blank reason', async () => {
     await setup();
     await answerWant();
@@ -224,6 +262,23 @@ describe('ClassifySheet', () => {
     expect(onDone).not.toHaveBeenCalled();
     await userEvent.click(confirm());
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the message about a failed save once they go another way', async () => {
+    vi.mocked(saveVerdict).mockResolvedValue({ ok: false });
+    await setup();
+    await answerWant();
+    await press('রায় বদলান');
+    await userEvent.type(reason(), 'x');
+    await userEvent.click(confirm());
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await press('বাদ দিন');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(confirm());
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await press('পেছনে');
+    await no();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows the source of the risk question on tap', async () => {

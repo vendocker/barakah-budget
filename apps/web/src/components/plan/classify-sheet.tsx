@@ -111,6 +111,7 @@ export function ClassifySheet({
   const behind = Math.max(goalShortfall(after), kind === 'plan' ? -after.plannedLeft : 0);
 
   function goBack() {
+    setFailed(false);
     const last = ORDER.findLast((q) => given[q] !== undefined);
     if (last) setGiven({ ...given, [last]: undefined });
   }
@@ -187,7 +188,11 @@ export function ClassifySheet({
         back={back}
         busy={busy}
         failed={failed}
-        onReask={() => setStored(null)}
+        onReask={() => {
+          setFailed(false);
+          setStored(null);
+        }}
+        onKeep={() => setFailed(false)}
         onConfirm={(tier, reason) => confirm(answers as Answers, tier, result.excess, reason)}
       />
     );
@@ -310,6 +315,7 @@ function VerdictStep({
   busy,
   failed,
   onReask,
+  onKeep,
   onConfirm,
 }: {
   remembered: boolean;
@@ -322,6 +328,8 @@ function VerdictStep({
   busy: boolean;
   failed: boolean;
   onReask: () => void;
+  /** They keep the verdict after all. */
+  onKeep: () => void;
   onConfirm: (tier: Tier, overrideReason?: string) => void;
 }) {
   const { t } = useI18n();
@@ -386,6 +394,20 @@ function VerdictStep({
               className="w-full resize-none rounded-lg border border-solid border-border-strong bg-background p-3.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             />
           </div>
+          <button
+            type="button"
+            data-slot="button"
+            aria-disabled={busy}
+            onClick={() => {
+              if (busy) return;
+              setOverride(null);
+              setReason('');
+              onKeep();
+            }}
+            className={cn(control, quiet, 'self-start')}
+          >
+            {t.common.cancel}
+          </button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-4">

@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { QUANTITY_DECIMALS } from './domain/amount.js';
 import { type Answers, classify, type Tier } from './domain/classify.js';
-import { normalizeItemKey } from './domain/itemKey.js';
+import { isItemName, normalizeItemKey } from './domain/itemKey.js';
 import { AmountMinorSchema, MonthKeySchema } from './months.js';
 
 export const ITEM_NAME_MAX = 60;
@@ -66,17 +67,13 @@ const amounts = {
   quantity: z
     .string()
     .max(20)
-    .regex(/^\d+(\.\d+)?$/)
+    .regex(new RegExp(`^\\d+(\\.\\d{1,${QUANTITY_DECIMALS}})?$`))
     .refine((q) => Number(q) > 0),
   unitPriceMinor: AmountMinorSchema,
 };
 export const CreatePlanItemRequestSchema = z.object({
   month: MonthKeySchema,
-  name: z
-    .string()
-    .trim()
-    .max(ITEM_NAME_MAX)
-    .refine((name) => normalizeItemKey(name) !== ''),
+  name: z.string().trim().max(ITEM_NAME_MAX).refine(isItemName),
   ...amounts,
   tier: TierSchema,
   excess: z.boolean(),
