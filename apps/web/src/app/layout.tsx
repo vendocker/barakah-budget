@@ -6,6 +6,7 @@ import { LanguageModal } from '@barakah/ui/language-modal';
 import { RuntimeConfigScript } from '../config/runtime-config-script';
 import { parseTheme, THEME_COOKIE } from '../lib/theme';
 import { I18nProvider } from '@barakah/ui/i18n/client';
+import { loadWebEnv } from '../config/env';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
 import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
 import '@barakah/ui/styles/tokens.css';
@@ -61,7 +62,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <RuntimeConfigScript />
       </head>
       <body>
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} cookieDomain={loadWebEnv().COOKIE_DOMAIN}>
           {children}
           <LanguageModal initialOpen={askLanguage} />
         </I18nProvider>
