@@ -46,7 +46,7 @@ const TIER_SOURCE = {
 
 const card = 'flex flex-col gap-3 rounded-2xl bg-inset p-[18px]';
 const small = 'text-[13px] leading-[18px]! text-muted-foreground';
-const quiet = 'flex min-h-11 items-center gap-1.5 rounded-lg text-[15px] text-muted-foreground';
+const quiet = 'flex min-h-11 items-center gap-1.5 rounded-lg p-0 text-[15px] text-muted-foreground';
 
 /**
  * The need or want check before something is planned or bought (Classify.html). Asks the questions
@@ -239,12 +239,15 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-/** Takes the focus when it appears: the button that led here is gone, and this is what is new. */
+/**
+ * Takes the focus when it appears: the button that led here is gone, and this is what is new. No
+ * ring, also not the one of the old pages (base.css): it is nothing to press.
+ */
 function Focused({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <p ref={ref} tabIndex={-1} className={cn('outline-none', className)}>
+    <p ref={ref} tabIndex={-1} className={cn('shadow-none! outline-none', className)}>
       {children}
     </p>
   );

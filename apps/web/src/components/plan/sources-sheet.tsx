@@ -21,7 +21,13 @@ export function SourcesSheet({ question, id }: { question: QuestionKey; id?: str
       {isOwnRule && <p className="font-medium text-foreground">{t.classify.sourceOwnRule}</p>}
       {citation && <p lang="en">{citation}</p>}
       {url && (
-        <a href={url} target="_blank" rel="noreferrer" className="break-all text-primary underline">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          data-slot="button"
+          className={cn(control, 'flex min-h-11 items-center break-all text-primary underline')}
+        >
           {url}
         </a>
       )}

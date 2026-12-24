@@ -46,7 +46,7 @@ function Plan({ ledgerId, month, items, status, canWrite }: PlanProps) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="font-sans text-lg leading-6! font-semibold outline-none"
+          className="font-sans text-lg leading-6! font-semibold shadow-none! outline-none"
         >
           {t.plan.title}
         </h1>
