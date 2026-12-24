@@ -29,6 +29,7 @@ model User {
   memberships     HouseholdMember[]
   acceptedInvites HouseholdInvite[]
   personalLedger  Ledger?
+  planItems       PlanItem[]
 
   @@map("user")
 }
@@ -156,6 +157,8 @@ model Ledger {
   createdAt   DateTime     @default(now()) @map("created_at")
   months      Month[]
   incomeLines IncomeLine[]
+  verdicts    Verdict[]
+  planItems   PlanItem[]
 
   @@map("ledger")
 }
@@ -193,4 +196,54 @@ model IncomeLine {
 
   @@index([ledgerId, month])
   @@map("income_line")
+}
+
+enum Tier {
+  NECESSITY
+  NEED
+  WANT
+}
+
+/// What the think-before-buying questions said about an item, so that a ledger asks only once.
+model Verdict {
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  ledger         Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The name after `normalizeItemKey`.
+  itemKey        String   @map("item_key")
+  tier           Tier
+  answers        Json     @default("{}")
+  /// Why someone chose another tier than the answers give.
+  overrideReason String?  @map("override_reason")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@id([ledgerId, itemKey])
+  @@map("verdict")
+}
+
+/// Something to buy in a month. Checks: `plan_item_first_day`, `plan_item_quantity`,
+/// `plan_item_unit_price`.
+model PlanItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  ledger         Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month          DateTime @db.Date
+  name           String
+  itemKey        String   @map("item_key")
+  quantity       Decimal
+  /// Paisa.
+  unitPriceMinor BigInt   @map("unit_price_minor")
+  tier           Tier
+  /// They said that the amount or price is more than usual for their means.
+  excess         Boolean  @default(false)
+  /// Who added it. Set once, never changed.
+  createdById    String?  @map("created_by") @db.Uuid
+  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  /// For the expenses that link to an item of the same ledger.
+  @@unique([id, ledgerId])
+  @@index([ledgerId, month])
+  @@index([createdById])
+  @@map("plan_item")
 }

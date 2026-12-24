@@ -5,6 +5,7 @@ export * from './ledger.js';
 export * from './household.js';
 export * from './money.js';
 export * from './months.js';
+export * from './plan.js';
 export * from './domain/amount.js';
 export * from './domain/classify.js';
 export * from './domain/itemKey.js';

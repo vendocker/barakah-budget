@@ -268,6 +268,23 @@ describe('GET /households/:id/author-names', () => {
     );
   });
 
+  it('still names someone who planned an item and has left', async () => {
+    await join(husband, 'partner');
+    const item = { month: '2026-12-01', name: 'Rice', quantity: '1', unitPriceMinor: 100 };
+    for (const user of [husband, wife]) {
+      await user
+        .post(`/ledgers/${ledgerId}/plan-items`, { ...item, tier: 'need', excess: false })
+        .expect(201);
+    }
+    await husband.post(`/households/${h}/leave`).expect(204);
+    const res = await wife.get(`/households/${h}/author-names`).expect(200);
+    const names = AuthorNameSchema.strict().array().parse(res.body);
+    expect(names.map(({ userId, isMember }) => [userId, isMember])).toEqual([
+      [wife.id, true],
+      [husband.id, false],
+    ]);
+  });
+
   it('tells a stranger nothing', () =>
     stranger.get(`/households/${h}/author-names`).expect(404).expect(code('not_member')));
 });

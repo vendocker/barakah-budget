@@ -152,12 +152,23 @@ export class HouseholdsService {
   }
 
   /**
-   * Names for everyone who appears on the household's ledger. Until plans 06 and 07 add entries,
-   * and with them people who wrote one and have since left, that is its members.
+   * Names for everyone who appears on the household's ledger: its members, then whoever planned an
+   * item there and has since left. Plan 07 adds who wrote its expenses and transfers.
    */
   async authorNames(userId: string, householdId: string): Promise<AuthorName[]> {
     const members = await this.members(userId, householdId);
-    return members.map((m) => ({ userId: m.userId, displayName: m.displayName, isMember: true }));
+    const left = await this.prisma.user.findMany({
+      where: {
+        id: { notIn: members.map((m) => m.userId) },
+        planItems: { some: { ledger: { householdId } } },
+      },
+      orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+      select: { id: true, displayName: true },
+    });
+    return [
+      ...members.map((m) => ({ userId: m.userId, displayName: m.displayName, isMember: true })),
+      ...left.map((u) => ({ userId: u.id, displayName: u.displayName, isMember: false })),
+    ];
   }
 
   /** Two requests at once can both pass the partner check; the index then stops the second. */

@@ -177,6 +177,24 @@ describe('suggested saving goal', () => {
   });
 });
 
+describe('planned items', () => {
+  it('lower what is left of the plan, not what can be spent now', async () => {
+    await seedMonth(ledger, '2026-12-01', { goal: 10_000, lines: [['Salary', 100_000, 'EXACT']] });
+    const before = (await view(owner, ledger, '2026-12-01')).status;
+    const item = { name: 'x', itemKey: 'x', quantity: '1.5', unitPriceMinor: 7300 };
+    await db.planItem.createMany({
+      data: ['2026-12-01', '2026-11-01'].map((m) => ({
+        ...item,
+        ledgerId: ledger,
+        month: day(m),
+        tier: 'WANT' as const,
+      })),
+    });
+    const { status } = await view(owner, ledger, '2026-12-01');
+    expect(status).toEqual({ ...before, plannedLeft: before.plannedLeft - 10_950 });
+  });
+});
+
 describe('saving goal', () => {
   const path = () => `/ledgers/${hhLedger}/months/2026-12-01`;
 
