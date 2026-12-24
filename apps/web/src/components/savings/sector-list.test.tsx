@@ -73,7 +73,8 @@ const press = (name: string) => userEvent.click(button(name));
 const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
 const select = (name: string | RegExp) => screen.getByRole<HTMLSelectElement>('combobox', { name });
 const alertText = () => screen.getByRole('alert').textContent;
-const noDialog = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+/** Neither a sheet nor a question is open. */
+const noDialog = () => waitFor(() => expect(document.querySelector('dialog')).toBeNull());
 async function fill(name: string, text: string) {
   await userEvent.clear(field(name));
   await userEvent.type(field(name), text);
@@ -166,7 +167,7 @@ describe('the Sunnah template', () => {
     expect(setSplits).not.toHaveBeenCalled();
     await press('হ্যাঁ, বদলান');
     expect(vi.mocked(setSplits).mock.calls).toEqual([['L', thirds('fam')]]);
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await noDialog();
   });
 
   it('uses the family sector that is there, whatever its name, and only once', async () => {
