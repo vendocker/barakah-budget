@@ -13,13 +13,15 @@ export function LedgerSwitch({
   kind,
   hasHousehold,
   timezone,
+  earliest,
 }: {
   kind: LedgerKind;
   hasHousehold: boolean;
   timezone: string;
+  earliest: string | null;
 }) {
   const { t } = useI18n();
-  const { search } = useViewedMonth(timezone);
+  const { search } = useViewedMonth(timezone, earliest);
   const halves = [
     ...(hasHousehold ? [{ to: 'household', label: t.ledger.household, Icon: House } as const] : []),
     { to: 'personal', label: t.ledger.personal, Icon: Lock } as const,

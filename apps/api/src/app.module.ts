@@ -5,6 +5,7 @@ import type { ApiEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { HouseholdsModule } from './households/households.module.js';
 import { LedgersModule } from './ledgers/ledgers.module.js';
+import { MonthsModule } from './months/months.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 
@@ -19,6 +20,7 @@ export class AppModule {
         AuthModule,
         HouseholdsModule,
         LedgersModule,
+        MonthsModule,
         ProfileModule,
         HealthModule,
       ],

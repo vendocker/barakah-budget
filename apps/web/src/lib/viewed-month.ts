@@ -10,14 +10,21 @@ export interface ViewedMonth {
   search: string;
 }
 
-/** What `?m=` means for someone in `timezone`. Anything invalid or out of range is this month. */
+/**
+ * What `?m=` means for someone in `timezone`: any month from the `earliest` of the ledger (or this
+ * month, if that is before it) to next month. Anything invalid or out of range is this month.
+ */
 export function viewedMonth(
   requested: string | null,
   timezone: string,
+  earliest: string | null,
   now = new Date(),
 ): ViewedMonth {
   const current = monthKey(now, timezone);
-  const bounds = { min: current, max: shiftMonth(current, 1) };
+  const bounds = {
+    min: earliest && earliest < current ? earliest : current,
+    max: shiftMonth(current, 1),
+  };
   const month = resolveMonth(requested, bounds, current);
   return {
     month,

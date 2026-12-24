@@ -16,10 +16,18 @@ const TABS = [
   ['income', Banknote],
 ] as const;
 
-export function BottomNav({ kind, timezone }: { kind: LedgerKind; timezone: string }) {
+export function BottomNav({
+  kind,
+  timezone,
+  earliest,
+}: {
+  kind: LedgerKind;
+  timezone: string;
+  earliest: string | null;
+}) {
   const { t } = useI18n();
   const pathname = usePathname();
-  const { search } = useViewedMonth(timezone);
+  const { search } = useViewedMonth(timezone, earliest);
   return (
     <nav
       aria-label={t.shell.sections}

@@ -8,11 +8,11 @@ import { control } from './styles';
 import { useViewedMonth } from './use-viewed-month';
 
 /** The month on screen, with arrows to the months next to it. */
-export function MonthBar({ timezone }: { timezone: string }) {
+export function MonthBar({ timezone, earliest }: { timezone: string; earliest: string | null }) {
   const { t, fmt } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
-  const { month, prev, next } = useViewedMonth(timezone);
+  const { month, prev, next } = useViewedMonth(timezone, earliest);
 
   const arrow = (label: string, to: string | null, Icon: typeof ChevronLeft) => (
     <button

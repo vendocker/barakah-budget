@@ -30,7 +30,7 @@ afterEach(() => {
 describe('BottomNav', () => {
   test('links the four tabs of the current ledger and marks the open one', () => {
     nav.pathname = '/ledger/personal/savings';
-    const markup = html(<BottomNav kind="personal" timezone="Asia/Dhaka" />);
+    const markup = html(<BottomNav kind="personal" timezone="Asia/Dhaka" earliest={null} />);
     expect(links(markup)).toEqual(
       ['plan', 'expenses', 'savings', 'income'].map((t) => `/ledger/personal/${t}`),
     );
@@ -40,16 +40,18 @@ describe('BottomNav', () => {
 
   test('keeps the month', () => {
     nav.search = 'm=2027-01-01';
-    expect(links(html(<BottomNav kind="household" timezone="Asia/Dhaka" />))[1]).toBe(
-      '/ledger/household/expenses?m=2027-01-01',
-    );
+    expect(
+      links(html(<BottomNav kind="household" timezone="Asia/Dhaka" earliest={null} />))[1],
+    ).toBe('/ledger/household/expenses?m=2027-01-01');
   });
 });
 
 describe('MonthBar', () => {
   test('names the month in the language of the user', () => {
-    expect(html(<MonthBar timezone="Asia/Dhaka" />)).toContain('December 2026');
-    expect(html(<MonthBar timezone="Asia/Dhaka" />, 'bn')).toContain('ডিসেম্বর ২০২৬');
+    expect(html(<MonthBar timezone="Asia/Dhaka" earliest={null} />)).toContain('December 2026');
+    expect(html(<MonthBar timezone="Asia/Dhaka" earliest={null} />, 'bn')).toContain(
+      'ডিসেম্বর ২০২৬',
+    );
   });
 
   test('stops at the current month and the one after it, keeping the arrow focusable', () => {
@@ -59,16 +61,38 @@ describe('MonthBar', () => {
         (m[1] ?? '').includes('aria-disabled="true"'),
       );
     };
-    expect(disabled(html(<MonthBar timezone="Asia/Dhaka" />))).toEqual([true, false]);
+    expect(disabled(html(<MonthBar timezone="Asia/Dhaka" earliest={null} />))).toEqual([
+      true,
+      false,
+    ]);
     nav.search = 'm=2027-01-01';
-    expect(disabled(html(<MonthBar timezone="Asia/Dhaka" />))).toEqual([false, true]);
+    expect(disabled(html(<MonthBar timezone="Asia/Dhaka" earliest={null} />))).toEqual([
+      false,
+      true,
+    ]);
   });
+});
+
+test('a past month of the ledger stays in the arrows and the links', () => {
+  nav.search = 'm=2026-11-01';
+  const at = { timezone: 'Asia/Dhaka', earliest: '2026-11-01' };
+  const bar = html(<MonthBar {...at} />);
+  expect(bar).toContain('November 2026');
+  expect(bar.match(/aria-disabled="true"/g)).toHaveLength(1);
+  expect(links(html(<BottomNav kind="household" {...at} />))[3]).toBe(
+    '/ledger/household/income?m=2026-11-01',
+  );
+  expect(links(html(<LedgerSwitch kind="personal" hasHousehold {...at} />))[0]).toBe(
+    '/ledger/household/plan?m=2026-11-01',
+  );
 });
 
 describe('LedgerSwitch', () => {
   test('switches between the household and the personal ledger, keeping the month', () => {
     nav.search = 'm=2027-01-01';
-    const markup = html(<LedgerSwitch kind="household" hasHousehold timezone="Asia/Dhaka" />);
+    const markup = html(
+      <LedgerSwitch kind="household" hasHousehold timezone="Asia/Dhaka" earliest={null} />,
+    );
     expect(links(markup)).toEqual([
       '/ledger/household/plan?m=2027-01-01',
       '/ledger/personal/plan?m=2027-01-01',
@@ -77,7 +101,7 @@ describe('LedgerSwitch', () => {
 
   test('hides the household half without a household', () => {
     const markup = html(
-      <LedgerSwitch kind="personal" hasHousehold={false} timezone="Asia/Dhaka" />,
+      <LedgerSwitch kind="personal" hasHousehold={false} timezone="Asia/Dhaka" earliest={null} />,
     );
     expect(links(markup)).toEqual(['/ledger/personal/plan']);
   });
