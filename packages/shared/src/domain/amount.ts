@@ -1,3 +1,5 @@
+import { toAsciiDigits } from '../phone.js';
+
 export type ParseAmountResult =
   | { ok: true; /** Paisa. */ value: number }
   | { ok: false; error: 'empty' | 'invalid' | 'negative' | 'too_large' };
@@ -5,14 +7,8 @@ export type ParseAmountResult =
 /** The largest amount we store, in paisa: ৳9,999,999,999.99. */
 export const MAX_AMOUNT_MINOR = 999_999_999_999;
 
-const BANGLA_ZERO = 0x09e6;
-
 // Plain digits, Western grouping (1,234,567) or South Asian lakh grouping (12,34,567).
 const NUMBER = /^(?:(\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.(\d*))?|\.(\d+))$/;
-
-export function toAsciiDigits(input: string): string {
-  return input.replace(/[\u09E6-\u09EF]/g, (ch) => String(ch.charCodeAt(0) - BANGLA_ZERO));
-}
 
 /** What someone typed as taka, to paisa. Works on the digit string, never on floats. */
 export function parseAmount(input: string): ParseAmountResult {

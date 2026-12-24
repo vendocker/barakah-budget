@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTaka, parseAmount, toAsciiDigits } from './amount.js';
+import { formatTaka, parseAmount } from './amount.js';
 
 const ok = (value: number) => ({ ok: true, value });
 const bad = (error: string) => ({ ok: false, error });
@@ -57,10 +57,6 @@ describe('parseAmount', () => {
   it('rounds to 2 places', () => {
     expect(parseAmount('1.239')).toEqual(ok(124));
   });
-});
-
-it('toAsciiDigits turns Bangla digits only', () => {
-  expect(toAsciiDigits('০১২৩৪৫৬৭৮৯ kg 5')).toBe('0123456789 kg 5');
 });
 
 describe('formatTaka', () => {
