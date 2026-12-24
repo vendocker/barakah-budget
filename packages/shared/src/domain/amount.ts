@@ -32,6 +32,22 @@ export function parseAmount(input: string): ParseAmountResult {
   return { ok: true, value: Number(paisa) };
 }
 
+/** The most decimals of a quantity: a millionth is finer than any scale in a kitchen or a shop. */
+const QUANTITY_DECIMALS = 6;
+
+/**
+ * What someone typed as a quantity, to a plain decimal number: "০.১২৫" -> "0.125". Null when it is
+ * not one, or not more than zero. Never rounded: the price is multiplied by it.
+ */
+export function parseQuantity(input: string): string | null {
+  const m = NUMBER.exec(toAsciiDigits(input).trim());
+  if (!m) return null;
+  const whole = (m[1] ?? '0').replace(/,/g, '').replace(/^0+(?=\d)/, '');
+  const frac = (m[2] ?? m[3] ?? '').replace(/0+$/, '');
+  if (frac.length > QUANTITY_DECIMALS || (whole === '0' && frac === '')) return null;
+  return frac === '' ? whole : `${whole}.${frac}`;
+}
+
 /** 150000 -> "৳১,৫০০", and "−৳১,৫০০" for a negative amount: the sign goes before the taka sign. */
 export function formatTaka(paisa: number, locale: 'bn' | 'en'): string {
   const whole = Math.round(paisa);

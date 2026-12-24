@@ -239,12 +239,20 @@ describe('verdicts', () => {
       { answers: { ...answers, halal: false } },
       { answers: {} },
       { answers: { halal: true, risk: 'yes' } },
+      { answers: { halal: true, risk: true } },
+      { tier: 'want', answers: { halal: true, risk: false, excess: false } },
+      // Another tier than the answers give, without a reason.
+      { tier: 'want' },
       { tier: 'luxury' },
       { overrideReason: ' ' },
       { overrideReason: 'x'.repeat(501) },
     ]) {
       await wife.put(verdict(household, 'x'), { ...necessity, ...w }).expect(400);
     }
+    await wife
+      .put(verdict(household, 'y'), { ...necessity, tier: 'want', overrideReason: 'guests' })
+      .expect(200);
+    await db.verdict.deleteMany({ where: { ledgerId: household } });
     await wife.put(verdict(household, ' \u200d '), necessity).expect(400);
     await wife.put(verdict(household, 'x'.repeat(201)), necessity).expect(400);
     expect(await db.verdict.count({ where: { ledgerId: household } })).toBe(0);

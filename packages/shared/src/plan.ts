@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Answers, Tier } from './domain/classify.js';
+import { type Answers, classify, type Tier } from './domain/classify.js';
 import { normalizeItemKey } from './domain/itemKey.js';
 import { AmountMinorSchema, MonthKeySchema } from './months.js';
 
@@ -30,12 +30,20 @@ export const VerdictSchema = z.object({
 });
 export type Verdict = z.infer<typeof VerdictSchema>;
 
-/** Something that is not halal gets no verdict. */
-export const SaveVerdictRequestSchema = z.object({
-  tier: TierSchema,
-  answers: AnswersSchema.extend({ halal: z.literal(true) }),
-  overrideReason: z.string().trim().min(1).max(OVERRIDE_REASON_MAX).optional(),
-});
+/**
+ * Something that is not halal gets no verdict. The answers must be complete, and another tier than
+ * they give needs a reason.
+ */
+export const SaveVerdictRequestSchema = z
+  .object({
+    tier: TierSchema,
+    answers: AnswersSchema.extend({ halal: z.literal(true) }),
+    overrideReason: z.string().trim().min(1).max(OVERRIDE_REASON_MAX).optional(),
+  })
+  .refine(({ tier, answers, overrideReason }) => {
+    const result = classify(answers);
+    return result.status === 'classified' && (result.tier === tier || overrideReason !== undefined);
+  });
 export type SaveVerdictRequest = z.infer<typeof SaveVerdictRequestSchema>;
 
 export const PlanItemSchema = z.object({
