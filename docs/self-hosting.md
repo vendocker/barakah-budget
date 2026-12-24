@@ -4,7 +4,7 @@ title: 'Self-hosting'
 
 # Self-hosting
 
-Run a released version of Barakah Budget on your own server with Docker. No source code or build tools needed.
+Run a released version of Barakah Budget on your own server with Docker. No source code or build tools needed. Self-hosting serves only the app and API on one domain; the landing site and hosted documentation are not included.
 
 ## Requirements
 

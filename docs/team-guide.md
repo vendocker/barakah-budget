@@ -44,7 +44,7 @@ https://raw.githubusercontent.com/vendocker/barakah-budget/develop/ONBOARDING.md
 
 তিনজন একই সময়ে কাজ করবেন, যার যার আলাদা ব্রাঞ্চে। আগের নম্বর শেষ হওয়ার জন্য বসে থাকবেন না: যে প্ল্যানের উপর আপনার কাজ
 দাঁড়িয়ে, শুধু সেটা merge হলেই শুরু করুন। কোনটা কিসের পরে শুরু আর merge হবে, তার পুরো তালিকা
-[app-parity/README.md](superpowers/plans/app-parity/README.md)-তে।
+[app-parity/README.md](https://github.com/vendocker/barakah-budget/blob/develop/docs/superpowers/plans/app-parity/README.md)-তে।
 
 | ধাপ          | ক (Claude)                  | খ (Claude)                            | গ (ChatGPT Pro)                       |
 | ------------ | --------------------------- | ------------------------------------- | ------------------------------------- |

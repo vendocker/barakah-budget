@@ -17,3 +17,4 @@ One file per significant decision: Context, Decision, Alternatives, Consequences
 | [0007](0007-branching-and-merge-strategy.md) | develop/main branching, squash vs merge commits | Accepted |
 | [0008](0008-build-once-promote.md)           | Build images once, promote by tag               | Accepted |
 | [0009](0009-worktree-isolation.md)           | Per-worktree databases and ports                | Accepted |
+| [0010](0010-separate-site-app-docs.md)       | Separate landing, product and docs applications | Accepted |

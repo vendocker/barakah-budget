@@ -15,7 +15,7 @@ title: 'Environments'
 
 ## Configuration
 
-Both apps validate their environment at startup and refuse to start with a list of every missing or invalid value.
+Each app validates its environment at startup and refuses to start with a list of every missing or invalid value.
 
 **API** (`apps/api/.env.example`)
 
@@ -48,6 +48,12 @@ Both apps validate their environment at startup and refuse to start with a list 
 | `API_PUBLIC_URL`   | How browsers reach the API (servers: `https://<domain>/api`)              |
 | `AUTH_MODE`        | Which form the sign-in page shows; the same value as on the API           |
 | `GOOGLE_CLIENT_ID` | Shows "Continue with Google"; the same value as on the API                |
+
+**Site** (`apps/site/.env.example`): `APP_ENV`, `PORT`, `API_INTERNAL_URL` (health indicator), `APP_URL`, `DOCS_URL`, `SITE_URL`, and optional `COOKIE_DOMAIN`.
+
+**Docs** (`apps/docs/.env.example`): `APP_ENV`, `PORT`, `SITE_URL`, and `APP_URL`. It does not read or write the language cookie.
+
+**Servers only** (`deploy/.env.example`): `BARAKAH_SITE_DOMAIN` and `BARAKAH_DOCS_DOMAIN` select the public hosts; `COOKIE_DOMAIN` (for example `.example.com`) shares only the language preference among hosts. Leave it empty for self-hosted installs. Session cookies stay host-only.
 
 ### Sign-in
 

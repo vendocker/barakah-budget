@@ -9,6 +9,7 @@
     "0006-vps-compose-caddy",
     "0007-branching-and-merge-strategy",
     "0008-build-once-promote",
-    "0009-worktree-isolation"
+    "0009-worktree-isolation",
+    "0010-separate-site-app-docs"
   ]
 }
