@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeItemKey } from './itemKey.js';
+import { isItemName, normalizeItemKey } from './itemKey.js';
 
 describe('normalizeItemKey', () => {
   it('trims whitespace', () => {
@@ -19,5 +19,12 @@ describe('normalizeItemKey', () => {
   it('ignores invisible joiners (ZWJ and ZWNJ)', () => {
     expect(normalizeItemKey('চা\u200Cল')).toBe(normalizeItemKey('চাল'));
     expect(normalizeItemKey('চা\u200Dল')).toBe('চাল');
+  });
+});
+
+describe('isItemName', () => {
+  it('needs something to remember a verdict by', () => {
+    for (const name of ['', '  ', '\u200d', '.', ' .. ']) expect(isItemName(name)).toBe(false);
+    for (const name of ['চাল', '7', '🍕', '...', 'No. 7']) expect(isItemName(name)).toBe(true);
   });
 });

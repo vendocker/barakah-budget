@@ -260,6 +260,13 @@ describe('verdicts', () => {
 });
 
 describe('the database', () => {
+  it('keeps no verdict without its answers', async () => {
+    await expect(
+      db.$executeRaw`INSERT INTO "verdict" ("ledger_id", "item_key", "tier", "updated_at")
+        VALUES (${personal}::uuid, 'x', 'NEED', now())`,
+    ).rejects.toThrow(/answers/);
+  });
+
   it('keeps plan items to first days, positive quantities and prices from zero', async () => {
     const item = {
       ledgerId: personal,

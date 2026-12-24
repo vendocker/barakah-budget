@@ -184,7 +184,11 @@ describe('adding an item', () => {
     await check();
     expect(alertText()).toBe('জিনিসের একটা নাম দিন।');
     expect(name().getAttribute('aria-invalid')).toBe('true');
-    await userEvent.type(name(), 'চাল');
+    // The verdict of "." would have an address that means another page.
+    await userEvent.type(name(), '.');
+    await check();
+    expect(alertText()).toBe('জিনিসের একটা নাম দিন।');
+    await fill(name(), 'চাল');
     await fill(quantity(), '0');
     await check();
     expect(alertText()).toBe('সঠিক পরিমাণ লিখুন, যেমন ২।');

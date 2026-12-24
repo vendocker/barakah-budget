@@ -211,7 +211,7 @@ model Verdict {
   /// The name after `normalizeItemKey`.
   itemKey        String   @map("item_key")
   tier           Tier
-  answers        Json     @default("{}")
+  answers        Json
   /// Why someone chose another tier than the answers give.
   overrideReason String?  @map("override_reason")
   updatedAt      DateTime @updatedAt @map("updated_at")

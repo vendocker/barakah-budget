@@ -71,6 +71,22 @@ it('never opens a month out of range: that would create it', async () => {
   expect(new Set(asked())).toEqual(new Set(['/ledgers/p/months/2026-12-01']));
 });
 
+it('loads what the tab needs while the month is still loading', async () => {
+  let answer = (_: unknown) => {};
+  vi.mocked(serverGet).mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
+  const load = vi.fn(async (ledgerId: string, month: string) => `${ledgerId} has ${month}`);
+  const page = LedgerPage({
+    params: Promise.resolve({ kind: 'personal' }),
+    searchParams: Promise.resolve({}),
+    load,
+    children: ({ data }) => data,
+  });
+  await vi.waitFor(() => expect(load).toHaveBeenCalledWith('p', '2026-12-01'));
+  answer({ month: '2026-12-01', status, earliestMonth: null });
+  render(<I18nProvider locale="en">{await page}</I18nProvider>);
+  expect(screen.getByText('p has 2026-12-01')).toBeTruthy();
+});
+
 it('knows only the two kinds of ledger', async () => {
   await expect(open('shop')).rejects.toThrow('not found');
 });

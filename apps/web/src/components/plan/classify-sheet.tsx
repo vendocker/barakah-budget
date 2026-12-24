@@ -386,6 +386,19 @@ function VerdictStep({
               className="w-full resize-none rounded-lg border border-solid border-border-strong bg-background p-3.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             />
           </div>
+          <button
+            type="button"
+            data-slot="button"
+            aria-disabled={busy}
+            onClick={() => {
+              if (busy) return;
+              setOverride(null);
+              setReason('');
+            }}
+            className={cn(control, quiet, 'self-start')}
+          >
+            {t.common.cancel}
+          </button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-4">

@@ -2,8 +2,8 @@
 
 import {
   formatTaka,
+  isItemName,
   ITEM_NAME_MAX,
-  normalizeItemKey,
   previewAdd,
   type StatusInput,
 } from '@barakah/shared';
@@ -67,7 +67,7 @@ function AddSheets({ ledgerId, month, statusInput, onClose }: AddProps & { onClo
   const [asking, setAsking] = useState(false);
   const { failed, save } = useSave();
   const amounts = readAmounts(quantity, price);
-  const noName = normalizeItemKey(name) === '';
+  const noName = !isItemName(name);
 
   function submit(e: FormEvent) {
     e.preventDefault();

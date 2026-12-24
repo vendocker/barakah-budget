@@ -12,21 +12,33 @@ export interface TabProps {
   searchParams: Promise<{ m?: string | string[] }>;
 }
 
-/** A tab of the ledger: the status of the month in the URL, then the tab's own part. */
-export async function LedgerPage({
+/**
+ * A tab of the ledger: the status of the month in the URL, then the tab's own part. `load` gets
+ * what else the tab needs, while the month is loading.
+ */
+export async function LedgerPage<T = undefined>({
   params,
   searchParams,
+  load,
   children,
-}: TabProps & { children: (tab: { ledger: LedgerSummary; view: MonthView }) => ReactNode }) {
+}: TabProps & {
+  load?: (ledgerId: string, month: string) => Promise<T>;
+  children: (tab: { ledger: LedgerSummary; view: MonthView; data: T }) => ReactNode;
+}) {
   const [{ kind }, { m }, me] = await Promise.all([params, searchParams, getMe()]);
   const ledger = await openLedger(kind);
-  const earliest = await getEarliestMonth(ledger.id, me.timezone);
-  const { month } = viewedMonth(typeof m === 'string' ? m : null, me.timezone, earliest);
-  const view = await getMonthView(ledger.id, month);
+  const requested = typeof m === 'string' ? m : null;
+  // Only a month in the URL can be out of range; this month never is.
+  const earliest = requested === null ? null : await getEarliestMonth(ledger.id, me.timezone);
+  const { month } = viewedMonth(requested, me.timezone, earliest);
+  const [view, data] = await Promise.all([
+    getMonthView(ledger.id, month),
+    load?.(ledger.id, month) as Promise<T>,
+  ]);
   return (
     <>
       <StatusHeader status={view.status} />
-      {children({ ledger, view })}
+      {children({ ledger, view, data })}
     </>
   );
 }
