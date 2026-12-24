@@ -6,13 +6,18 @@ import { pickPortOffset, portsFor, readClaimedOffsets } from './ports.mjs';
 
 describe('ports', () => {
   test('portsFor applies the +10 offset', () => {
-    expect(portsFor(0)).toEqual({ web: 3000, api: 4000 });
-    expect(portsFor(2)).toEqual({ web: 3020, api: 4020 });
+    expect(portsFor(0)).toEqual({ web: 3000, api: 4000, site: 3001, docs: 3002 });
+    expect(portsFor(2)).toEqual({ web: 3020, api: 4020, site: 3021, docs: 3022 });
   });
 
   test('pickPortOffset skips claimed and busy', async () => {
     const busy = new Set([3020]);
     expect(await pickPortOffset([1], async (p) => !busy.has(p))).toBe(3);
+  });
+
+  test('pickPortOffset skips an offset when only its docs port is busy', async () => {
+    const busy = new Set([3012]);
+    expect(await pickPortOffset([], async (p) => !busy.has(p))).toBe(2);
   });
 
   test('pickPortOffset gives up after 50 tries', async () => {
