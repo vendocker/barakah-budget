@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "---User guide---",
+    "guide",
+    "---Install & self-host---",
+    "install",
+    "self-hosting",
+    "---Developers---",
+    "getting-started",
+    "workflow",
+    "environments",
+    "architecture",
+    "database",
+    "islamic-principles",
+    "runbooks",
+    "adr"
+  ]
+}

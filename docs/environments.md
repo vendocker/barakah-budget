@@ -1,3 +1,7 @@
+---
+title: 'Environments'
+---
+
 # Environments
 
 |             | Development                        | Staging                                                                     | Production                                             |

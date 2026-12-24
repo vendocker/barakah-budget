@@ -1,3 +1,7 @@
+---
+title: 'Roll back a release'
+---
+
 # Roll back a release
 
 Rolling back the **app** to the previous version is safe because every migration is expand/contract: the previous version always works with the current schema ([database.md](../database.md)). Database migrations themselves are never reverted.

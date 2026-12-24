@@ -1,3 +1,7 @@
+---
+title: 'Self-hosting'
+---
+
 # Self-hosting
 
 Run a released version of Barakah Budget on your own server with Docker. No source code or build tools needed.

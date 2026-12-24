@@ -1,3 +1,7 @@
+---
+title: 'Rotate secrets'
+---
+
 # Rotate secrets
 
 | Secret            | Where                                                      | How to rotate                                                                                                                |

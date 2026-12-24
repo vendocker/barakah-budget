@@ -1,3 +1,7 @@
+---
+title: '0009 — Per-worktree databases and ports'
+---
+
 # 0009 — Per-worktree databases and ports
 
 **Status:** Accepted (2026-12-18)

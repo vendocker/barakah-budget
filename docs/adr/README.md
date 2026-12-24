@@ -1,3 +1,7 @@
+---
+title: 'Architecture decision records'
+---
+
 # Architecture decision records
 
 One file per significant decision: Context, Decision, Alternatives, Consequences. Add a new numbered file when a decision is made or reversed (mark the old one _Superseded by …_).

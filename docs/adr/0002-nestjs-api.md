@@ -1,3 +1,7 @@
+---
+title: '0002 — NestJS for the API'
+---
+
 # 0002 — NestJS for the API
 
 **Status:** Accepted (2026-12-18)

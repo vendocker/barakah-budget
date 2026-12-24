@@ -1,3 +1,7 @@
+---
+title: 'Restore the database from a backup'
+---
+
 # Restore the database from a backup
 
 Backups on each server live in `/opt/barakah/backups`:

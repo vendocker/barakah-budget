@@ -1,3 +1,7 @@
+---
+title: '0008 — Build images once, promote by tag'
+---
+
 # 0008 — Build images once, promote by tag
 
 **Status:** Accepted (2026-12-18)
