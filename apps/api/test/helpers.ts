@@ -7,6 +7,7 @@ import { SESSION_COOKIE } from '../src/auth/cookies.js';
 import { UsersService } from '../src/auth/users.service.js';
 import { type HouseholdRole, PrismaClient } from '../src/generated/prisma/client.js';
 import type { Mail } from '../src/mail/mailer.service.js';
+import { seedSectors } from '../src/savings/seed-sectors.js';
 
 /** A Prisma client on the e2e database, for arranging and checking rows. Disconnect it in afterAll. */
 export function testDb(): PrismaClient {
@@ -59,7 +60,7 @@ export async function registerNew(app: INestApplication, displayName = 'Test'): 
   };
 }
 
-/** A household with its ledger. The first member owns it. */
+/** A household with its ledger and default sectors. The first member owns it. */
 export async function createHousehold(
   db: PrismaClient,
   name: string,
@@ -75,5 +76,7 @@ export async function createHousehold(
     },
     include: { ledger: true },
   });
-  return { id: household.id, ledgerId: household.ledger?.id as string };
+  const ledgerId = household.ledger?.id as string;
+  await seedSectors(db, ledgerId);
+  return { id: household.id, ledgerId };
 }

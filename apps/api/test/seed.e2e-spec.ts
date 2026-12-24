@@ -26,12 +26,17 @@ test('seedDemo creates the demo household once, however often it runs', async ()
 
   const households = await prisma.household.findMany({
     where: { name: DEMO_HOUSEHOLD.name },
-    include: { owner: true, ledger: true, members: { include: { user: true } } },
+    include: {
+      owner: true,
+      ledger: { include: { sectors: true } },
+      members: { include: { user: true } },
+    },
   });
   expect(households).toHaveLength(1);
   const [home] = households;
   expect(home?.owner.email).toBe('demo@example.com');
   expect(home?.ledger?.kind).toBe('HOUSEHOLD');
+  expect(home?.ledger?.sectors).toHaveLength(5);
   expect(Object.fromEntries(home!.members.map((m) => [m.user.email, m.role]))).toEqual({
     'demo@example.com': 'PARTNER',
     'partner@example.com': 'PARTNER',
@@ -40,9 +45,10 @@ test('seedDemo creates the demo household once, however often it runs', async ()
 
   const users = await prisma.user.findMany({
     where: { id: { in: home!.members.map((m) => m.userId) } },
-    include: { personalLedger: true },
+    include: { personalLedger: { include: { sectors: true } } },
   });
   expect(users.map((u) => u.personalLedger?.kind)).toEqual(['PERSONAL', 'PERSONAL', 'PERSONAL']);
+  expect(users.map((u) => u.personalLedger?.sectors.length)).toEqual([5, 5, 5]);
 });
 
 test('seedDemo survives the demo user leaving the household, and brings them back', async () => {

@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import type { SectorKind } from './domain/savings.js';
+import { AmountMinorSchema, MonthKeySchema } from './months.js';
+
+export const SECTOR_NAME_MAX = 60;
+export const ENTRY_NOTE_MAX = 500;
+
+export const SectorKindSchema = z.enum([
+  'emergency',
+  'sadaqah',
+  'investment',
+  'goal',
+  'family',
+  'custom',
+  'unallocated',
+]) satisfies z.ZodType<SectorKind>;
+
+/**
+ * The names the default sectors and the Sunnah template's family sector are stored under. A sector
+ * that still has its own is shown in the reader's language.
+ */
+export const SEEDED_SECTOR_NAMES = {
+  emergency: 'জরুরি তহবিল',
+  sadaqah: 'সদকা',
+  investment: 'হালাল বিনিয়োগ',
+  goal: 'লক্ষ্য',
+  family: 'পরিবার',
+  unallocated: 'অবণ্টিত',
+} as const satisfies Partial<Record<SectorKind, string>>;
+
+/** Somewhere a ledger's savings go, with what is in it. Amounts are paisa. */
+export const SectorSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  kind: SectorKindSchema,
+  targetMinor: z.number().int().nullable(),
+  /** A percent or a fixed amount, never both; neither when it is not in the monthly split. */
+  splitPercent: z.number().nullable(),
+  splitAmountMinor: z.number().int().nullable(),
+  sort: z.number().int(),
+  balanceMinor: z.number().int(),
+});
+export type Sector = z.infer<typeof SectorSchema>;
+
+const SectorNameSchema = z.string().trim().min(1).max(SECTOR_NAME_MAX);
+
+/** The family sector always starts under its seeded name. */
+export const CreateSectorRequestSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('custom'), name: SectorNameSchema }),
+  z.object({ kind: z.literal('family') }),
+]);
+export type CreateSectorRequest = z.infer<typeof CreateSectorRequestSchema>;
+
+export const UpdateSectorRequestSchema = z
+  .object({
+    name: SectorNameSchema,
+    targetMinor: AmountMinorSchema.nullable(),
+    sort: z.int().min(0).max(1_000_000),
+  })
+  .partial();
+export type UpdateSectorRequest = z.infer<typeof UpdateSectorRequestSchema>;
+
+/** The new split of some sectors; without a percent or an amount one leaves the split. */
+export const SectorSplitsRequestSchema = z
+  .object({
+    sectorId: z.uuid(),
+    /** Kept to two decimals. */
+    percent: z
+      .number()
+      .min(0)
+      .max(100)
+      .transform((p) => Math.round(p * 100) / 100)
+      .nullable()
+      .optional(),
+    amountMinor: AmountMinorSchema.nullable().optional(),
+  })
+  .refine(({ percent, amountMinor }) => percent == null || amountMinor == null)
+  .array()
+  .max(500);
+export type SectorSplitsRequest = z.infer<typeof SectorSplitsRequestSchema>;
+
+const entry = {
+  month: MonthKeySchema,
+  amountMinor: AmountMinorSchema.min(1),
+  note: z.string().trim().max(ENTRY_NOTE_MAX).optional(),
+};
+export const WithdrawRequestSchema = z.object({ sectorId: z.uuid(), ...entry });
+export type WithdrawRequest = z.infer<typeof WithdrawRequestSchema>;
+
+export const MoveRequestSchema = z
+  .object({ fromId: z.uuid(), toId: z.uuid(), ...entry })
+  .refine(({ fromId, toId }) => fromId !== toId);
+export type MoveRequest = z.infer<typeof MoveRequestSchema>;
