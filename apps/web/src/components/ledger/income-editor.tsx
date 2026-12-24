@@ -3,7 +3,7 @@
 import { formatTaka, type IncomeLine, type MonthView } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
-import { BookOpen, BriefcaseBusiness, Pencil, Plus } from 'lucide-react';
+import { BookOpen, Briefcase, Pencil, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { addIncomeLine, deleteIncomeLine, updateIncomeLine } from '../../lib/income-actions';
 import { control } from '../shell/styles';
@@ -85,7 +85,7 @@ function LineRow({
   const { t, locale } = useI18n();
   const { open, button, show, close } = useForm();
   const exact = line.kind === 'exact';
-  const Icon = exact ? BriefcaseBusiness : BookOpen;
+  const Icon = exact ? Briefcase : BookOpen;
 
   return (
     <li className="border-0 border-t border-solid border-border first:border-t-0">
