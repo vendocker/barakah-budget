@@ -4,5 +4,8 @@ export * from './auth.js';
 export * from './ledger.js';
 export * from './household.js';
 export * from './money.js';
+export * from './domain/classify.js';
+export * from './domain/itemKey.js';
 export * from './domain/month.js';
+export * from './domain/sources.js';
 export * from './phone.js';
