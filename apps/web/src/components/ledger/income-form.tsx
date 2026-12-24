@@ -38,6 +38,7 @@ export function IncomeForm({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const name = label.trim();
     const parsed = parseAmount(amount);
     setProblem(!name ? 'label' : !parsed.ok ? 'amount' : undefined);
@@ -61,6 +62,7 @@ export function IncomeForm({
           id={`${id}-label`}
           // The form opens where the button to it was; go on from there.
           autoFocus
+          readOnly={busy}
           autoComplete="off"
           maxLength={INCOME_LABEL_MAX}
           placeholder={t.income.labelPlaceholder}
@@ -81,6 +83,7 @@ export function IncomeForm({
         </label>
         <AmountInput
           id={`${id}-amount`}
+          readOnly={busy}
           value={amount}
           onValueChange={setAmount}
           check={problem === 'amount'}
@@ -108,19 +111,25 @@ export function IncomeForm({
       </div>
       {failed && <FormError>{t.income.saveFailed}</FormError>}
       <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="outline" disabled={busy} onClick={onClose}>
+        <Button
+          variant="outline"
+          aria-disabled={busy}
+          className="aria-disabled:opacity-50"
+          onClick={() => !busy && onClose()}
+        >
           {t.common.cancel}
         </Button>
-        <Button type="submit" disabled={busy}>
+        {/* Not `disabled`: the button just pressed would lose the focus. */}
+        <Button type="submit" aria-disabled={busy} className="aria-disabled:opacity-50">
           {submitLabel}
         </Button>
       </div>
       {onDelete && (
         <Button
           variant="outline"
-          disabled={busy}
-          className="min-h-12 border-spending/40 text-[15px] text-spending"
-          onClick={() => save(onDelete)}
+          aria-disabled={busy}
+          className="min-h-12 border-spending/40 text-[15px] text-spending aria-disabled:opacity-50"
+          onClick={() => !busy && save(onDelete)}
         >
           {t.income.delete}
         </Button>

@@ -58,3 +58,12 @@ test('a refusal changes nothing on screen', async () => {
   expect(await setSavingGoal('L', '2026-12-01', 5)).toEqual({ ok: false });
   expect(revalidatePath).not.toHaveBeenCalled();
 });
+
+test('a line someone else deleted goes from the screen too', async () => {
+  fetchMock.mockImplementation(async () =>
+    Response.json({ message: 'x', code: 'income_line_not_found' }, { status: 404 }),
+  );
+  expect(await deleteIncomeLine('L', 'i')).toEqual({ ok: true });
+  expect(await updateIncomeLine('L', 'i', line)).toEqual({ ok: false });
+  expect(revalidatePath).toHaveBeenCalledTimes(2);
+});

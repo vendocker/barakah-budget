@@ -42,6 +42,14 @@ describe('StatusHeader', () => {
     expect(screen.queryByText(/পিছিয়ে/)).toBeNull();
   });
 
+  it('pairs each label with its figure for screen readers', () => {
+    const { container } = show();
+    const groups = [...(container.querySelector('dl')?.children ?? [])];
+    expect(groups.map((g) => [...g.children].map((c) => c.tagName).join())).toEqual(
+      Array.from({ length: 5 }, () => 'DT,DD'),
+    );
+  });
+
   it('says how far behind the saving goal the month is', () => {
     const { container } = show({ saved: 300_000 });
     expect(screen.getByText('জমানোর লক্ষ্য থেকে ৳২,০০০ পিছিয়ে')).toBeTruthy();

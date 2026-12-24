@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { MonthView } from '@barakah/shared';
 import { I18nProvider } from '@barakah/ui/i18n/client';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -49,6 +49,15 @@ const alertText = () => screen.getByRole('alert').textContent;
 async function fill(field: HTMLInputElement, text: string) {
   await userEvent.clear(field);
   if (text) await userEvent.type(field, text);
+}
+
+/** An action that answers when told to. */
+function pending(action: typeof setSavingGoal | typeof addIncomeLine) {
+  let answer: (result: { ok: boolean }) => void = () => {};
+  vi.mocked(action as typeof setSavingGoal).mockReturnValueOnce(
+    new Promise((resolve) => (answer = resolve)),
+  );
+  return (ok: boolean) => act(async () => answer({ ok }));
 }
 
 beforeEach(() => {
@@ -147,6 +156,21 @@ describe('adding a line', () => {
     expect(label().value).toBe('বেতন');
   });
 
+  it('is sent once, cannot be edited meanwhile, and keeps the focus when it fails', async () => {
+    const answer = pending(addIncomeLine);
+    setup();
+    await press('আয় যোগ করুন');
+    await userEvent.type(label(), 'বেতন');
+    await userEvent.type(amount(), '5');
+    await press('আয় যোগ করুন');
+    await press('আয় যোগ করুন');
+    expect(addIncomeLine).toHaveBeenCalledTimes(1);
+    expect([label().readOnly, amount().readOnly]).toEqual([true, true]);
+    await answer(false);
+    expect(document.activeElement).toBe(button('আয় যোগ করুন'));
+    expect(label().readOnly).toBe(false);
+  });
+
   it('can be left without adding anything', async () => {
     setup();
     await press('আয় যোগ করুন');
@@ -217,5 +241,22 @@ describe('the saving goal', () => {
     show({ savingGoalMinor: 450_000 });
     await waitFor(() => expect(screen.queryByText(/পরামর্শ/)).toBeNull());
     expect(goal().value).toBe('4500');
+  });
+
+  it('keeps what is typed while the one before is being saved', async () => {
+    const answer = pending(setSavingGoal);
+    setup();
+    await fill(goal(), '5000');
+    await press('লক্ষ্য ঠিক করুন');
+    expect(document.activeElement).toBe(button('লক্ষ্য ঠিক করুন'));
+    await fill(goal(), '6000');
+    await answer(true);
+    expect(goal().value).toBe('6000');
+  });
+
+  it('gets the focus from the suggestion, which goes once it is used', async () => {
+    setup({ suggestedSavingGoalMinor: 450_000 });
+    await press('পরামর্শ: ৳৪,৫০০');
+    await waitFor(() => expect(document.activeElement).toBe(goal()));
   });
 });

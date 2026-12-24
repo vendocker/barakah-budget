@@ -25,26 +25,22 @@ export function StatusHeader({ status }: { status: LedgerStatus }) {
       aria-label={t.status.title}
       className="rounded-[18px] border border-solid border-border bg-card p-4"
     >
-      <dl className="m-0 flex flex-col gap-3">
-        <div>
+      <dl className="m-0 grid grid-cols-3 gap-x-2 gap-y-3">
+        <div className="col-span-3">
           <dt className={label}>{t.status.availableNow}</dt>
           <dd className="m-0 mt-1.5 text-[34px] leading-[46px]! font-semibold wrap-break-word text-heading">
             {taka(status.availableNow)}
           </dd>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {TILES.map(([key, colour]) => (
-            <div key={key} className="min-w-0 rounded-xl bg-inset p-2.5">
-              <dt className={label}>{t.status[key]}</dt>
-              <dd
-                className={cn('m-0 text-[15px] leading-5! font-semibold wrap-break-word', colour)}
-              >
-                {taka(status[key])}
-              </dd>
-            </div>
-          ))}
-        </div>
-        <div className={cn(label, 'flex justify-between gap-3')}>
+        {TILES.map(([key, colour]) => (
+          <div key={key} className="min-w-0 rounded-xl bg-inset p-2.5">
+            <dt className={label}>{t.status[key]}</dt>
+            <dd className={cn('m-0 text-[15px] leading-5! font-semibold wrap-break-word', colour)}>
+              {taka(status[key])}
+            </dd>
+          </div>
+        ))}
+        <div className={cn(label, 'col-span-3 flex justify-between gap-3')}>
           <dt>{t.status.plannedLeft}</dt>
           <dd className="m-0 min-w-0 wrap-break-word">{taka(status.plannedLeft)}</dd>
         </div>

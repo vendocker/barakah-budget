@@ -7,16 +7,20 @@ import {
 } from '@barakah/shared';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { ApiResult } from './api-client';
 import { serverRequest } from './server-api';
 
 export type IncomeResult = { ok: boolean };
 
 const income = (ledgerId: string) => `/ledgers/${encodeURIComponent(ledgerId)}/income-lines`;
 
-/** After a change the status above every tab is another one. */
-function done({ ok }: { ok: boolean }): IncomeResult {
-  if (ok) revalidatePath('/(app)/ledger/[kind]', 'layout');
-  return { ok };
+/** Someone else in the household deleted the line. */
+const isGone = (res: ApiResult<unknown>) => !res.ok && res.code === 'income_line_not_found';
+
+/** Shows the ledger afresh when it is no longer what is on screen: every tab has the status. */
+function done(res: ApiResult<unknown>): IncomeResult {
+  if (res.ok || isGone(res)) revalidatePath('/(app)/ledger/[kind]', 'layout');
+  return { ok: res.ok };
 }
 
 export async function addIncomeLine(
@@ -42,11 +46,10 @@ export async function updateIncomeLine(
 }
 
 export async function deleteIncomeLine(ledgerId: string, id: string): Promise<IncomeResult> {
-  return done(
-    await serverRequest(`${income(ledgerId)}/${encodeURIComponent(id)}`, null, {
-      method: 'DELETE',
-    }),
-  );
+  const res = await serverRequest(`${income(ledgerId)}/${encodeURIComponent(id)}`, null, {
+    method: 'DELETE',
+  });
+  return { ok: done(res).ok || isGone(res) };
 }
 
 export async function setSavingGoal(
