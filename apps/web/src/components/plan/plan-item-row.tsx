@@ -79,8 +79,10 @@ function EditItem({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const [quantity, setQuantity] = useState(item.quantity);
-  const [price, setPrice] = useState(amountText(item.unitPriceMinor));
+  /** What the form started with: `item` may change under it. */
+  const [saved] = useState({ quantity: item.quantity, price: amountText(item.unitPriceMinor) });
+  const [quantity, setQuantity] = useState(saved.quantity);
+  const [price, setPrice] = useState(saved.price);
   const [check, setCheck] = useState(false);
   const { busy, failed, save } = useSave();
   const amounts = readAmounts(quantity, price);
@@ -90,11 +92,12 @@ function EditItem({
     if (busy) return;
     setCheck(!amounts.ok);
     if (!amounts.ok) return;
+    // Only what was changed here: someone else may have changed the other one meanwhile.
     const changes = {
-      // Typed ones are rounded to hundredths; one that was not touched stays as it is.
-      quantity: quantity === item.quantity ? quantity : amounts.quantity,
-      unitPriceMinor: amounts.unitPriceMinor,
+      ...(quantity !== saved.quantity && { quantity: amounts.quantity }),
+      ...(price !== saved.price && { unitPriceMinor: amounts.unitPriceMinor }),
     };
+    if (Object.keys(changes).length === 0) return onClose();
     save(() => updatePlanItem(ledgerId, item.id, changes), onClose);
   }
 

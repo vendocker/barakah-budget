@@ -248,7 +248,7 @@ describe('adding an item', () => {
 describe('changing an item', () => {
   const row = () => within(screen.getAllByRole('listitem')[0] as HTMLElement);
 
-  it('starts from the saved quantity and price and sends the new ones', async () => {
+  it('starts from the saved quantity and price and sends only what changed', async () => {
     setup({ items: [rice] });
     await press('সম্পাদনা: চাল');
     expect([quantity().value, price().value]).toEqual(['25', '72.5']);
@@ -258,10 +258,8 @@ describe('changing an item', () => {
     expect(updatePlanItem).not.toHaveBeenCalled();
     await fill(quantity(), '30');
     await press('সংরক্ষণ');
-    expect(updatePlanItem).toHaveBeenCalledWith('L1', 'চাল', {
-      quantity: '30',
-      unitPriceMinor: 7_250,
-    });
+    // Not the price: someone else may have changed it since this page was loaded.
+    expect(updatePlanItem).toHaveBeenCalledWith('L1', 'চাল', { quantity: '30' });
     await waitFor(() => expect(document.activeElement).toBe(button('সম্পাদনা: চাল')));
   });
 
@@ -270,10 +268,15 @@ describe('changing an item', () => {
     await press('সম্পাদনা: সোনা');
     await fill(price(), '5');
     await press('সংরক্ষণ');
-    expect(updatePlanItem).toHaveBeenCalledWith('L1', 'সোনা', {
-      quantity: '1.125',
-      unitPriceMinor: 500,
-    });
+    expect(updatePlanItem).toHaveBeenCalledWith('L1', 'সোনা', { unitPriceMinor: 500 });
+  });
+
+  it('sends nothing when nothing changed', async () => {
+    setup({ items: [rice] });
+    await press('সম্পাদনা: চাল');
+    await press('সংরক্ষণ');
+    expect(updatePlanItem).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button('সম্পাদনা: চাল'));
   });
 
   it('deletes it, and moves the focus to the heading', async () => {
