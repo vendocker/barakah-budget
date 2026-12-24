@@ -69,6 +69,38 @@ export const en = {
     noHouseholdNote:
       "You're not in a household right now. Your personal account is all yours; start or join a household any time from the menu.",
   },
+  status: {
+    title: "This month's status",
+    income: 'Total income',
+    plannedLeft: 'Left after plan',
+    spent: 'Spent',
+    availableNow: 'Available now',
+    saved: 'Saved',
+    behindGoal: (amount: string) => `${amount} behind your saving goal`,
+    goal: (amount: string) => `Goal ${amount}`,
+  },
+  income: {
+    title: "This month's income",
+    labelPlaceholder: 'e.g. Salary',
+    labelField: 'Income name',
+    amountField: 'Amount',
+    exact: 'Exact',
+    average: 'Average',
+    kindField: 'Type',
+    add: 'Add income',
+    /** Only the design has this one. */
+    edit: (name: string) => `Edit: ${name}`,
+    save: 'Save',
+    delete: 'Delete',
+    empty: 'No income added yet.',
+    invalidAmount: 'Enter a valid amount, like 5000.',
+    needLabel: 'Give this income a name.',
+    savingGoal: 'Saving goal',
+    savingGoalHint: 'How much do you want to save this month?',
+    suggestion: (amount: string) => `Suggestion: ${amount}`,
+    saveGoal: 'Set goal',
+    saveFailed: 'Could not save. Please try again.',
+  },
   /** Labels of the shell that only the design has. */
   shell: {
     ledgers: 'Accounts',

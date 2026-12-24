@@ -21,6 +21,8 @@ interface MenuProps {
   ledgers: LedgerSummary[];
   currentId: string;
   theme: Theme;
+  /** The first month of the ledger on screen. */
+  earliest: string | null;
 }
 
 /** The menu button and the drawer it opens. */
@@ -47,10 +49,17 @@ export function AppMenu(props: MenuProps) {
   );
 }
 
-function Drawer({ me, ledgers, currentId, theme, onClose }: MenuProps & { onClose: () => void }) {
+function Drawer({
+  me,
+  ledgers,
+  currentId,
+  theme,
+  earliest,
+  onClose,
+}: MenuProps & { onClose: () => void }) {
   const { t, locale, setLocale } = useI18n();
   const router = useRouter();
-  const { search } = useViewedMonth(me.timezone);
+  const { search } = useViewedMonth(me.timezone, earliest);
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();

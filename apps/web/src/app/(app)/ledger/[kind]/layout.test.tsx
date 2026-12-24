@@ -31,6 +31,7 @@ vi.mock('../../../../lib/ledger-data', () => ({
   getLedgers: async () => data.ledgers,
   getSelectedHousehold: async () => 'gone',
 }));
+vi.mock('../../../../lib/month-view', () => ({ getEarliestMonth: async () => null }));
 
 const personal: LedgerSummary = { id: 'p', kind: 'personal', household: null, canWrite: true };
 const home: LedgerSummary = {
