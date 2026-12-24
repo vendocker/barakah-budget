@@ -4,11 +4,11 @@ import { formatTaka, type IncomeLine, type MonthView } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { BookOpen, Briefcase, Pencil, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { addIncomeLine, deleteIncomeLine, updateIncomeLine } from '../../lib/income-actions';
 import { control } from '../shell/styles';
 import { IncomeForm } from './income-form';
 import { SavingGoal } from './saving-goal';
+import { useForm, useListHeading } from './use-focus';
 
 interface EditorProps {
   ledgerId: string;
@@ -26,16 +26,8 @@ export function IncomeEditor(props: EditorProps) {
 
 function Editor({ ledgerId, view, canWrite }: EditorProps) {
   const { t } = useI18n();
-  const heading = useRef<HTMLHeadingElement>(null);
   const lines = view.incomeLines;
-  const count = useRef(lines.length);
-
-  // A deleted line takes the focus with it.
-  useEffect(() => {
-    const fewer = lines.length < count.current;
-    count.current = lines.length;
-    if (fewer && document.activeElement === document.body) heading.current?.focus();
-  }, [lines]);
+  const heading = useListHeading(lines.length);
 
   return (
     <>
@@ -59,18 +51,6 @@ function Editor({ ledgerId, view, canWrite }: EditorProps) {
       <SavingGoal ledgerId={ledgerId} view={view} canWrite={canWrite} />
     </>
   );
-}
-
-/** Whether a form is open; closing it gives the focus back to the button that opened it. */
-function useForm() {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open) button.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
-  return { open, button, show: () => setOpen(true), close: () => setOpen(false) };
 }
 
 function LineRow({

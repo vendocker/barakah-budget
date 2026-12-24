@@ -41,6 +41,18 @@ export function computeStatus(i: StatusInput): LedgerStatus {
   };
 }
 
+/** An input with these figures, to work out what an addition would do to them. */
+export function statusInputOf(s: LedgerStatus): StatusInput {
+  return {
+    incomeLines: [s.income],
+    transfersIn: [],
+    transfersOut: [],
+    plannedTotals: [s.income - s.savingGoal - s.plannedLeft],
+    expenses: [s.spent],
+    savingGoal: s.savingGoal,
+  };
+}
+
 /** The status as it would be after planning or spending `amount`. */
 export function previewAdd(
   i: StatusInput,

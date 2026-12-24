@@ -6,7 +6,7 @@ import { Input } from '@barakah/ui/components/ui/input';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { type FormEvent, useId, useState } from 'react';
-import type { IncomeResult } from '../../lib/income-actions';
+import type { SaveResult } from '../../lib/ledger-change';
 import { FormError } from '../auth/parts';
 import { control } from '../shell/styles';
 import { AmountInput, amountText } from './amount-input';
@@ -24,8 +24,8 @@ export function IncomeForm({
 }: {
   line?: IncomeLine;
   submitLabel: string;
-  onSubmit: (draft: IncomeDraft) => Promise<IncomeResult>;
-  onDelete?: () => Promise<IncomeResult>;
+  onSubmit: (draft: IncomeDraft) => Promise<SaveResult>;
+  onDelete?: () => Promise<SaveResult>;
   onClose: () => void;
 }) {
   const { t } = useI18n();
