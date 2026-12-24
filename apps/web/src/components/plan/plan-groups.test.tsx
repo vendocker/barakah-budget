@@ -263,7 +263,7 @@ describe('changing an item', () => {
     await waitFor(() => expect(document.activeElement).toBe(button('সম্পাদনা: চাল')));
   });
 
-  it('keeps a finer quantity than can be typed when only the price changes', async () => {
+  it('sends only the price when only the price changes', async () => {
     setup({ items: [item('সোনা', { quantity: '1.125' })] });
     await press('সম্পাদনা: সোনা');
     await fill(price(), '5');
