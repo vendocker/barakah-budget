@@ -147,13 +147,50 @@ enum LedgerKind {
 /// A budget in taka: one per user (PERSONAL, has an owner) and one per household (HOUSEHOLD).
 /// The check `ledger_kind_matches_owner` keeps the kind and the two ids in step.
 model Ledger {
-  id          String     @id @default(uuid()) @db.Uuid
+  id          String       @id @default(uuid()) @db.Uuid
   kind        LedgerKind
-  householdId String?    @unique @map("household_id") @db.Uuid
-  household   Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  ownerId     String?    @unique @map("owner_id") @db.Uuid
-  owner       User?      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  createdAt   DateTime   @default(now()) @map("created_at")
+  householdId String?      @unique @map("household_id") @db.Uuid
+  household   Household?   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  ownerId     String?      @unique @map("owner_id") @db.Uuid
+  owner       User?        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  months      Month[]
+  incomeLines IncomeLine[]
 
   @@map("ledger")
+}
+
+/// A month someone who may write opened in a ledger; it starts as a copy of the latest one before it.
+/// Checks: `month_first_day`, `month_saving_goal`.
+model Month {
+  ledgerId        String   @map("ledger_id") @db.Uuid
+  ledger          Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month           DateTime @db.Date
+  /// Paisa.
+  savingGoalMinor BigInt   @default(0) @map("saving_goal_minor")
+
+  @@id([ledgerId, month])
+  @@map("month")
+}
+
+enum IncomeKind {
+  EXACT
+  AVERAGE
+}
+
+/// One source of income in a month. Checks: `income_line_first_day`, `income_line_amount`.
+model IncomeLine {
+  id          String     @id @default(uuid()) @db.Uuid
+  ledgerId    String     @map("ledger_id") @db.Uuid
+  ledger      Ledger     @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month       DateTime   @db.Date
+  label       String
+  /// Paisa.
+  amountMinor BigInt     @map("amount_minor")
+  kind        IncomeKind
+
+  @@index([ledgerId, month])
+  @@map("income_line")
 }
