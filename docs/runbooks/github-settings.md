@@ -1,3 +1,7 @@
+---
+title: 'GitHub repository settings'
+---
+
 # GitHub repository settings
 
 The pipelines assume these settings. Configure them once (Settings → …). They are free for public repositories.

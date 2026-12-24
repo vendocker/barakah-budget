@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "README",
+    "0001-monorepo-pnpm-turbo",
+    "0002-nestjs-api",
+    "0003-postgres-prisma",
+    "0004-nextjs-web-runtime-config",
+    "0005-vitest",
+    "0006-vps-compose-caddy",
+    "0007-branching-and-merge-strategy",
+    "0008-build-once-promote",
+    "0009-worktree-isolation"
+  ]
+}

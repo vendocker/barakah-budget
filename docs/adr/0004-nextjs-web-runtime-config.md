@@ -1,3 +1,7 @@
+---
+title: '0004 — Next.js web with runtime public config'
+---
+
 # 0004 — Next.js web with runtime public config
 
 **Status:** Accepted (2026-12-18)

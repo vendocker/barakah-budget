@@ -1,3 +1,7 @@
+---
+title: '0005 — Vitest as the single test runner'
+---
+
 # 0005 — Vitest as the single test runner
 
 **Status:** Accepted (2026-12-18)

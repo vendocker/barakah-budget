@@ -1,3 +1,7 @@
+---
+title: 'Database'
+---
+
 # Database
 
 PostgreSQL 17 with Prisma. **Only the API (`apps/api`) talks to the database**; the web app goes through the API.

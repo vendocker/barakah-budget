@@ -1,3 +1,7 @@
+---
+title: '0001 — Monorepo with pnpm workspaces + Turborepo'
+---
+
 # 0001 — Monorepo with pnpm workspaces + Turborepo
 
 **Status:** Accepted (2026-12-18)

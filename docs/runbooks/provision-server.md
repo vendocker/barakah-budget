@@ -1,3 +1,7 @@
+---
+title: 'Provision a server'
+---
+
 # Provision a server
 
 For a fresh **Ubuntu 24.04 LTS** VPS (staging or production — use separate servers).

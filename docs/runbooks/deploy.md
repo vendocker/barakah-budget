@@ -1,3 +1,7 @@
+---
+title: 'Deploys'
+---
+
 # Deploys
 
 |          | Staging                                                                    | Production                                                 |
