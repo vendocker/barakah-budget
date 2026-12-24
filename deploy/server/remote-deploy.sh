@@ -27,7 +27,7 @@ echo "==> Pre-deploy backup"
 BACKUP_LABEL="predeploy-${TAG}" compose run --rm backup
 
 echo "==> Pulling ${TAG}"
-compose pull --quiet web api migrate
+compose pull --quiet web api migrate site docs
 
 echo "==> Migrating"
 compose run --rm migrate
@@ -43,7 +43,9 @@ compose up -d --remove-orphans
 echo "==> Waiting for https://${BARAKAH_DOMAIN}/api/health to report ${TAG}"
 for _ in $(seq 1 24); do
   if curl -fsS "https://${BARAKAH_DOMAIN}/api/health" 2>/dev/null | grep -q "\"version\":\"${TAG}\"" \
-    && curl -fsS -o /dev/null "https://${BARAKAH_DOMAIN}/"; then
+    && curl -fsS -o /dev/null "https://${BARAKAH_DOMAIN}/" \
+    && curl -fsS -o /dev/null "https://${BARAKAH_SITE_DOMAIN}/" \
+    && curl -fsS -o /dev/null "https://${BARAKAH_DOCS_DOMAIN}/"; then
     echo "==> Healthy on ${TAG}"
     docker image prune -f > /dev/null
     exit 0

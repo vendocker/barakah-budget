@@ -77,3 +77,12 @@ test('release uploads the env example under a name GitHub keeps', () => {
   expect(rel.with.files).toContain('env.example');
   expect(rel.with.files).not.toContain('.env.example');
 });
+
+test('CI builds site and docs images and release promotes all four apps', () => {
+  const ci = load('workflows/ci.yml');
+  for (const app of ['site', 'docs']) {
+    expect(ci.jobs.docker.steps.some((step) => step.name === `Build barakah-${app}`)).toBe(true);
+  }
+  const release = load('workflows/release.yml');
+  expect(JSON.stringify(release.jobs.promote.steps)).toContain('barakah-site barakah-docs');
+});

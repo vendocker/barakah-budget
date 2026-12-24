@@ -51,7 +51,7 @@ jobs:
           SRC: sha-${{ steps.source.outputs.sha }}
           VERSION: ${{ github.ref_name }}
         run: |
-          for image in barakah-api barakah-web; do
+          for image in barakah-api barakah-web barakah-site barakah-docs; do
             docker buildx imagetools create \
               -t "$PREFIX/$image:$VERSION" -t "$PREFIX/$image:latest" "$PREFIX/$image:$SRC"
           done

@@ -4,6 +4,16 @@ Mindful, halal-conscious budgeting in **English and বাংলা**. Monorepo 
 
 > **Status:** Accounts, sign-in, the savings runway calculator and the mobile app shell (personal and household ledgers, month bar, menu) are in place. The budget plan, expenses, savings and income screens come next. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
 
+## Repository
+
+| Path                             | What it contains                                |
+| -------------------------------- | ----------------------------------------------- |
+| `apps/site`                      | Public landing site (port 3001 locally)         |
+| `apps/web`                       | Product app (port 3000 locally)                 |
+| `apps/docs`                      | Fumadocs documentation site (port 3002 locally) |
+| `apps/api`                       | NestJS API (port 4000 locally)                  |
+| `packages/ui`, `packages/shared` | Shared interface and application contracts      |
+
 ## Quick start (contributors)
 
 Prerequisites: **Node 22** (see `.nvmrc`), **Git**, **Docker Desktop** (or Docker Engine + Compose v2).
@@ -11,7 +21,7 @@ Prerequisites: **Node 22** (see `.nvmrc`), **Git**, **Docker Desktop** (or Docke
 ```bash
 corepack enable        # once per machine (Windows: run in an administrator terminal)
 pnpm run setup         # install, env files, Postgres, migrations, demo data
-pnpm dev               # web http://localhost:3000 · api http://localhost:4000/api/health
+pnpm dev               # web :3000 · site :3001 · docs :3002 · api :4000/api/health
 ```
 
 No pnpm yet? `node scripts/setup.mjs` does the same and uses pnpm through Corepack.
@@ -76,7 +86,7 @@ Run a released version with Docker, no source code needed: see [docs/self-hostin
 
 | Command                  | What it does                                             |
 | ------------------------ | -------------------------------------------------------- |
-| `pnpm dev`               | Web + API in watch mode                                  |
+| `pnpm dev`               | Web, landing site, docs and API in watch mode            |
 | `pnpm lint`              | ESLint across the workspace                              |
 | `pnpm typecheck`         | TypeScript checks                                        |
 | `pnpm test:changed`      | Unit tests affected by your branch (vs `origin/develop`) |

@@ -8,7 +8,7 @@ import { parseEnvFile } from './env-files.mjs';
 const deploy = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../deploy');
 const read = (f) => readFileSync(path.join(deploy, f), 'utf8');
 const selfhost = parse(read('compose.selfhost.yml'));
-const server = parse(read('compose.server.yml'));
+const server = parse(read('compose.server.yml').replace(/!override\s+/g, ''));
 
 /** Variables referenced as ${VAR...} (compose) or {$VAR} (Caddy); `$$` escapes are ignored. */
 function referencedVars(text) {
@@ -70,6 +70,29 @@ describe('compose.selfhost.yml', () => {
 
 test('compose.server.yml backup service only runs on demand', () => {
   expect(server.services.backup.profiles).toEqual(['backup']);
+});
+
+test('server overlay adds site and docs without changing the self-host service set', () => {
+  expect(Object.keys(server.services)).toEqual(
+    expect.arrayContaining(['site', 'docs', 'web', 'caddy']),
+  );
+  expect(Object.keys(selfhost.services).sort()).toEqual(['api', 'caddy', 'db', 'migrate', 'web']);
+  expect(server.services.site.image).toContain('/barakah-site:');
+  expect(server.services.docs.image).toContain('/barakah-docs:');
+  expect(server.services.web.environment.COOKIE_DOMAIN).toBe('${COOKIE_DOMAIN:-}');
+  expect(server.services.caddy.volumes.join(' ')).toContain('Caddyfile.server');
+  expect(read('compose.server.yml')).toContain('!override');
+});
+
+test('server Caddyfile routes the three public domains to their app services', () => {
+  const caddy = read('Caddyfile.server');
+  expect(caddy).toContain('{$BARAKAH_SITE_DOMAIN}');
+  expect(caddy).toContain('reverse_proxy site:3000');
+  expect(caddy).toContain('handle /api/*');
+  expect(caddy).toContain('reverse_proxy api:4000');
+  expect(caddy).toContain('reverse_proxy web:3000');
+  expect(caddy).toContain('{$BARAKAH_DOCS_DOMAIN}');
+  expect(caddy).toContain('reverse_proxy docs:3000');
 });
 
 test('backup fails when pg_dump fails (pipefail)', () => {

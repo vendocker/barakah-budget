@@ -26,7 +26,7 @@ if ('error' in result) {
   process.exit(1);
 }
 
-for (const image of ['barakah-api', 'barakah-web']) {
+for (const image of ['barakah-api', 'barakah-web', 'barakah-site', 'barakah-docs']) {
   const ref = `${registry}/${image}:sha-${result.sha}`;
   if (capture('docker', ['manifest', 'inspect', ref]) === null) {
     console.error(

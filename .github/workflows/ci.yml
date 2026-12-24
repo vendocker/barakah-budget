@@ -209,3 +209,33 @@ jobs:
             SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+      - name: Build barakah-site
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-site:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-site:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=site
+          cache-to: type=gha,mode=max,scope=site
+      - name: Build barakah-docs
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/docs/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-docs:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-docs:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=docs
+          cache-to: type=gha,mode=max,scope=docs

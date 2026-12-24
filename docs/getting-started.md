@@ -42,6 +42,8 @@ pnpm dev
 ```
 
 - Web: http://localhost:3000
+- Landing site: http://localhost:3001
+- Documentation: http://localhost:3002
 - API health: http://localhost:4000/api/health
 - Mailpit (captured emails): http://localhost:8025
 
