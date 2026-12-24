@@ -87,8 +87,18 @@ test('a sector someone else deleted goes from the screen too', async () => {
   expect(revalidatePath).toHaveBeenCalledTimes(2);
 });
 
-test('a refused change says so and leaves the page', async () => {
+test('a change refused because the screen is out of date shows the ledger afresh', async () => {
   answer({ message: 'x', code: 'sector_has_money' }, 409);
+  expect(await deleteSector('L', 's')).toEqual({ ok: false });
+  answer({ message: 'x', code: 'sector_cannot_split' }, 403);
+  expect(await setSplits('L', [{ sectorId: 's', percent: 5 }])).toEqual({ ok: false });
+  answer({ message: 'x', code: 'split_over_100' }, 400);
+  expect(await setSplits('L', [{ sectorId: 's', percent: 5 }])).toEqual({ ok: false });
+  expect(revalidatePath).toHaveBeenCalledTimes(3);
+});
+
+test('any other failure says so and leaves the page', async () => {
+  answer({ message: 'x', code: 'read_only' }, 403);
   expect(await deleteSector('L', 's')).toEqual({ ok: false });
   expect(revalidatePath).not.toHaveBeenCalled();
 });

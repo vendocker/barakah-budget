@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { seedBase } from '../prisma/seed/base.js';
@@ -18,6 +19,25 @@ afterAll(async () => {
 test('seedBase is idempotent', async () => {
   await seedBase(prisma);
   await seedBase(prisma);
+});
+
+test('seedBase gives sectors to a ledger that the previous version made without them', async () => {
+  const ledger = () =>
+    prisma.ledger.create({
+      data: {
+        kind: 'PERSONAL',
+        owner: { create: { email: `b-${randomUUID()}@example.com`, displayName: 'B' } },
+      },
+    });
+  const [without, renamed] = [await ledger(), await ledger()];
+  await prisma.savingsSector.create({
+    data: { ledgerId: renamed.id, name: 'Mine', kind: 'UNALLOCATED' },
+  });
+  await seedBase(prisma);
+  await seedBase(prisma);
+  const count = (ledgerId: string) => prisma.savingsSector.count({ where: { ledgerId } });
+  expect(await count(without.id)).toBe(5);
+  expect(await count(renamed.id)).toBe(1);
 });
 
 test('seedDemo creates the demo household once, however often it runs', async () => {

@@ -8,7 +8,7 @@ PostgreSQL 17 with Prisma. **Only the API (`apps/api`) talks to the database**; 
 apps/api/prisma/
   schema.prisma          the data model
   migrations/            SQL migrations, committed
-  seed/base.ts           reference data every environment needs (idempotent upserts)
+  seed/base.ts           data every environment needs (safe to run repeatedly)
   seed/demo.ts           sample data — development/staging only
 apps/api/prisma.config.ts
 ```
@@ -40,10 +40,10 @@ The PR template asks about this for every migration.
 
 ## Seeds
 
-|                                                    | Runs in                                                       | Command                                   |
-| -------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| Base (`seed/base.ts`): reference data, none so far | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
-| Demo (`seed/demo.ts`)                              | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
+|                                                                | Runs in                                                       | Command                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
+| Base (`seed/base.ts`): default sectors for ledgers without any | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
+| Demo (`seed/demo.ts`)                                          | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
 
 The demo seed creates `demo@example.com`, `partner@example.com` and `viewer@example.com` with a shared household; sign in with a link: in development it arrives in Mailpit (http://localhost:8025). Never keep real data in these accounts.
 

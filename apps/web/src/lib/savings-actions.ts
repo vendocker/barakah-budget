@@ -17,20 +17,31 @@ const ledger = (ledgerId: string) => `/ledgers/${encodeURIComponent(ledgerId)}`;
 const sector = (ledgerId: string, id: string) =>
   `${ledger(ledgerId)}/sectors/${encodeURIComponent(id)}`;
 
-const change = (res: ApiResult<unknown>) => ledgerChange(res, 'sector_not_found');
+/** Refused because of what someone else did: the screen is out of date, so trying again needs it new. */
+const OUT_OF_DATE = [
+  'sector_not_found',
+  'family_exists',
+  'sector_has_money',
+  'sector_cannot_split',
+  'split_over_100',
+];
+
+function change(res: ApiResult<unknown>): SaveResult {
+  const code = OUT_OF_DATE.find((c) => !res.ok && res.code === c) ?? 'sector_not_found';
+  return ledgerChange(res, code).result;
+}
 
 const add = (ledgerId: string, body: CreateSectorRequest): Promise<ApiResult<Sector>> =>
   serverRequest(`${ledger(ledgerId)}/sectors`, SectorSchema, { method: 'POST', body });
 
 export async function addCustomSector(ledgerId: string, name: string): Promise<SaveResult> {
-  return change(await add(ledgerId, { kind: 'custom', name })).result;
+  return change(await add(ledgerId, { kind: 'custom', name }));
 }
 
 /** The id of the new sector, null when it was not added. */
 export async function addFamilySector(ledgerId: string): Promise<string | null> {
   const res = await add(ledgerId, { kind: 'family' });
-  // Someone else may have added it: show it, so that the next try finds it.
-  ledgerChange(res, 'family_exists');
+  change(res);
   return res.ok ? res.data.id : null;
 }
 
@@ -41,14 +52,13 @@ export async function updateSector(
 ): Promise<SaveResult> {
   return change(
     await serverRequest(sector(ledgerId, id), SectorSchema, { method: 'PATCH', body: changes }),
-  ).result;
+  );
 }
 
 export async function deleteSector(ledgerId: string, id: string): Promise<SaveResult> {
-  const { result, gone } = change(
-    await serverRequest(sector(ledgerId, id), null, { method: 'DELETE' }),
-  );
-  return { ok: result.ok || gone };
+  const res = await serverRequest(sector(ledgerId, id), null, { method: 'DELETE' });
+  const { ok } = change(res);
+  return { ok: ok || (!res.ok && res.code === 'sector_not_found') };
 }
 
 export async function setSplits(
@@ -57,7 +67,7 @@ export async function setSplits(
 ): Promise<SaveResult> {
   return change(
     await serverRequest(`${ledger(ledgerId)}/sector-splits`, null, { method: 'PUT', body: splits }),
-  ).result;
+  );
 }
 
 export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Promise<SaveResult> {
@@ -66,11 +76,11 @@ export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Pr
       method: 'POST',
       body,
     }),
-  ).result;
+  );
 }
 
 export async function moveMoney(ledgerId: string, body: MoveRequest): Promise<SaveResult> {
   return change(
     await serverRequest(`${ledger(ledgerId)}/sector-entries/move`, null, { method: 'POST', body }),
-  ).result;
+  );
 }
