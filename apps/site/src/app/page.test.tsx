@@ -7,15 +7,21 @@ import HomePage from './page';
 vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@barakah/ui/i18n/server', () => ({ getI18n: async () => ({ t: dictionaries.en }) }));
-vi.mock('../lib/health', () => ({ fetchHealth: async () => null }));
 vi.mock('../config/env', () => ({
-  loadSiteEnv: () => ({ APP_ENV: 'test', APP_URL: 'https://app.example.com' }),
+  loadSiteEnv: () => ({ APP_URL: 'https://app.example.com', DOCS_URL: 'https://docs.example.com' }),
 }));
 
-it('links only to pages the app has: signing in also creates the account', async () => {
+it('renders the eight landing sections and keeps runtime app and documentation destinations', async () => {
   const html = renderToStaticMarkup(<I18nProvider locale="en">{await HomePage()}</I18nProvider>);
-  const paths = [...html.matchAll(/href="https:\/\/app\.example\.com([^"]*)"/g)].map((m) => m[1]);
-  expect(paths).toHaveLength(6);
-  // The app redirects /login to /signin.
-  expect(paths.filter((p) => p !== '/signin' && p !== '/login')).toEqual([]);
+  expect(html).toContain('If your income stopped today');
+  expect(html).toContain('Defaulted bank loans');
+  expect(html).toContain('Spend with intention');
+  expect(html).toContain('Build a saving habit');
+  expect(html).toContain('Frequently asked questions');
+  expect(html).toContain('Choose what works for you');
+  expect(html.match(/https:\/\/app\.example\.com\/signin/g)).toHaveLength(2);
+  expect(html).toContain('https://app.example.com/login');
+  expect(html).toContain('https://docs.example.com');
+  expect(html).toContain('https://biniyogbriddhi.com/');
+  expect(html).toContain('rel="noopener"');
 });

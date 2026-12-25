@@ -1,4 +1,4 @@
-import { formatMinor } from '@barakah/shared';
+import { formatMinor } from '@barakah/shared/money';
 import { dateLocale, intlLocale, type Locale } from './config';
 
 export interface Formatters {
