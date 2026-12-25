@@ -17,3 +17,4 @@ export * from './domain/status.js';
 export * from './phone.js';
 export * from './text.js';
 export * from './expenses.js';
+export * from './reminders.js';

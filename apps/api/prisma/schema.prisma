@@ -10,32 +10,64 @@ datasource db {
 
 /// A person who can sign in, by email, phone or both. Email is stored lowercased and trimmed.
 model User {
-  id              String            @id @default(uuid()) @db.Uuid
-  email           String?           @unique
+  id                String             @id @default(uuid()) @db.Uuid
+  email             String?            @unique
   /// E.164, e.g. +8801712345678.
-  phone           String?           @unique
-  displayName     String
+  phone             String?            @unique
+  displayName       String
   /// No longer used: sign-in has no passwords. Dropped by plan 12 (expand/contract).
-  passwordHash    String?
+  passwordHash      String?
   /// UI language, 'bn' or 'en' (checked by the database).
-  locale          String            @default("bn")
+  locale            String             @default("bn")
   /// IANA zone that decides which month and day it is for this person.
-  timezone        String            @default("Asia/Dhaka")
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  sessions        Session[]
-  oauthAccounts   OAuthAccount[]
-  ownedHouseholds Household[]
-  memberships     HouseholdMember[]
-  acceptedInvites HouseholdInvite[]
-  personalLedger  Ledger?
-  planItems       PlanItem[]
-  expenses        Expense[]
-  transfers       Transfer[]
-  sectorEntries   SectorEntry[]
-  monthCloses     MonthClose[]
+  timezone          String             @default("Asia/Dhaka")
+  remindersEnabled  Boolean            @default(true)
+  /// `HH:MM` in their own zone, in five-minute steps up to 23:50. Check: `user_reminder_time`.
+  reminderTime      String             @default("21:00")
+  reminderEmail     Boolean            @default(true)
+  reminderPush      Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  sessions          Session[]
+  oauthAccounts     OAuthAccount[]
+  ownedHouseholds   Household[]
+  memberships       HouseholdMember[]
+  acceptedInvites   HouseholdInvite[]
+  personalLedger    Ledger?
+  planItems         PlanItem[]
+  expenses          Expense[]
+  transfers         Transfer[]
+  sectorEntries     SectorEntry[]
+  monthCloses       MonthClose[]
+  pushSubscriptions PushSubscription[]
+  reminderLogs      ReminderLog[]
 
   @@map("user")
+}
+
+/// A browser that shows a person's reminders. The endpoint identifies the browser: when someone else
+/// signs in on it and subscribes, the row becomes theirs.
+model PushSubscription {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// At one of the known push services only (`PushEndpointSchema`).
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// Someone was reminded on this day of theirs. Written before sending, so that nobody gets two.
+model ReminderLog {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  localDate DateTime @map("local_date") @db.Date
+
+  @@id([userId, localDate])
+  @@map("reminder_log")
 }
 
 /// A signed-in browser. `id` is the SHA-256 (hex) of the cookie token; the raw token is never stored.

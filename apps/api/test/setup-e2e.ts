@@ -37,11 +37,15 @@ export async function createTestApp(
     API_PUBLIC_URL: 'http://api.test/api',
     SMTP_URL: 'smtp://mail.test',
     AUTH_THROTTLE_LIMIT: '1000',
-    // A developer's own sign-in settings must not change what the tests see.
+    // A developer's own settings must not change what the tests see.
     AUTH_MODE: 'email',
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
     SMS_PROVIDER: 'console',
+    REMINDERS_ENABLED: '',
+    VAPID_PUBLIC_KEY: '',
+    VAPID_PRIVATE_KEY: '',
+    VAPID_SUBJECT: '',
     ...overrides,
   });
   const module = await Test.createTestingModule({ imports: [AppModule.register(env)] })
