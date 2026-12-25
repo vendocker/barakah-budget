@@ -15,6 +15,12 @@ const page = async (locale: 'bn' | 'en') =>
   renderToStaticMarkup(<I18nProvider locale={locale}>{await HomePage()}</I18nProvider>);
 
 describe('landing page', () => {
+  it('distinguishes the Bangla Cloud plan from the hosting option', async () => {
+    const html = await page('bn');
+    expect(html).toContain('<h3>ক্লাউড</h3>');
+    expect(html).toContain('<h3>অথবা আমাদের ক্লাউডে</h3>');
+  });
+
   it('renders every section and keeps runtime app and documentation destinations', async () => {
     const html = await page('en');
     expect(html).toContain('If your income stopped today');
