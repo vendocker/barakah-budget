@@ -29,6 +29,28 @@
 4. **Push still works after the worker grows:** 10's push and click handlers are unchanged. Test: keep 10's worker tests passing.
 5. **Lighthouse installability on a phone-sized viewport:** installable, has a maskable icon, theme colour matches the dark background. Test: Task 1 manifest unit test and Task 2 manual Lighthouse check.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**What must never be cached**
+
+- [ ] **Our API is on the same host as the app.** On servers it is `https://<domain>/api`, so "other origins are never cached" does not cover it: `GET /api/…` would count as a page or a file. `strategyFor` answers `network-only` for `/api/` on the app's own origin. Test: Task 2 unit test.
+- [ ] **Links that carry a secret:** `/auth/callback?token=…`, `/invite/<token>`, and `/signin?next=/invite/<token>`, where someone who is signed out is sent. Neither the page nor the address goes into a cache. Test: Task 2 unit test.
+- [ ] **Moving between tabs is not a navigation.** Next fetches `/ledger/…?_rsc=…`. Cached as a file, that would show old figures and stay after signing out. Such requests are `network-only`, and so is everything that no rule names; when the fetch fails, Next loads the whole page, which may come from the cache. Test: Task 2 unit test.
+- [ ] **The sign-in page is kept under the address of the plan.** When the session ended, the answer to `/ledger/…` is a redirect. Cache only a 200 that was not redirected. Test: Task 2 unit test.
+- [ ] **The session ends without the sign-out button,** on another device or because it expired. Reaching `/signin` clears the page cache as well. Test: Task 2 unit test.
+
+**What people see**
+
+- [ ] **Old figures look like today's.** A page from the cache says that it is offline and from when it is. Test: Task 2 component test.
+- [ ] **Saving while offline.** Nothing is queued: the form keeps what was typed and says that there is no connection. Test: Task 2, by hand.
+
+**When it goes wrong**
+
+- [ ] **A faulty worker stays on people's phones.** `/sw.js` is served with `Cache-Control: no-cache`, and `docs/runbooks/` gets a worker, ready to deploy, that deletes the caches, has no `fetch` handler and keeps 10's push handlers. It does not unregister itself: that would end everyone's push. Test: by hand, replace the worker with it.
+- [ ] **The phone has no space left.** A failing `cache.put` never makes a page fail. Test: Task 2 unit test.
+
 ---
 
 ### Task 1: Manifest, icons and meta tags
@@ -58,7 +80,7 @@
 
 **Interfaces:**
 
-- `strategyFor(req: { url: string; method: string; mode: string; destination: string }, appOrigin: string): 'network-only' | 'network-first-page' | 'stale-while-revalidate' | 'cache-first-immutable'`: non-GET, other origins and `/auth/` → `network-only`; navigations → `network-first-page`; `/_next/static/` → `cache-first-immutable`; other same-origin static (`/icons/`, fonts, images) → `stale-while-revalidate`.
+- `strategyFor(req: { url: string; method: string; mode: string; destination: string }, appOrigin: string): 'network-only' | 'network-first-page' | 'stale-while-revalidate' | 'cache-first-immutable'`: non-GET, other origins, `/api/`, `/auth/`, `/invite/`, `/signin`, requests with `_rsc`, and anything not named here → `network-only`; navigations → `network-first-page`; `/_next/static/` → `cache-first-immutable`; other same-origin static (`/icons/`, fonts, images) → `stale-while-revalidate`.
 - Cache names `barakah-static-<buildId>`, `barakah-pages-<buildId>`; activate deletes others.
 - `RegisterSw` (client, in the root layout): registers `/sw.js` in production only.
 - `/offline`: `ledger.loadFailed` text and a `common.retry` button (reload), in the app's look.
@@ -66,6 +88,6 @@
 - [ ] **Step 1: Failing tests:** each branch of `strategyFor`, including `POST /ledger/personal/plan` → `network-only` and `GET https://api.example.com/ledgers` → `network-only`; the inlined worker source contains the build id.
 - [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- sw-strategy`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Verify:** `pnpm build && pnpm --filter @barakah/web start`; in Chrome DevTools at 390×844: installable, visit two tabs, go offline, reload (cached pages), open an unvisited URL (`/offline`), sign out (caches cleared), rebuild with a change and see it after one navigation; Lighthouse PWA checks pass.
+- [ ] **Step 4: Verify:** `pnpm build && pnpm --filter @barakah/web start`; in Chrome DevTools at 390×844: installable, load two tabs in full (reload each: a tap on a tab is not a navigation), go offline, reload (cached pages), open an unvisited URL (`/offline`), sign out (caches cleared), rebuild with a change and see it after one navigation; Lighthouse PWA checks pass.
 - [ ] **Step 5: Commit:** `feat(web): offline shell and auto-updating service worker`
 - [ ] **Step 6: Docs:** note in `docs/architecture.md` what the worker caches and never caches. Open the PR.

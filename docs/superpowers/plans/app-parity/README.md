@@ -57,6 +57,15 @@ seems to say otherwise:
 and the live users have moved to this app. It follows every Global Constraint below except the
 parity rule.
 
+### After the move
+
+Things people will miss that dev-taki does not have either, so no plan builds them. They need a
+design first, because `docs/superpowers/design/mobile-ui/` has no screen for them.
+
+- **Deleting one's own expense or transfer,** for a typing mistake (07, decision 2). Do this one first.
+- **Changing one's name.** People who sign in by phone are all called "User" to their household.
+  `PATCH /me` already takes `displayName`; only the screen is missing.
+
 ## Running one plan in a Claude session
 
 Start a fresh session at the repository root and paste, with the number changed:

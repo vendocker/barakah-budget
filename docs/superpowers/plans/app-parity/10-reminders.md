@@ -29,13 +29,32 @@
 4. **Every channel fails (SMTP down):** the claim is released so the next tick retries. Test: Task 2 e2e with a failing fake mailer.
 5. **Reminder time typed as `21:07` or timezone `Mars/Base`:** the time snaps to `21:05` in the UI; the API refuses the zone with 400. Test: Task 1 e2e and Task 3 port of `snapReminderTime` tests.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**Privacy and safety**
+
+- [ ] **The server sends requests wherever a subscription says.** `endpoint` comes from the client, so it could be an address inside our own network. Accept `https` addresses of the known push services only (`fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`), follow no redirects, and send nobody the answer. Test: Task 1 e2e, 400 for `https://localhost/x` and `https://db:5432/`.
+- [ ] **A shared phone keeps getting the reminders of someone who signed out.** Signing out deletes this browser's subscription first. Test: Task 3 unit test.
+- [ ] **A test server reminds real people.** The rehearsal of 12 copies real accounts to staging. Sending needs `REMINDERS_ENABLED=true` in the environment: off by default, on in production, and in development while testing. Test: Task 2 unit test, off by default.
+
+**Too many, or none**
+
+- [ ] **Everyone gets a mail they did not ask for.** Email is on by default, as in dev-taki. Each mail links to `/settings/reminders`, says how to turn it off, and has a `List-Unsubscribe` header; otherwise people mark it as spam, and sign-in links then land there too. Test: Task 2 unit test of the mail.
+- [ ] **The first tick after a late deploy** reminds everybody whose time has passed today, all at once. Send in small groups, and stay under the limit of the mail service. Test: Task 2 e2e with more people than one group.
+- [ ] **One slow push service holds up the rest.** Every send has a time limit, and a failure of one person never ends the tick. Test: Task 2 e2e with a sender that never answers.
+- [ ] **The API stops between the claim and the send.** That person gets no reminder that day. This is accepted: better none than two.
+- [ ] **The timezone is changed after today's reminder.** The local date may change with it and allow a second one. Accepted, at most one more.
+- [ ] **Someone who signs in by phone has no email address.** The email switch is not shown, and the job skips it. Test: Task 3 component test.
+
 ---
 
 ### Task 1: Reminder settings and push subscriptions API
 
 **Files:**
 
-- Modify: `apps/api/prisma/schema.prisma` (migration `reminders`), `apps/api/src/config/env.schema.ts` (VAPID vars, all or none)
+- Modify: `apps/api/prisma/schema.prisma` (migration `reminders`), `apps/api/src/config/env.schema.ts` (VAPID vars, all or none; `REMINDERS_ENABLED`, default false), `deploy/compose.selfhost.yml` and the `.env.example` files (both pass the new variables on)
 - Create: `apps/api/src/reminders/{reminders.module.ts,reminder-settings.controller.ts,push-subscriptions.controller.ts}`, `packages/shared/src/reminders.ts`
 - Test: `apps/api/test/reminders.e2e-spec.ts`
 
@@ -65,7 +84,7 @@
 - `dueReminders(prisma, now: Date): Promise<DueRow[]>`: one `$queryRaw` equivalent to dev-taki `due_reminders` (enabled, local time ≥ reminder time, no log row for the local date; `loggedRecently` from expenses or plan items created by the user in the last 24 hours).
 - `PushSender` token: `send(sub: { endpoint; p256dh; auth }, payload: { title; body; url: '/' }): Promise<{ ok: boolean; status?: number }>` (`web-push`; e2e fake).
 - `RemindersJob.tick(now = clock.now()): Promise<void>`, `@Cron('*/5 * * * *')`, disabled when `APP_ENV=test` (e2e calls `tick` directly). Per due row: claim (`insert … on conflict do nothing`), send on each channel, delete gone subscriptions, release if `shouldRelease`.
-- Email copy: subject = message title, text = message body plus the app link `APP_URL`.
+- Email copy: subject = message title, text = message body, the link `APP_URL/settings/reminders` and how to turn it off there. `Mail` in `mailer.service.ts` gets optional `headers`, for `List-Unsubscribe`.
 
 - [ ] **Step 1: Failing tests:** port `logic.test.ts`; e2e for Review Focus 1–4 using fake `Mailer` and `PushSender` and a fixed clock.
 - [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/api test -- reminder-logic && pnpm test:e2e -- reminders-job`. Expected: FAIL.
@@ -91,6 +110,6 @@
 - [ ] **Step 1: Port the tests**, plus the `Switch` test.
 - [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- reminders push && pnpm --filter @barakah/ui test`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Verify:** generate dev VAPID keys (`npx web-push generate-vapid-keys`), set them, enable push in Chrome, set the time to the next five minutes, and receive both the push and the Mailpit email once.
+- [ ] **Step 4: Verify:** generate dev VAPID keys (`npx web-push generate-vapid-keys`), set them and `REMINDERS_ENABLED=true`, enable push in Chrome, set the time to the next five minutes, and receive both the push and the Mailpit email once.
 - [ ] **Step 5: Commit:** `feat(web): reminder settings with push and email`
-- [ ] **Step 6: Docs:** `docs/environments.md` and `docs/self-hosting.md`: VAPID vars (optional), how to generate them, and that the API runs the job (no cron to set up). Open the PR.
+- [ ] **Step 6: Docs:** `docs/environments.md` and `docs/self-hosting.md`: VAPID vars (optional), how to generate them, `REMINDERS_ENABLED`, and that the API runs the job (no cron to set up). Open the PR.

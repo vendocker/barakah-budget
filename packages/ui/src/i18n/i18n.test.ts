@@ -4,7 +4,7 @@ import { intlLocale, isLocale, LOCALE_COOKIE, parseLocale } from './config';
 import { en } from './en';
 import { makeFormatters } from './format';
 
-/** Every leaf path in a dictionary, e.g. "landing.pillars.0.title". Functions count as leaves. */
+/** Every leaf path in a dictionary, e.g. "privacy.title". Functions count as leaves. */
 function paths(value: unknown, prefix = ''): string[] {
   if (typeof value === 'function' || typeof value === 'string') return [prefix];
   if (Array.isArray(value)) return value.flatMap((v, i) => paths(v, `${prefix}.${i}`));
@@ -32,9 +32,6 @@ describe('dictionaries', () => {
   });
 
   test('function entries produce text in both languages', () => {
-    expect(en.runway.duration(3, 12)).toBe('3 months, 12 days');
-    expect(bn.runway.duration(3, 12)).toBe('3 মাস 12 দিন');
-    expect(bn.runway.duration(0, 0)).toBe('এক দিনেরও কম');
     expect(en.ledger.viewOnly('Home')).toBe('Home (view only)');
   });
 });
