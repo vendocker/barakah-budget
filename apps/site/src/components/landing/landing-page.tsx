@@ -8,7 +8,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Banknote,
-  BookOpen,
   Check,
   ChevronDown,
   ClipboardList,
@@ -351,13 +350,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     journeyLead: bn
       ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় নিরাপদ, কীভাবে বাড়ে, তা শেখার শুরু এখান থেকেই।'
       : 'Savings can be a starting point. Learn how to keep money safe and grow your skills.',
-    biniyog: bn ? 'ব্যবসায় হালাল বিনিয়োগ শিখতে' : 'Learn about halal investing in business',
-    biniyogBy: bn
-      ? 'বিনিয়োগ বৃদ্ধি · মোহাইমিন পাটোয়ারী, CFA'
-      : 'Biniyog Briddhi · Mohaimin Patwary, CFA',
-    biniyogDisclaimer: bn
-      ? 'আলাদা প্রতিষ্ঠান, আমাদের সাথে কোনো চুক্তি নেই। বিনিয়োগে টাকা হারানোর ঝুঁকি আছে, নিজে যাচাই করে সিদ্ধান্ত নিন।'
-      : 'A separate organization with no affiliation to us. Investing involves a risk of loss; verify for yourself before deciding.',
     faqEyebrow: bn ? 'আসলেই আপনি পারবেন?' : 'Can you really do it?',
     faqTitle: bn ? 'হ্যাঁ। মনের প্রশ্নগুলোর উত্তর' : 'Yes. Answers to common questions',
     steps: bn
@@ -567,20 +559,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               </li>
             ))}
           </ol>
-          <a
-            className="landing-card landing-biniyog"
-            href="https://biniyogbriddhi.com/"
-            target="_blank"
-            rel="noopener"
-          >
-            <BookOpen size={22} aria-hidden="true" />
-            <span>
-              <strong>{copy.biniyog}</strong>
-              <small>{copy.biniyogBy}</small>
-              <small className="biniyog-disclaimer">{copy.biniyogDisclaimer}</small>
-            </span>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+          {/* The card of the design that links to an investment site waits for a scholar: issue #36. */}
         </section>
         <div className="landing-divider" />
 

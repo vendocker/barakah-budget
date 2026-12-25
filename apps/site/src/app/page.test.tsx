@@ -25,8 +25,7 @@ describe('landing page', () => {
     expect(html).toContain('Choose what works for you');
     expect(html).toContain('href="https://app.example.com/signin"');
     expect(html).toContain('href="https://docs.example.com"');
-    expect(html).toContain('https://biniyogbriddhi.com/');
-    expect(html).toContain('rel="noopener"');
+    expect(html).toContain('rel="noopener noreferrer"');
   });
 
   it.each(['bn', 'en'] as const)(
@@ -81,6 +80,11 @@ describe('landing page', () => {
     expect(html).not.toMatch(/bKash|Nagad/);
     expect(html).not.toMatch(/৳(200|1,000|2,000|২০০|১,০০০|২,০০০)(?![\d০-৯,])/);
     expect(html).not.toMatch(/one command|এক কমান্ডে/i);
+  });
+
+  // Until a scholar has looked at it: issue #36.
+  it.each(['bn', 'en'] as const)('sends nobody to an investment site (%s)', async (locale) => {
+    expect(await page(locale)).not.toMatch(/biniyog|বিনিয়োগ বৃদ্ধি/i);
   });
 
   it.each(['bn', 'en'] as const)('promises nothing we have not shown (%s)', async (locale) => {
