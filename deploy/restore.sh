@@ -2,8 +2,8 @@
 # Restores the database from a backup made with pg_dump | gzip. Run it in the folder with
 # compose.selfhost.yml and .env, on a self-hosted machine or on our servers:
 #   bash restore.sh <file>.sql.gz
-# The running database is replaced only after the whole backup was loaded next to it, and a copy of
-# it is kept in before-restore-<time>.sql.gz.
+# The running database is replaced only after the whole backup was loaded next to it, and comes back
+# if the app does not start on the restored one. A copy of it is kept in before-restore-<time>.sql.gz.
 set -euo pipefail
 
 FILE="${1:?usage: bash restore.sh <file>.sql.gz}"
@@ -14,26 +14,67 @@ gzip -t "$FILE" 2> /dev/null || fail "$FILE is damaged or is not a .gz file"
 # pg_dump ends with this line only when it finished.
 gunzip -c "$FILE" | tail -n 20 | grep 'PostgreSQL database dump complete' > /dev/null \
   || fail "$FILE is not a complete database backup"
+# Made with --create or --clean: it would leave the database it is loaded into for the running one.
+if gunzip -c "$FILE" | grep -E '^((DROP|CREATE|ALTER) DATABASE |\\(c|connect) )' > /dev/null; then
+  fail "$FILE names the database to replace; make the backup without --create"
+fi
 [ -f compose.selfhost.yml ] || fail "run this in the folder with compose.selfhost.yml"
 
 files=(-f compose.selfhost.yml)
 [ ! -f compose.server.yml ] || files+=(-f compose.server.yml)
 compose() { docker compose "${files[@]}" "$@"; }
 db() { compose exec -T db "$@"; }
-sql() { db psql -q -v ON_ERROR_STOP=1 -U barakah -d postgres -c "$1"; }
+drop() { db dropdb -U barakah --if-exists --force "$1" 2> /dev/null; }
+sql() { db psql -q -tA -v ON_ERROR_STOP=1 -U barakah "$@"; }
+swap() { # $1 becomes the database of the app, which becomes $2; both or neither.
+  sql -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'barakah'" > /dev/null
+  sql -d postgres --single-transaction \
+    -c "ALTER DATABASE barakah RENAME TO $2" -c "ALTER DATABASE $1 RENAME TO barakah"
+}
 
 compose up -d --wait db
-db dropdb -U barakah --if-exists --force barakah_restore
-db createdb -U barakah barakah_restore
+[ -z "$(sql -d postgres -c "SELECT 1 FROM pg_database WHERE datname = 'barakah_old'")" ] \
+  || fail "a restore before this one stopped halfway: its database from before is still there as barakah_old"
 
+stage=loading
+finish() {
+  local code=$?
+  trap - EXIT
+  set +e
+  case "$stage" in
+    loading) drop barakah_restore ;;
+    stopped)
+      drop barakah_restore
+      compose up -d
+      ;;
+    switched)
+      echo "The app did not start on the restored database: putting the one from before back" >&2
+      compose stop web api
+      if swap barakah_old barakah_restore; then
+        drop barakah_restore
+        compose up -d
+      else
+        echo "That failed too. Your data is in the database barakah_old and in $copy" >&2
+      fi
+      ;;
+  esac
+  exit "$code"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
+
+drop barakah_restore
+db createdb -U barakah barakah_restore
 echo "==> Loading $FILE next to the running database"
-gunzip -c "$FILE" | db psql -q -v ON_ERROR_STOP=1 -U barakah barakah_restore > /dev/null \
+gunzip -c "$FILE" | sql -d barakah_restore > /dev/null \
   || fail "the backup could not be loaded; the running database was not touched"
+# shellcheck disable=SC2016
+[ "$(sql -d barakah_restore -c "SELECT to_regclass('public._prisma_migrations') IS NOT NULL AND to_regclass('public.\"user\"') IS NOT NULL")" = t ] \
+  || fail "$FILE is not a backup of Barakah Budget; the running database was not touched"
 
 echo "==> Stopping the app"
+stage=stopped
 compose stop web api
-# From here on, whatever goes wrong, start the app again.
-trap 'compose up -d' EXIT
 
 copy="before-restore-$(date +%Y%m%d-%H%M%S).sql.gz"
 echo "==> Keeping a copy of the current database in $copy"
@@ -41,14 +82,12 @@ echo "==> Keeping a copy of the current database in $copy"
 mv "$copy.partial" "$copy"
 
 echo "==> Switching to the restored database"
-db dropdb -U barakah --if-exists --force barakah_old
-sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'barakah'" > /dev/null
-db psql -q -v ON_ERROR_STOP=1 --single-transaction -U barakah -d postgres \
-  -c 'ALTER DATABASE barakah RENAME TO barakah_old' \
-  -c 'ALTER DATABASE barakah_restore RENAME TO barakah'
+swap barakah_restore barakah_old
+stage=switched
 
 echo "==> Starting the app (updates the database to the running version first)"
-trap - EXIT
+compose up -d --wait --wait-timeout 180 api web
+stage=finished
 compose up -d
-db dropdb -U barakah --force barakah_old
+drop barakah_old
 echo "==> Restored from $FILE. The database from before is in $copy."

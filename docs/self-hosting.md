@@ -78,7 +78,7 @@ ls -lt *.sql.gz
 bash restore.sh <file>.sql.gz
 ```
 
-It checks that the file is a complete backup, loads it next to the running database, and only then switches over. If anything is wrong with the file, your data stays as it is. The database from before the restore is kept in `before-restore-<time>.sql.gz`. The app is down for a moment during the switch, and what people entered after the backup was made is not in the restored database.
+It checks that the file is a complete backup of this app, loads it next to the running database, and only then switches over. If anything is wrong with the file, or the app does not start on it, you keep the data you had. The database from before the restore is kept in `before-restore-<time>.sql.gz`. The app is down for a moment during the switch, and what people entered after the backup was made is not in the restored database.
 
 ## Troubleshooting
 

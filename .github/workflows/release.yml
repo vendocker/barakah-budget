@@ -68,7 +68,7 @@ jobs:
             echo
             echo "## Self-hosting"
             echo
-            echo "Download \`compose.selfhost.yml\`, \`Caddyfile\` and \`env.example\` (save it as \`.env\`), set \`BARAKAH_VERSION=${VERSION}\`, then \`docker compose -f compose.selfhost.yml up -d\`."
+            echo "Download \`compose.selfhost.yml\`, \`Caddyfile\`, \`restore.sh\` and \`env.example\` (save it as \`.env\`), set \`BARAKAH_VERSION=${VERSION}\`, then \`docker compose -f compose.selfhost.yml up -d\`."
           } > RELEASE_NOTES.md
       - name: Release assets
         run: cp deploy/.env.example env.example # GitHub renames dot-files on upload

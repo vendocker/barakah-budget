@@ -21,8 +21,9 @@ bash restore.sh backups/<file>.sql.gz                 # checks it, loads it, swi
 curl -fsS "https://$(grep ^BARAKAH_DOMAIN= .env | cut -d= -f2)/api/health"
 ```
 
-`restore.sh` replaces the running database only after the whole file was loaded next to it, and keeps the
-database from before in `before-restore-<time>.sql.gz`. Nothing is changed when the file is missing or damaged.
+`restore.sh` replaces the running database only after the whole file was loaded next to it and holds this app's
+data. If the app does not start on the restored database, it puts the one from before back. That one is also kept
+in `before-restore-<time>.sql.gz`: move it to `backups/`, or delete it once the restore is confirmed.
 
 Record what was restored, from which file, and why, in the incident notes.
 
