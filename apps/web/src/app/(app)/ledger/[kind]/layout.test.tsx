@@ -4,6 +4,7 @@ import { I18nProvider } from '@barakah/ui/i18n/client';
 import { dictionaries } from '@barakah/ui/i18n/dictionaries';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { MonthCloseGate } from '../../../../components/savings/month-close-gate';
 import LedgerLayout from './layout';
 
 const data = vi.hoisted(() => ({ ledgers: [] as unknown[] }));
@@ -32,6 +33,9 @@ vi.mock('../../../../lib/ledger-data', () => ({
   getSelectedHousehold: async () => 'gone',
 }));
 vi.mock('../../../../lib/month-view', () => ({ getEarliestMonth: async () => null }));
+vi.mock('../../../../components/savings/month-close-gate', () => ({
+  MonthCloseGate: vi.fn(() => null),
+}));
 
 const personal: LedgerSummary = { id: 'p', kind: 'personal', household: null, canWrite: true };
 const home: LedgerSummary = {
@@ -75,4 +79,16 @@ it('keeps the cookie the server set: Safari would cut a rewritten one to 7 days'
 
 it('sends a removed member who reloads the household ledger home', async () => {
   await expect(open('household', [personal])).rejects.toThrow('redirect /');
+});
+
+// In the layout, not in a tab: "later" lasts while they go from tab to tab.
+it('asks to close the months of the open ledger that ended on their own clock', async () => {
+  // Still November in UTC.
+  vi.useFakeTimers({ now: new Date('2026-11-30T18:30:00Z') });
+  const asked = () => vi.mocked(MonthCloseGate).mock.lastCall?.[0];
+  await open('personal', [personal, home]);
+  expect(asked()).toEqual({ ledgerId: 'p', currentMonth: '2026-12-01', canWrite: true });
+  await open('household', [personal, home]);
+  expect(asked()).toEqual({ ledgerId: 'l', currentMonth: '2026-12-01', canWrite: false });
+  vi.useRealTimers();
 });

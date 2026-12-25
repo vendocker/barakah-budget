@@ -69,6 +69,7 @@ export function Field({ label, children }: { label: string; children: (id: strin
 export function FormSheet({
   title,
   submitLabel,
+  cancelLabel,
   error,
   busy,
   blocked,
@@ -78,6 +79,7 @@ export function FormSheet({
 }: {
   title: string;
   submitLabel: string;
+  cancelLabel?: string;
   error?: string;
   busy: boolean;
   /** What was typed cannot be sent. */
@@ -110,7 +112,7 @@ export function FormSheet({
             className="aria-disabled:opacity-50"
             onClick={close}
           >
-            {t.common.cancel}
+            {cancelLabel ?? t.common.cancel}
           </Button>
           {/* While busy not `disabled`: the button just pressed would lose the focus. */}
           <Button

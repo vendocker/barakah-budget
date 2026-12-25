@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  type CloseEntry,
   type CreateSectorRequest,
   type MoveRequest,
   type Sector,
@@ -26,6 +27,8 @@ const OUT_OF_DATE = [
   'sector_cannot_split',
   'split_over_100',
   'id_taken',
+  'month_already_closed',
+  'sector_not_in_ledger',
 ];
 
 function change(res: ApiResult<unknown>): SaveResult {
@@ -88,5 +91,19 @@ export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Pr
 export async function moveMoney(ledgerId: string, body: MoveRequest): Promise<EntryResult> {
   return entryChange(
     await serverRequest(`${ledger(ledgerId)}/sector-entries/move`, null, { method: 'POST', body }),
+  );
+}
+
+/** Puts what was saved in a month into the sectors, once. */
+export async function closeMonth(
+  ledgerId: string,
+  month: string,
+  entries: CloseEntry[],
+): Promise<EntryResult> {
+  return entryChange(
+    await serverRequest(`${ledger(ledgerId)}/months/${encodeURIComponent(month)}/close`, null, {
+      method: 'POST',
+      body: { entries },
+    }),
   );
 }
