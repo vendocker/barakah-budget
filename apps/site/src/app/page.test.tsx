@@ -25,9 +25,49 @@ describe('landing page', () => {
     expect(html).toContain('Choose what works for you');
     expect(html).toContain('href="https://app.example.com/signin"');
     expect(html).toContain('href="https://docs.example.com"');
-    expect(html).toContain('https://biniyogbriddhi.com/');
-    expect(html).toContain('rel="noopener"');
+    expect(html).toContain('rel="noopener noreferrer"');
   });
+
+  it.each(['bn', 'en'] as const)(
+    'says on the deposit, cyber and AI cards only what their reports say (%s)',
+    async (locale) => {
+      const html = await page(locale);
+      const cards = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? [];
+      const bn = locale === 'bn';
+      const deposit = cards.find((card) =>
+        card.includes(bn ? 'টাকা রেখেও তুলতে না পারা' : 'Deposits hard to withdraw'),
+      );
+      expect(deposit).toContain('https://en.prothomalo.com/business/local/za8rk7jfh7');
+      expect(deposit).toContain(bn ? 'প্রথম আলো · সেপ্টেম্বর ২০২৬' : 'Prothom Alo · September 2026');
+      expect(deposit).toContain(bn ? '৳৫,০০০ কোটি' : 'Tk 5,000 crore');
+      expect(deposit).toContain(
+        bn ? 'ব্যক্তিগত আমানতের আসল টাকা' : 'principal of individual depositors',
+      );
+      expect(html).not.toContain('/business/banks/400014/');
+      const cyber = cards.find((card) => card.includes(bn ? '৩৪টি ব্যাংক' : '34 banks'));
+      expect(cyber).toContain(
+        'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
+      );
+      expect(cyber).toContain(bn ? '৩,৬০০' : '3,600');
+      expect(cyber).toContain(bn ? 'প্রায় ৳৩ কোটি' : 'about Tk 3 crore');
+      expect(cyber).toContain(
+        bn
+          ? 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক'
+          : 'The Daily Star · December 2026 · Krishi Bank',
+      );
+      // The earlier report counted 25 banks.
+      expect(html).not.toContain('4365911');
+      const ai = cards.find((card) =>
+        card.includes(bn ? 'AI আর অফিসের চাকরি' : 'AI and office jobs'),
+      );
+      expect(ai).toContain(
+        bn
+          ? 'কাস্টমার সার্ভিস, ডেটা এন্ট্রি, সফটওয়্যার সাপোর্ট'
+          : 'customer service, data entry and software support',
+      );
+      expect(ai).not.toMatch(/তথ্যপ্রযুক্তি|business services/);
+    },
+  );
 
   it('sends Privacy to the privacy page of the app', async () => {
     const html = await page('en');
@@ -40,6 +80,19 @@ describe('landing page', () => {
     expect(html).not.toMatch(/bKash|Nagad/);
     expect(html).not.toMatch(/৳(200|1,000|2,000|২০০|১,০০০|২,০০০)(?![\d০-৯,])/);
     expect(html).not.toMatch(/one command|এক কমান্ডে/i);
+  });
+
+  // Until a scholar has looked at it: issue #36.
+  it.each(['bn', 'en'] as const)('sends nobody to an investment site (%s)', async (locale) => {
+    expect(await page(locale)).not.toMatch(/biniyog|বিনিয়োগ বৃদ্ধি/i);
+  });
+
+  it.each(['bn', 'en'] as const)('promises nothing we have not shown (%s)', async (locale) => {
+    const html = await page(locale);
+    expect(html).not.toMatch(/ব্যাকআপ|backup/i);
+    expect(html).not.toMatch(/২ মিনিট|two minutes/i);
+    // Sign-in mails and codes pass through other services, also on a server of your own.
+    expect(html).not.toMatch(/শুধু আপনার (কাছে|সার্ভারে)|Your data stays/);
   });
 
   it.each([
