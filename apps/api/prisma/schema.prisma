@@ -33,6 +33,7 @@ model User {
   expenses        Expense[]
   transfers       Transfer[]
   sectorEntries   SectorEntry[]
+  monthCloses     MonthClose[]
 
   @@map("user")
 }
@@ -166,6 +167,7 @@ model Ledger {
   transfersFrom Transfer[]      @relation("TransferFrom")
   transfersTo   Transfer[]      @relation("TransferTo")
   sectors       SavingsSector[]
+  monthCloses   MonthClose[]
 
   @@map("ledger")
 }
@@ -358,4 +360,20 @@ model SectorEntry {
   @@index([sectorId])
   @@index([createdById])
   @@map("sector_entry")
+}
+
+/// A month whose savings were put into the sectors. It happens once; written only by
+/// `MonthCloseService`. Check: `month_close_first_day`.
+model MonthClose {
+  ledgerId   String   @map("ledger_id") @db.Uuid
+  ledger     Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month      DateTime @db.Date
+  closedAt   DateTime @default(now()) @map("closed_at")
+  closedById String?  @map("closed_by") @db.Uuid
+  closedBy   User?    @relation(fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@id([ledgerId, month])
+  @@index([closedById])
+  @@map("month_close")
 }

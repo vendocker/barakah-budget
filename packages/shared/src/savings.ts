@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_AMOUNT_MINOR } from './domain/amount.js';
 import type { SectorKind } from './domain/savings.js';
 import { AmountMinorSchema, OpenMonthSchema } from './months.js';
 import { TextSchema } from './text.js';
@@ -102,6 +103,23 @@ export const MoveRequestSchema = z
   })
   .refine(({ fromId, toId, outId, inId }) => !sameId(fromId, toId) && !sameId(outId, inId));
 export type MoveRequest = z.infer<typeof MoveRequestSchema>;
+
+/**
+ * What was saved in a month that has ended, put into sectors. An amount that is not above zero gets
+ * its own answer from the API (`allocation_not_positive`).
+ */
+export const CloseMonthRequestSchema = z.object({
+  entries: z
+    .object({
+      sectorId: z.uuid(),
+      amountMinor: z.int().max(MAX_AMOUNT_MINOR),
+      note: entry.note,
+    })
+    .array()
+    .max(500),
+});
+export type CloseMonthRequest = z.infer<typeof CloseMonthRequestSchema>;
+export type CloseEntry = CloseMonthRequest['entries'][number];
 
 /** What a ledger spends in a month, for the emergency fund range; null when nothing is known. */
 export const AverageSpentSchema = z.object({ averageMinor: z.number().int().nullable() });

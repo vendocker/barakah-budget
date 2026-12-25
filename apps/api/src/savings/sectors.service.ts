@@ -223,11 +223,7 @@ export class SectorsService {
         return;
       }
       const ids = entries.map((e) => e.sectorId);
-      // Locked in one order, so that they cannot be deleted before the entries are in.
-      const found = await tx.$queryRaw<unknown[]>`
-        SELECT id FROM savings_sector WHERE ledger_id = ${ledgerId}::uuid AND id = ANY(${ids}::uuid[])
-        ORDER BY id FOR KEY SHARE`;
-      if (found.length !== ids.length) throw sectorError('sector_not_found');
+      if (!(await lockSectors(tx, ledgerId, ids))) throw sectorError('sector_not_found');
       await tx.sectorEntry.createMany({
         data: entries.map((e) => ({
           ...e,
@@ -246,4 +242,15 @@ async function balanceOf(tx: Tx, sectorId: string): Promise<bigint> {
     _sum: { amountMinor: true },
   });
   return _sum.amountMinor ?? 0n;
+}
+
+/**
+ * Whether all of them are sectors of this ledger. Locks them, in one order, so that none can be
+ * deleted before the caller's entries are in.
+ */
+export async function lockSectors(tx: Tx, ledgerId: string, ids: string[]): Promise<boolean> {
+  const found = await tx.$queryRaw<unknown[]>`
+    SELECT id FROM savings_sector WHERE ledger_id = ${ledgerId}::uuid AND id = ANY(${ids}::uuid[])
+    ORDER BY id FOR KEY SHARE`;
+  return found.length === new Set(ids.map((id) => id.toLowerCase())).size;
 }

@@ -73,6 +73,15 @@ export class MonthsService {
     });
   }
 
+  async list(ledgerId: string): Promise<string[]> {
+    const rows = await this.prisma.month.findMany({
+      where: { ledgerId },
+      orderBy: { month: 'asc' },
+      select: { month: true },
+    });
+    return rows.map((row) => toDateOnly(row.month));
+  }
+
   /** The month as the caller sees it, opening it first if they may. */
   async view(ledger: RequestLedger, month: string): Promise<MonthView> {
     await this.ensure(ledger, month);
