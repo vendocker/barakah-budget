@@ -81,7 +81,7 @@ export function SectorRow({
           >
             <Icon className="size-5" />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex justify-between gap-3 leading-[22px]!">
               <span className="min-w-0 wrap-break-word">{name}</span>
               <b className="min-w-0 text-end font-semibold wrap-break-word">
@@ -95,7 +95,7 @@ export function SectorRow({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progress}
-                className="h-1.5 overflow-hidden rounded-[3px] bg-muted"
+                className="my-1.5 h-1.5 overflow-hidden rounded-[3px] bg-muted"
               >
                 <div
                   className="h-full rounded-[3px] bg-primary"
@@ -103,7 +103,7 @@ export function SectorRow({
                 />
               </div>
             )}
-            <div className="text-[13px] leading-[18px]! wrap-break-word text-muted-foreground">
+            <div className="text-[13px] wrap-break-word text-muted-foreground [&_p]:leading-[18px]!">
               {progress !== null && (
                 <p>
                   {t.savings.target(formatTaka(targetMinor ?? 0, locale))} ·{' '}
@@ -163,7 +163,7 @@ function EmergencyRange({ averageMinor }: { averageMinor: number }) {
         data-slot="button"
         aria-expanded={showSource}
         onClick={() => setShowSource(!showSource)}
-        className={cn(control, 'flex min-h-11 items-center text-start text-primary underline')}
+        className={cn(control, 'flex min-h-11 items-center px-0 text-start text-primary underline')}
       >
         {t.savings.emergencySource}
       </button>
