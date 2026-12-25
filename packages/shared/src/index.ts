@@ -14,3 +14,4 @@ export * from './domain/sources.js';
 export * from './domain/status.js';
 export * from './phone.js';
 export * from './text.js';
+export * from './expenses.js';

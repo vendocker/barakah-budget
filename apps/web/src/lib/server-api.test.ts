@@ -2,6 +2,8 @@ import { SESSION_COOKIE_NAME } from '@barakah/shared';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { serverGet } from './server-api';
+import { addExpense } from './expense-actions';
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 import { PATH_HEADER } from './signin-path';
 
 const request = vi.hoisted(() => ({
@@ -36,4 +38,20 @@ test('an ended session leads to the sign-in page and back again', async () => {
 test('without a known address it is just the sign-in page', async () => {
   request.headers = new Headers();
   await expect(serverGet('/x', z.object({}))).rejects.toThrow(/redirect \/signin$/);
+});
+
+test('a signed-out expense save returns to the form with the viewed month', async () => {
+  const path = '/ledger/household/expenses/new?m=2026-12-01';
+  request.headers = new Headers({ [PATH_HEADER]: path });
+  await expect(
+    addExpense('ledger', {
+      id: crypto.randomUUID(),
+      spentOn: '2026-12-01',
+      name: 'Tea',
+      amountMinor: 100,
+      paymentMethod: 'cash',
+      planItemId: null,
+      tier: 'need',
+    }),
+  ).rejects.toThrow('redirect /signin?next=' + encodeURIComponent(path));
 });

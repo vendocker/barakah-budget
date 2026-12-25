@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { IncomeLineSchema, type MonthView, MonthViewSchema } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IncomeKind, PrismaClient } from '../src/generated/prisma/client.js';
 import { createHousehold, registerNew, type TestUser, testDb } from './helpers.js';
 import { createTestApp } from './setup-e2e.js';
@@ -192,6 +192,59 @@ describe('planned items', () => {
     });
     const { status } = await view(owner, ledger, '2026-12-01');
     expect(status).toEqual({ ...before, plannedLeft: before.plannedLeft - 10_950 });
+  });
+});
+
+describe('expenses and transfers', () => {
+  beforeAll(() => {
+    vi.setSystemTime(new Date('2026-12-15T06:00:00Z'));
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+  it('counts spending on its date and a transfer on both ledger sides', async () => {
+    await owner
+      .post(`/transfers`, {
+        id: randomUUID(),
+        fromLedgerId: ledger,
+        toLedgerId: hhLedger,
+        amountMinor: 100_000,
+        transferredOn: '2026-12-22',
+      })
+      .expect(201);
+    await owner
+      .post(`/ledgers/${hhLedger}/expenses`, {
+        id: randomUUID(),
+        spentOn: '2026-12-22',
+        name: 'Rice',
+        amountMinor: 65_000,
+        paymentMethod: 'cash',
+        planItemId: null,
+        tier: 'need',
+      })
+      .expect(201);
+    expect((await view(owner, hhLedger, '2026-12-01')).status).toMatchObject({
+      income: 100_000,
+      spent: 65_000,
+      availableNow: 35_000,
+    });
+    expect((await view(owner, ledger, '2026-12-01')).status.income).toBe(-100_000);
+  });
+
+  it('refuses a transfer before the first accessible month of either ledger', async () => {
+    await seedMonth(ledger, '2026-11-01', { goal: 12000 });
+    const res = await owner
+      .post('/transfers', {
+        id: randomUUID(),
+        fromLedgerId: ledger,
+        toLedgerId: hhLedger,
+        amountMinor: 100000,
+        transferredOn: '2026-11-22',
+      })
+      .expect(400);
+    expect(res.body.code).toBe('date_out_of_range');
+    expect(await monthRows(hhLedger, '2026-11-01')).toBe(0);
+    expect((await view(owner, ledger, '2026-11-01')).savingGoalMinor).toBe(12000);
   });
 });
 

@@ -21,9 +21,11 @@ export async function LedgerPage<T = undefined>({
   searchParams,
   load,
   children,
+  showStatusHeader = true,
 }: TabProps & {
   load?: (ledgerId: string, month: string) => Promise<T>;
   children: (tab: { ledger: LedgerSummary; view: MonthView; data: T }) => ReactNode;
+  showStatusHeader?: boolean;
 }) {
   const [{ kind }, { m }, me] = await Promise.all([params, searchParams, getMe()]);
   const ledger = await openLedger(kind);
@@ -37,7 +39,7 @@ export async function LedgerPage<T = undefined>({
   ]);
   return (
     <>
-      <StatusHeader status={view.status} />
+      {showStatusHeader && <StatusHeader status={view.status} />}
       {children({ ledger, view, data })}
     </>
   );

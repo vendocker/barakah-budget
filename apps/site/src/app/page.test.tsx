@@ -96,8 +96,8 @@ describe('landing page', () => {
   });
 
   it.each([
-    ['bn', 'সাদাকা', 'প্রতিদিন খরচ লিখুন', 'নিজের সার্ভারে, আমরা বসিয়ে দেব'],
-    ['en', 'Sadaqah', 'Record spending daily', 'We can set it up on your server'],
+    ['bn', 'সাদাকা', 'নিজের সার্ভারে, আমরা বসিয়ে দেব'],
+    ['en', 'Sadaqah', 'We can set it up on your server'],
   ] as const)('marks each part that is not built yet (%s)', async (locale, ...parts) => {
     const html = await page(locale);
     const marked = html.split('class="landing-soon"').slice(0, -1);
