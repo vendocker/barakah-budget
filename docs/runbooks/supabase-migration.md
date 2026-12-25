@@ -10,15 +10,16 @@ Once: copies every person and every figure from the live app (dev-taki, on Supab
 
 ## What the script does
 
-| Option      | Effect                                                                           |
-| ----------- | -------------------------------------------------------------------------------- |
-| (none)      | copies into a database without people, and compares                              |
-| `--dry-run` | checks everything and says how many rows it would copy; writes nothing           |
-| `--resume`  | goes on with a copy that was stopped, or whose comparison failed; safe to repeat |
+| Option      | Effect                                                                 |
+| ----------- | ---------------------------------------------------------------------- |
+| (none)      | copies into a database without people, and compares                    |
+| `--dry-run` | checks everything and says how many rows it would copy; writes nothing |
+| `--resume`  | goes on with a copy that was stopped, or whose comparison failed       |
 
 - **It stops before writing** when this app would refuse a row, when two people have the same email or phone, or when an account that was never confirmed has entries. It lists all of them, by id. Put them right in the Supabase SQL editor and run it again.
 - **It leaves out** accounts nobody ever confirmed (listed), sessions, invites that are used or expired, and the reminder log older than two days. An email or phone that was never confirmed is left out too (listed): whoever has it could otherwise open that account.
 - **After a green comparison it never runs again** on that database, also not with `--resume`: old figures would replace new ones. The mark is the table `supabase_copy.finished`.
+- **`--resume` adds and corrects, but never deletes.** If something was deleted in the old app between two runs, it goes on failing: empty the database and start anew.
 - Exit code 0 means that every figure agrees. With any other code, do not switch.
 
 ## 1. A week before

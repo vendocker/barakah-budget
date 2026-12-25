@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -9,12 +10,13 @@ const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('fixtures/supabase-source.sql', import.meta.url));
 
 const base = process.env.DATABASE_URL_TEST as string;
-const testDatabase = new URL(base).pathname.slice(1);
+// Of this checkout alone, and short: Postgres cuts names at 63 characters.
+const PREFIX = `barakah_move_${createHash('sha256').update(new URL(base).pathname).digest('hex').slice(0, 12)}`;
 const NAMES = {
-  sourceTemplate: `${testDatabase}_supabase_tpl`,
-  targetTemplate: `${testDatabase}_copy_tpl`,
-  source: `${testDatabase}_supabase`,
-  target: `${testDatabase}_copy`,
+  sourceTemplate: `${PREFIX}_supabase_tpl`,
+  targetTemplate: `${PREFIX}_copy_tpl`,
+  source: `${PREFIX}_supabase`,
+  target: `${PREFIX}_copy`,
 };
 const urlOf = (database: string) => {
   const url = new URL(base);
@@ -397,7 +399,7 @@ describe('migrate-from-supabase', () => {
   });
 
   it('does not take the rows a role may not see for rows that are not there', async () => {
-    const reader = `${testDatabase}_reader`;
+    const reader = `${PREFIX}_reader`;
     const asReader = new URL(SOURCE);
     asReader.username = reader;
     asReader.password = 'reader';
