@@ -318,15 +318,16 @@ html.light .landing-page {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--ui-border);
-  font-size: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 .landing-result-details > div {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
 }
 .landing-result-details svg {
-  flex: none;
   margin-top: 1px;
 }
 .landing-result-details svg,
