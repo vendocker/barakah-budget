@@ -84,9 +84,62 @@ Coolify hands all of these to every container of the service, the mail password 
 
 ## Backups
 
-In the service, open `db` and add a scheduled backup, daily, to an S3-compatible storage **outside this server**. The nightly backup and `restore.sh` of our own servers do not work here.
+The nightly backup and `restore.sh` of our own servers do not work here: Coolify makes the backups. These steps were done on staging with Coolify 4.7.13 and Cloudflare R2, a backup and a restore into an empty database.
 
-**Before real people use it, restore one backup into a second, empty service and look at the data.** Nobody has tried that with Coolify yet.
+### Storage outside this server
+
+1. Make a private bucket for Barakah alone, for example `barakah-database-backup`, and an access key that may read and write objects in **that bucket only**. A key that leaks then opens nothing else.
+2. In Coolify: **Storages → New Storage**, type S3. It must show **Connected**.
+
+For Cloudflare R2:
+
+| Field          | Value                                                                            |
+| -------------- | -------------------------------------------------------------------------------- |
+| Host           | `<account id>.r2.cloudflarestorage.com`, without the bucket name                 |
+| Region         | `auto`; Coolify fills in `us-east-1`                                             |
+| Path-style URL | on                                                                               |
+| Keys           | the _Access Key ID_ and _Secret Access Key_; the "Token value" of R2 is not used |
+
+### Schedule
+
+1. In the service: **Backups → Add Backup**, for `db`. Leave "Databases to back up" empty: Coolify then takes the database of the container.
+2. Open the schedule, choose the storage under **S3 storages** and press **Enable S3**. Choosing it alone is not enough.
+3. Set the frequency and the retention, and save. The time zone is the one the Timezone field shows.
+
+   |            | Frequency                                   | Keep on the server | Keep on S3                           |
+   | ---------- | ------------------------------------------- | ------------------ | ------------------------------------ |
+   | Staging    | `30 */4 * * *` (every 4 hours)              | 3 backups          | 1 day                                |
+   | Production | the same, and one more schedule `0 3 * * *` | 3 backups          | 1 day, and 30 days for the daily one |
+
+   With 1 day alone, a mistake found two days later cannot be undone, so production needs the daily one too. The production row is a plan: it has not been set up yet.
+
+4. Press **Back Up Now**. The new row under **Executions** must say _Success_ and carry the **S3** mark.
+
+Coolify removes old backups after each new one and always keeps the newest, so a schedule that stops does not empty the bucket. After a change of storage, delete the files in the old one yourself.
+
+### Test a restore
+
+**Do this before real people use it**, and again now and then. It does not touch the running app.
+
+1. Under **Executions**, open the newest backup and copy its path (`/data/coolify/backups/…/pg-dump-….dmp`).
+2. In the same environment: **New Resource → PostgreSQL**, the server, **PostgreSQL 17** (the version of `db`). Name it `restore-test-temp`, leave its access **Private**, and start it.
+3. In **that** database: **Backups → Import Backup → Storage**, choose the storage, paste the path, and press **Check File**. The size appears.
+4. Look at the name at the top of the page once more, then **Restore From Storage**. Coolify asks for a confirmation text and your password.
+5. Coolify may close the window without a result, so look yourself. Run this in the **Terminal** of `restore-test-temp` and in that of `db`; it only reads:
+
+   ```bash
+   psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "select table_name, (xpath('//c/text()', query_to_xml(format('select count(*) c from %I.%I', table_schema, table_name), false, true, '')))[1] from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema') order by 1"
+   ```
+
+   The tables are the same, and so are the numbers of rows, except for what people changed after the backup.
+
+6. Delete `restore-test-temp` under **Danger Zone**: it holds a copy of people's data. Turn **Run Docker Cleanup** off there: it removes unused images of the whole server, those of other apps too.
+
+The test on staging was done while nobody had an account there yet. Repeat it once there is real data.
+
+### Restore for real
+
+Nobody has tried a restore over the database of a running service yet. Run a backup first if the database still answers, test the backup you want as above, and ask for help before you import it into `db`: that import cannot be undone.
 
 ## A new version
 
@@ -105,4 +158,4 @@ Coolify replaces the containers right away, so unlike on our own servers the old
 1. Read the log of `migrate`, then of `api`. A missing setting is named there.
 2. Set the earlier `BARAKAH_VERSION` and deploy.
 3. If `migrate` still fails, the database needs a repair first: leave everything as it is and ask for help.
-4. Damaged data comes back from the Coolify backup, not with `restore.sh`.
+4. Damaged data comes back from the Coolify backup, not with `restore.sh`: [Backups](#backups).
