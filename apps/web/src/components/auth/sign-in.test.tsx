@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import type { Locale } from '@barakah/ui/i18n/config';
+import { bn } from '@barakah/ui/i18n/dictionaries';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +68,11 @@ describe('SignIn', () => {
   it('says so when Google sign-in failed', () => {
     show({ googleError: 'google' });
     expect(screen.getByRole('alert').textContent).toBe('Google দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন।');
+  });
+
+  it('points to the other way in when the address has an account already', () => {
+    show({ googleError: 'google_email' });
+    expect(screen.getByRole('alert').textContent).toBe(bn.auth.googleEmailTaken);
   });
 
   it('links to the privacy page', () => {

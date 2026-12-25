@@ -14,7 +14,6 @@ import { PhoneForm } from './phone-form';
 export type SignInProps = Pick<PublicConfig, 'apiUrl' | 'authMode' | 'googleEnabled'> & {
   /** Where to go afterwards; already safe. */
   next: string;
-  /** The person came back from Google without being signed in. */
   /** Why Google sign-in did not work, as the API says it in the address. */
   googleError?: 'google' | 'google_email';
 };

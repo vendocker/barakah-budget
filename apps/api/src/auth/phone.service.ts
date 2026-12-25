@@ -13,9 +13,9 @@ import type { ApiEnv } from '../config/env.schema.js';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
+import { DAY_MS } from './auth-throttler.guard.js';
 import { UsersService } from './users.service.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 /** Before another code can be asked for: the first one is most likely still on its way. */
 const RESEND_AFTER_MS = 60 * 1000;
@@ -70,10 +70,11 @@ export class PhoneService {
       });
       const recent = await tx.phoneCode.findMany({
         where: { phone, expiresAt: { gt: new Date(now) } },
-        select: { expiresAt: true },
+        select: { expiresAt: true, consumedAt: true, attempts: true },
       });
       const justSent = now + CODE_TTL_MS - RESEND_AFTER_MS;
-      if (recent.some((c) => c.expiresAt.getTime() > justSent)) {
+      const works = (c: (typeof recent)[number]) => !c.consumedAt && c.attempts < MAX_ATTEMPTS;
+      if (recent.some((c) => works(c) && c.expiresAt.getTime() > justSent)) {
         throw refuse(
           HttpStatus.TOO_MANY_REQUESTS,
           'code_just_sent',
@@ -107,9 +108,12 @@ export class PhoneService {
     try {
       await this.sms.send(phone, `বারাকাহ বাজেট কোড: ${code}`);
     } catch (err) {
-      // Most likely nobody got this code, so it must not count. What went wrong with the SMS
-      // matters more than a failure to clean up.
-      await this.prisma.phoneCode.deleteMany({ where: { id } }).catch(() => undefined);
+      // Nobody got this code, so it must not count, unless the provider was only slow to answer:
+      // then the SMS may still come. What went wrong with it matters more than a failure to
+      // clean up.
+      if ((err as Error).name !== 'TimeoutError') {
+        await this.prisma.phoneCode.deleteMany({ where: { id } }).catch(() => undefined);
+      }
       throw err;
     }
   }

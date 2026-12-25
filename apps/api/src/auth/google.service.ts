@@ -74,13 +74,12 @@ export class GoogleService {
     });
     if (linked) return linked.user;
 
-    if (
-      !managesMailbox(claims) &&
-      (await this.prisma.user.count({ where: { email: claims.email } })) > 0
-    ) {
+    const user = managesMailbox(claims)
+      ? await this.users.findOrCreateByEmail(claims.email, claims.name, locale)
+      : await this.users.createByEmail(claims.email, claims.name, locale);
+    if (!user) {
       throw new GoogleEmailTakenError('The address has an account, and Google does not manage it');
     }
-    const user = await this.users.findOrCreateByEmail(claims.email, claims.name, locale);
     await this.prisma.oAuthAccount.upsert({
       where: { provider_subject: account },
       create: { ...account, userId: user.id },

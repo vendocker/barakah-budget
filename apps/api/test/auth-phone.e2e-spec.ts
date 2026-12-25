@@ -140,10 +140,12 @@ describe('phone code', () => {
   it('gives no more guesses when several codes are out', async () => {
     const phone = newPhone();
     const first = await codeFor(phone);
-    for (let i = 0; i < 5; i++) await verify(phone.local, wrong(first));
     await aMinuteLater(phone);
-    await codeFor(phone);
+    const second = await codeFor(phone);
+    const neither = ['000000', '000001', '000002'].find((c) => c !== first && c !== second);
+    for (let i = 0; i < 5; i++) await verify(phone.local, neither as string).expect(400);
     await verify(phone.local, first).expect(400);
+    await verify(phone.local, second).expect(400);
   });
 
   it('sends one code a minute to a number, however it is asked for', async () => {
@@ -176,6 +178,27 @@ describe('phone code', () => {
     } finally {
       down.mockRestore();
     }
+    await send(phone.local).expect(204);
+  });
+
+  it('counts a code that may have been sent, although nobody answered', async () => {
+    const phone = newPhone();
+    const slow = vi
+      .spyOn(sms, 'send')
+      .mockRejectedValue(new DOMException('too slow', 'TimeoutError'));
+    try {
+      await send(phone.local).expect(500);
+    } finally {
+      slow.mockRestore();
+    }
+    expect((await send(phone.local).expect(429)).body.code).toBe('code_just_sent');
+  });
+
+  it('sends another code at once when the one before is used up', async () => {
+    const phone = newPhone();
+    await verify(phone.local, await codeFor(phone)).expect(200);
+    const second = await codeFor(phone);
+    for (let i = 0; i < 5; i++) await verify(phone.local, wrong(second)).expect(400);
     await send(phone.local).expect(204);
   });
 
@@ -239,7 +262,9 @@ describe('what SMS can cost', () => {
       const ask = () =>
         request(own.getHttpServer()).post('/api/auth/phone/send').send({ phone: 'x' });
       for (let i = 0; i < 100; i++) expect((await ask()).status).toBe(400);
-      expect((await ask()).status).toBe(429);
+      const refused = await ask();
+      // Not `rate_limited`: that says to wait a minute.
+      expect([refused.status, refused.body.code]).toEqual([429, 'sms_limit_reached']);
       // Signing in with a code that did arrive is still possible.
       await request(own.getHttpServer())
         .post('/api/auth/phone/verify')

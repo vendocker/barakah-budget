@@ -28,7 +28,7 @@ export class ErrorCodeFilter extends BaseExceptionFilter {
 
   /** What went wrong is for the log only. */
   private unexpected(error: unknown): HttpException {
-    this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    this.logger.error(error);
     return new InternalServerErrorException({
       statusCode: 500,
       message: 'Internal server error',
@@ -37,20 +37,27 @@ export class ErrorCodeFilter extends BaseExceptionFilter {
   }
 }
 
-/** A refusal with its code; null when the error is not a refusal. */
+/** An answer with its code; null when the error is not meant for the client. */
 function withCode(error: unknown): HttpException | null {
   if (error instanceof HttpException) {
     const body = error.getResponse();
     if (typeof body === 'object' && 'code' in body) return error;
     const status = error.getStatus();
+    if (status >= 500) return null;
     const details = typeof body === 'string' ? { message: body } : body;
     return new HttpException({ statusCode: status, code: codeFor(status), ...details }, status);
   }
   // From the body parser, before any route: the body was too large, say.
-  const { statusCode, message } = (error ?? {}) as { statusCode?: unknown; message?: string };
+  const { statusCode, message, expose } = (error ?? {}) as {
+    statusCode?: unknown;
+    message?: string;
+    expose?: boolean;
+  };
   if (typeof statusCode !== 'number' || statusCode < 400 || statusCode >= 500) return null;
-  return new HttpException({ statusCode, code: codeFor(statusCode), message }, statusCode);
+  return new HttpException(
+    { statusCode, code: codeFor(statusCode), message: expose === false ? 'Refused' : message },
+    statusCode,
+  );
 }
 
-const codeFor = (status: number): string =>
-  CODES[status] ?? (status < 500 ? 'bad_request' : 'internal');
+const codeFor = (status: number): string => CODES[status] ?? 'bad_request';
