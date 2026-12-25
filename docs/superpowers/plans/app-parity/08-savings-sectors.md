@@ -29,6 +29,19 @@
 4. **Applying the Sunnah template twice:** one family sector, splits family 33.33 / sadaqah 33.33 / investment 33.34, every other non-unallocated sector 0. Test: Task 3 component test against a fake API and Task 2 e2e of the two calls.
 5. **A renamed default sector in English UI:** shows the user's name, not the translation. Test: Task 3 port of `sectorName.test.ts`.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+- [ ] **A sector is deleted while money comes in.** The delete checks the balance, a deposit lands, and the cascade takes it along. Lock the sector row (`FOR UPDATE`) both when deleting it and when writing an entry. Test: Task 2 e2e, both at once.
+- [ ] **Percents added as floats.** Three parts of 33.33, 33.33 and 33.34 must be exactly 100, and 100.01 must be refused. Add hundredths as whole numbers. Test: Task 1 unit test and Task 2 e2e.
+- [ ] **Two partners save a split at the same moment.** Each is at most 100, together they are not. Lock the ledger's sectors first, then add up. Test: Task 2 e2e, both at once.
+- [ ] **A ledger without sectors.** The version before this one still runs while the migration does, and a household made then gets none. `seedSectors` does nothing when the ledger has an unallocated sector, and listing the sectors calls it for a writer when there are none. Test: Task 2 e2e.
+- [ ] **Withdrawing is sent twice,** when only the answer was lost. Send an `id` made by the form, as 07 does (its decision 1). Test: Task 2 e2e.
+- [ ] **The Sunnah template stops halfway:** the family sector is there, the split is not. Applying it again finds the sector and goes on. Test: Task 3 component test, the second call fails once.
+- [ ] **Withdrawing more than a sector holds.** dev-taki allows it. The balance then shows as `−৳`, and the sector cannot be deleted until it is zero. Test: Task 2 e2e.
+- [ ] **An entry in a month far away.** Use `OpenMonthSchema`, as the other tabs do. Test: Task 2 e2e, 400.
+
 ---
 
 ### Task 1: Savings logic in `@barakah/shared`

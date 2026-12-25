@@ -31,6 +31,29 @@
 4. **An expense whose plan item was deleted (null link) and an author who left the household:** both copied as is. Test: Task 1 e2e fixture rows.
 5. **Two Supabase auth users with the same email in different case:** stopped with a clear report before writing anything (this app's email is unique lowercase). Test: Task 1 e2e fixture.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**Before anything is copied**
+
+- [ ] **The connection string is a password.** On the command line it stays in the shell's history and in `ps`. Read it from `SUPABASE_DB_URL`, never print it, and drop `--source` from Task 1. Test: Task 1, an error does not contain it.
+- [ ] **An address nobody confirmed.** In `auth.users` anyone can sign up with someone else's email. If it is copied, the real owner signs in here by link and sees that person's figures. The report lists accounts without `email_confirmed_at` (or `phone_confirmed_at`), and they are not copied without a decision. Test: Task 1 e2e fixture.
+- [ ] **Rows this app would refuse:** months before 2020, control characters in names, texts longer than our limits, amounts of zero. The check before the copy reads them through the schemas of `@barakah/shared` and lists them all, not only the first. Test: Task 1 e2e fixture.
+- [ ] **Empty is not the same as missing.** Supabase may hold `''` for a phone or an email; several people with `''` break our unique index. Store `null`. Test: Task 1 unit test.
+
+**While it runs**
+
+- [ ] **People keep writing.** Read everything in one `REPEATABLE READ` transaction, so that the figures belong together, also in the rehearsal. Test: Task 1 e2e, a row added during the run is not half copied.
+- [ ] **Sectors twice.** 08 seeds them when a ledger is created through the app. The copy writes ledgers directly and must not call that. Test: Task 1 e2e, five sectors per ledger.
+- [ ] **A second run overwrites new entries.** After the switch, `--resume` would put old figures back. It refuses when the target has entries newer than the start of the first run. Test: Task 1 e2e.
+
+**After it**
+
+- [ ] **The rehearsal writes to real people.** Staging then holds their real addresses. Before the copy, point its `SMTP_URL` at a mail catcher and leave `REMINDERS_ENABLED` and SMS off; delete the data afterwards. It is an amanah, not test data. Add this to step 2 of the runbook.
+- [ ] **People are asked to sign in again and think their data is gone.** Tell them before, in the live app: same email, same phone or same Google account. Someone who signs in with another one gets a new, empty budget. Add this to step 1 of the runbook.
+- [ ] **The version before still reads `password_hash`.** Drop the column one release after the code that stopped using it (`docs/database.md`). Test: search the code of the released version.
+
 ---
 
 ### Task 1: The copy script
@@ -43,7 +66,7 @@
 
 **Interfaces:**
 
-- CLI: `pnpm db:migrate-from-supabase --source <SUPABASE_DB_URL> [--dry-run] [--resume]`; target is `DATABASE_URL`.
+- CLI: `pnpm db:migrate-from-supabase [--dry-run] [--resume]`; the source is `SUPABASE_DB_URL`, the target `DATABASE_URL`, both from the environment.
 - `supabase-mapping.mjs` exports one pure function per table, `mapUser(authRow, profileRow)`, `mapHousehold(row)`, … `mapPushSubscription(row)`, each returning the Prisma `create` data; and `ORDER`: users → oauth accounts → households → household members → household invites → ledgers → months → income lines → verdicts → plan items → expenses → transfers → savings sectors → sector entries → month closes → push subscriptions → reminder log.
 - Preflight (before any write): duplicate lowercase emails, phones that are not Bangladeshi E.164, rows violating this app's checks. Any finding → report and exit 1.
 

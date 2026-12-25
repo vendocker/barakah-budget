@@ -30,6 +30,15 @@
 4. **A plan with only one tier, or an empty plan:** one full-width segment; for an empty plan the split card is not rendered. Test: Task 3 unit test of `tierSplit`.
 5. **A sector over its target, or no sector with a target:** the bar is capped at the card width with the full amount still in text; without any target the legend's target entry is hidden. Test: Task 4 unit test of `sectorBars`.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+- [ ] **Twelve months take twelve times as long.** `StatusInputsService.load` makes several queries for each month. Load the range at once and group it in code. Test: Task 1 e2e that counts the queries for 6 and for 12 months.
+- [ ] **The chart and the tab disagree.** Both must come from `computeStatus`; no second sum in SQL. Test: Task 1 e2e compares each month with `MonthView`.
+- [ ] **A range far away.** `to` goes through `OpenMonthSchema`; the months before 2020 it may include are empty, not an error. Test: Task 1 e2e.
+- [ ] **A transfer looks like income.** Moving ৳২০,০০০ into the household raises its income, as in 07. The page of one ledger never adds the figures of another. Test: Task 1 e2e.
+
 ---
 
 ### Task 1: Month summary endpoint

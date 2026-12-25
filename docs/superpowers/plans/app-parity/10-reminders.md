@@ -29,6 +29,25 @@
 4. **Every channel fails (SMTP down):** the claim is released so the next tick retries. Test: Task 2 e2e with a failing fake mailer.
 5. **Reminder time typed as `21:07` or timezone `Mars/Base`:** the time snaps to `21:05` in the UI; the API refuses the zone with 400. Test: Task 1 e2e and Task 3 port of `snapReminderTime` tests.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**Privacy and safety**
+
+- [ ] **The server sends requests wherever a subscription says.** `endpoint` comes from the client, so it could be an address inside our own network. Accept `https` addresses of the known push services only (`fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`), follow no redirects, and send nobody the answer. Test: Task 1 e2e, 400 for `https://localhost/x` and `https://db:5432/`.
+- [ ] **A shared phone keeps getting the reminders of someone who signed out.** Signing out deletes this browser's subscription first. Test: Task 3 unit test.
+- [ ] **A test server reminds real people.** The rehearsal of 12 copies real accounts to staging. Sending needs `REMINDERS_ENABLED=true` in the environment, which only production has. Test: Task 2 unit test, off by default.
+
+**Too many, or none**
+
+- [ ] **Everyone gets a mail they did not ask for.** Email is on by default, as in dev-taki. Each mail links to `/settings/reminders`, says how to turn it off, and has a `List-Unsubscribe` header; otherwise people mark it as spam, and sign-in links then land there too. Test: Task 2 unit test of the mail.
+- [ ] **The first tick after a late deploy** reminds everybody whose time has passed today, all at once. Send in small groups, and stay under the limit of the mail service. Test: Task 2 e2e with more people than one group.
+- [ ] **One slow push service holds up the rest.** Every send has a time limit, and a failure of one person never ends the tick. Test: Task 2 e2e with a sender that never answers.
+- [ ] **The API stops between the claim and the send.** That person gets no reminder that day. This is accepted: better none than two.
+- [ ] **The timezone is changed after today's reminder.** The local date may change with it and allow a second one. Accepted, at most one more.
+- [ ] **Someone who signs in by phone has no email address.** The email switch is not shown, and the job skips it. Test: Task 3 component test.
+
 ---
 
 ### Task 1: Reminder settings and push subscriptions API
