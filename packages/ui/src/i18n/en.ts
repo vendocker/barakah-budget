@@ -242,7 +242,8 @@ export const en = {
     remove: 'Remove',
     leave: 'Leave household',
     removeTitle: (name: string) => `Remove ${name}?`,
-    removeBody: "They will no longer see this household's budget. Their earlier entries stay.",
+    removeBody:
+      "They will no longer see this household's budget. Their earlier entries stay. Invite links nobody has used yet are cancelled too.",
     leaveTitle: 'Leave this household?',
     leaveBody: "You will no longer see this household's budget.",
     leaveLastBody:
@@ -379,6 +380,8 @@ export const en = {
     or: 'or',
     google: 'Continue with Google',
     sendFailed: "Couldn't send the link. Check the email address and try again.",
+    tooManyLinks:
+      'We already sent several links to this address. Look in your inbox and spam folder: each one works for an hour.',
     signOut: 'Sign out',
     signOutFailed: "Couldn't sign out. Check your internet and try again.",
     phoneLabel: 'Phone number',
