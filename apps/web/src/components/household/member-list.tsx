@@ -18,10 +18,13 @@ export function MemberList({
   me,
   household,
   members,
+  onRemoved,
 }: {
   me: string;
   household: { id: string; name: string; ownerId: string };
   members: Member[];
+  /** Someone was removed, which also cancelled the unused invites. */
+  onRemoved: () => void;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -114,6 +117,7 @@ export function MemberList({
           onConfirm={() =>
             run(() => removeMember(household.id, removing.userId), {
               onSuccess: () => {
+                onRemoved();
                 router.refresh();
                 close();
               },

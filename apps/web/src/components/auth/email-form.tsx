@@ -20,7 +20,9 @@ export function EmailForm({ next }: { next: string }) {
     setError(undefined);
     const res = await sendEmailLink(email.trim(), next, locale);
     setState(res.ok ? 'sent' : 'idle');
-    if (!res.ok) setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendFailed);
+    if (res.ok) return;
+    if (res.code === 'too_many_links') setError(t.auth.tooManyLinks);
+    else setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendFailed);
   }
 
   if (state === 'sent') {

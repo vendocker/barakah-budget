@@ -97,6 +97,7 @@ export class HouseholdsService {
         where: { householdId, userId: targetUserId },
       });
       if (count === 0) throw householdError('not_member');
+      await cancelInvites(tx, householdId);
     });
   }
 
@@ -130,6 +131,7 @@ export class HouseholdsService {
           where: { id: householdId },
           data: { ownerId: next.userId },
         });
+        await cancelInvites(tx, householdId);
       }
       await tx.householdMember.delete({
         where: { householdId_userId: { householdId, userId } },
@@ -191,6 +193,14 @@ async function lockHousehold(tx: Tx, householdId: string): Promise<void> {
 async function assertOwner(tx: Tx, userId: string, householdId: string): Promise<void> {
   const owned = await tx.household.count({ where: { id: householdId, ownerId: userId } });
   if (!owned) throw householdError('not_owner');
+}
+
+/**
+ * Unused invites stop working when someone is removed or ownership passes on: whoever went may
+ * still have a link and come back with it, and the owner cannot see which links exist.
+ */
+async function cancelInvites(tx: Tx, householdId: string): Promise<void> {
+  await tx.householdInvite.deleteMany({ where: { householdId, acceptedById: null } });
 }
 
 async function isMember(tx: Tx, userId: string, householdId: string): Promise<boolean> {
