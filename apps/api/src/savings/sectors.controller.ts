@@ -3,9 +3,9 @@ import {
   type AverageSpent,
   type CreateSectorRequest,
   CreateSectorRequestSchema,
-  MonthKeySchema,
   type MoveRequest,
   MoveRequestSchema,
+  OpenMonthSchema,
   type Sector,
   type SectorSplitsRequest,
   SectorSplitsRequestSchema,
@@ -53,7 +53,7 @@ export class SectorsController {
   @Get('average-spent')
   averageSpent(
     @CurrentLedger() { id: ledgerId }: RequestLedger,
-    @Query('month', new ZodValidationPipe(MonthKeySchema)) month: string,
+    @Query('month', new ZodValidationPipe(OpenMonthSchema)) month: string,
   ): Promise<AverageSpent> {
     return this.sectors.averageSpent(ledgerId, month);
   }

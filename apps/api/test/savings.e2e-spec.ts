@@ -514,7 +514,9 @@ describe('entries', () => {
       await user.post(path, body).expect(409).expect(code('id_taken'));
     }
     const twice = randomUUID();
-    await wife.post(move(household), { ...between, outId: twice, inId: twice }).expect(400);
+    for (const inId of [twice, twice.toUpperCase()]) {
+      await wife.post(move(household), { ...between, outId: twice, inId }).expect(400);
+    }
     expect(await db.sectorEntry.count({ where: { sector: { ledgerId: household } } })).toBe(4);
   });
 
@@ -588,6 +590,17 @@ describe('average spending', () => {
     await spend(personal, '2026-10-31', 1_001);
     expect(await average(personal)).toBe(1_501);
     expect(await average(household)).toBeNull();
+    // Money moved between their own ledgers is not spent.
+    await db.transfer.create({
+      data: {
+        fromLedgerId: personal,
+        toLedgerId: household,
+        amountMinor: 50_000,
+        transferredOn: new Date('2026-10-05T00:00:00Z'),
+      },
+    });
+    expect(await average(personal)).toBe(1_501);
+    expect(await average(household)).toBeNull();
   });
 
   it('is only for who can read the ledger, and for a real month', async () => {
@@ -596,6 +609,7 @@ describe('average spending', () => {
     await husband.get(`${path(personal)}?month=${month}`).expect(404);
     await wife.get(path(personal)).expect(400);
     await wife.get(`${path(personal)}?month=2026-11-02`).expect(400);
+    await wife.get(`${path(personal)}?month=0001-01-01`).expect(400);
   });
 });
 

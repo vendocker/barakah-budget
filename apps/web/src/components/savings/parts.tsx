@@ -31,6 +31,7 @@ export function SectorSelect({
 }: {
   label: string;
   sectors: Sector[];
+  /** Undefined when the chosen one is gone: they choose again, so that no money goes elsewhere. */
   value: string | undefined;
   onChange: (id: string) => void;
 }) {
@@ -38,7 +39,8 @@ export function SectorSelect({
   return (
     <Field label={label}>
       {(id) => (
-        <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <Select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+          {value === undefined && <option value="" disabled hidden />}
           {sectors.map((s) => (
             <option key={s.id} value={s.id}>
               {sectorDisplayName(s, t)}

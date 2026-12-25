@@ -33,14 +33,14 @@
 
 Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
 
-- [ ] **A sector is deleted while money comes in.** The delete checks the balance, a deposit lands, and the cascade takes it along. Lock the sector row (`FOR UPDATE`) both when deleting it and when writing an entry. Test: Task 2 e2e, both at once.
-- [ ] **Percents added as floats.** Three parts of 33.33, 33.33 and 33.34 must be exactly 100, and 100.01 must be refused. Add hundredths as whole numbers. Test: Task 1 unit test and Task 2 e2e.
-- [ ] **Two partners save a split at the same moment.** Each is at most 100, together they are not. Lock the ledger's sectors first, then add up. Test: Task 2 e2e, both at once.
-- [ ] **A ledger without sectors.** The version before this one still runs while the migration does, and a household made then gets none. `seedSectors` does nothing when the ledger has an unallocated sector, and listing the sectors calls it for a writer when there are none. Two pages may do that at once, so it locks the ledger row (`FOR UPDATE`) before it looks. Test: Task 2 e2e, two requests at once give five sectors.
-- [ ] **Withdrawing or moving is sent twice,** when only the answer was lost. The form sends ids it made, by the rules of 07's decision 1: one for a withdrawal, two for a move, which writes two entries. Test: Task 2 e2e.
-- [ ] **The Sunnah template stops halfway:** the family sector is there, the split is not. Applying it again finds the sector and goes on. Test: Task 3 component test, the second call fails once.
-- [ ] **Withdrawing or moving more than a sector holds.** The forms refuse it with `savings.overBalance`, as in dev-taki. The API does not check, as in dev-taki, so two partners at once can still go below zero; it then shows as `−৳`, and the sector cannot be deleted until it is zero. Test: Task 3 component test and Task 2 e2e.
-- [ ] **An entry in a month far away.** Use `OpenMonthSchema`, as the other tabs do. Test: Task 2 e2e, 400.
+- [x] **A sector is deleted while money comes in.** The delete checks the balance, a deposit lands, and the cascade takes it along. Lock the sector row (`FOR UPDATE`) both when deleting it and when writing an entry. Test: Task 2 e2e, both at once.
+- [x] **Percents added as floats.** Three parts of 33.33, 33.33 and 33.34 must be exactly 100, and 100.01 must be refused. Add hundredths as whole numbers. Test: Task 1 unit test and Task 2 e2e.
+- [x] **Two partners save a split at the same moment.** Each is at most 100, together they are not. Lock the ledger's sectors first, then add up. Test: Task 2 e2e, both at once.
+- [x] **A ledger without sectors.** The version before this one still runs while the migration does, and a household made then gets none. `seedSectors` does nothing when the ledger has an unallocated sector, and listing the sectors calls it for a writer when there are none. Two pages may do that at once, so it locks the ledger row (`FOR UPDATE`) before it looks. Test: Task 2 e2e, two requests at once give five sectors.
+- [x] **Withdrawing or moving is sent twice,** when only the answer was lost. The form sends ids it made, by the rules of 07's decision 1: one for a withdrawal, two for a move, which writes two entries. Test: Task 2 e2e.
+- [x] **The Sunnah template stops halfway:** the family sector is there, the split is not. Applying it again finds the sector and goes on. Test: Task 3 component test, the second call fails once.
+- [x] **Withdrawing or moving more than a sector holds.** The forms refuse it with `savings.overBalance`, as in dev-taki. The API does not check, as in dev-taki, so two partners at once can still go below zero; it then shows as `−৳`, and the sector cannot be deleted until it is zero. Test: Task 3 component test and Task 2 e2e.
+- [x] **An entry in a month far away.** Use `OpenMonthSchema`, as the other tabs do. Test: Task 2 e2e, 400.
 
 ---
 

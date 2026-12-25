@@ -47,8 +47,7 @@ export function WithdrawForm({ ledgerId, month, sectors, onClose }: MoneyProps) 
   const [problem, setProblem] = useState<string>();
   const amount = useAmount();
   const { entryId, busy, error, save } = useEntrySave(t.savings.saveFailed);
-  // The chosen one may be gone; the list then shows the first.
-  const sector = sectors.find((s) => s.id === sectorId) ?? sectors[0];
+  const sector = sectors.find((s) => s.id === sectorId);
 
   function submit() {
     if (!sector) return setProblem(t.savings.saveFailed);
@@ -112,9 +111,8 @@ export function MoveForm({ ledgerId, month, sectors, onClose }: MoneyProps) {
   const [problem, setProblem] = useState<string>();
   const amount = useAmount();
   const { entryId, pairId, busy, error, save } = useEntrySave(t.savings.saveFailed);
-  // A chosen one may be gone; its list then shows the first.
-  const from = sectors.find((s) => s.id === fromId) ?? sectors[0];
-  const to = sectors.find((s) => s.id === toId) ?? sectors[0];
+  const from = sectors.find((s) => s.id === fromId);
+  const to = sectors.find((s) => s.id === toId);
 
   function submit() {
     if (!from || !to || from === to) return setProblem(t.savings.sameSector);

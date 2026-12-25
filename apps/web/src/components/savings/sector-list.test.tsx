@@ -129,6 +129,8 @@ describe('the sectors', () => {
     });
     expect(screen.getByText('নির্দিষ্ট ভাগ ৳৩,০০০')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+    // The total and the sector.
+    expect(screen.getAllByText('−৳১')).toHaveLength(2);
   });
 
   it('are read-only for a viewer, who can still read the template', async () => {
@@ -364,15 +366,36 @@ describe('money', () => {
     expect(next).not.toContain(first?.[1]);
   });
 
-  it('comes from the sector on screen when the chosen one is gone', async () => {
+  it('never goes to another sector by itself when the chosen one is gone', async () => {
     const { show } = setup();
     await press('টাকা তুলুন');
     await userEvent.selectOptions(select('খাত'), 'un');
     show({ sectors: defaults.filter((x) => x.id !== 'un') });
-    expect(select('খাত').value).toBe('em');
+    expect(select('খাত').value).toBe('');
     await fill('পরিমাণ', '5');
     await press('তোলা লিখে রাখুন');
+    expect(alertText()).toBe('সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+    expect(withdrawMoney).not.toHaveBeenCalled();
+    await userEvent.selectOptions(select('খাত'), 'em');
+    await press('তোলা লিখে রাখুন');
     expect(vi.mocked(withdrawMoney).mock.calls[0]?.[1].sectorId).toBe('em');
+  });
+
+  it('is not moved to another sector when the one to put it in is gone, nor above what there is', async () => {
+    const { show } = setup();
+    await press('সরান');
+    const submit = () =>
+      userEvent.click(screen.getAllByRole('button', { name: 'সরান' }).at(-1) as HTMLElement);
+    await fill('পরিমাণ', '500.01');
+    await submit();
+    expect(alertText()).toBe('এই খাতে এত টাকা নেই (আছে ৳৫০০)।');
+    await fill('পরিমাণ', '500');
+    await userEvent.selectOptions(select('যে খাতে'), 'go');
+    show({ sectors: defaults.filter((x) => x.id !== 'go') });
+    expect(select('যে খাতে').value).toBe('');
+    await submit();
+    expect(alertText()).toBe('দুটি আলাদা খাত বাছুন।');
+    expect(moveMoney).not.toHaveBeenCalled();
   });
 
   it('says when they may not change this ledger any more', async () => {

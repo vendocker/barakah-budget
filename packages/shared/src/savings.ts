@@ -89,6 +89,8 @@ const entry = {
 export const WithdrawRequestSchema = z.object({ id: z.uuid(), sectorId: z.uuid(), ...entry });
 export type WithdrawRequest = z.infer<typeof WithdrawRequestSchema>;
 
+const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 export const MoveRequestSchema = z
   .object({
     /** Of the entry that takes the money out, and of the one that puts it in. */
@@ -98,7 +100,7 @@ export const MoveRequestSchema = z
     toId: z.uuid(),
     ...entry,
   })
-  .refine(({ fromId, toId, outId, inId }) => fromId !== toId && outId !== inId);
+  .refine(({ fromId, toId, outId, inId }) => !sameId(fromId, toId) && !sameId(outId, inId));
 export type MoveRequest = z.infer<typeof MoveRequestSchema>;
 
 /** What a ledger spends in a month, for the emergency fund range; null when nothing is known. */
