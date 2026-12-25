@@ -51,6 +51,7 @@
     "@types/node": "22.20.8",
     "@types/nodemailer": "8.0.2",
     "@types/supertest": "7.2.1",
+    "@types/web-push": "3.6.4",
     "eslint": "9.39.5",
     "supertest": "7.3.2",
     "tsc-watch": "7.2.1",
