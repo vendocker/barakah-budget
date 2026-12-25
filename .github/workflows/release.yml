@@ -36,7 +36,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
         run: echo "prefix=ghcr.io/${OWNER,,}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -44,7 +44,7 @@ jobs:
       - id: source
         name: Find the images staging tested
         run: node scripts/find-release-images.mjs "$GITHUB_SHA" "${{ steps.registry.outputs.prefix }}"
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Retag (no rebuild)
         env:
           PREFIX: ${{ steps.registry.outputs.prefix }}
@@ -72,12 +72,13 @@ jobs:
           } > RELEASE_NOTES.md
       - name: Release assets
         run: cp deploy/.env.example env.example # GitHub renames dot-files on upload
-      - uses: softprops/action-gh-release@v3
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           body_path: RELEASE_NOTES.md
           files: |
             deploy/compose.selfhost.yml
             deploy/Caddyfile
+            deploy/restore.sh
             env.example
 
   deploy-production:
@@ -88,6 +89,21 @@ jobs:
       name: production
       url: https://${{ vars.PRODUCTION_DOMAIN }}
     steps:
+      - name: Check deploy secrets
+        env:
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          PRODUCTION_KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+          PRODUCTION_ENV_FILE: ${{ secrets.PRODUCTION_ENV_FILE }}
+        run: |
+          missing=()
+          for name in PRODUCTION_HOST PRODUCTION_SSH_KEY PRODUCTION_KNOWN_HOSTS PRODUCTION_ENV_FILE; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error title=Production not deployed::Missing secrets in the 'production' environment: ${missing[*]}. See docs/runbooks/github-settings.md."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: ./.github/actions/remote-deploy
         with:

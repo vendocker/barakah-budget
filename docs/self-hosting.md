@@ -6,6 +6,8 @@ title: 'Self-hosting'
 
 Run a released version of Barakah Budget on your own server with Docker. No source code or build tools needed. Self-hosting serves only the app and API on one domain; the landing site and hosted documentation are not included.
 
+> No version has been released yet, so there is nothing to download so far. This guide works from the first release on.
+
 ## Requirements
 
 - A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start)
@@ -15,7 +17,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 ## Install
 
-1. From the [latest release](https://github.com/OWNER/barakah-budget/releases/latest), download `compose.selfhost.yml`, `Caddyfile` and `env.example` into one folder, e.g. `/opt/barakah`.
+1. From the [latest release](https://github.com/vendocker/barakah-budget/releases), download `compose.selfhost.yml`, `Caddyfile`, `restore.sh` and `env.example` into one folder, e.g. `/opt/barakah`.
 2. Create your settings:
 
    ```bash
@@ -23,7 +25,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
    cp env.example .env
    ```
 
-   Edit `.env`: set `BARAKAH_OWNER`, `BARAKAH_VERSION` (the release, e.g. `v1.4.0`), `BARAKAH_DOMAIN`, a long random `POSTGRES_PASSWORD` (`openssl rand -hex 32`), and `SMTP_URL` and `MAIL_FROM` for the sign-in mails. Example for Resend: `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`.
+   Edit `.env`: set `BARAKAH_VERSION` (the release, e.g. `v1.4.0`), `BARAKAH_DOMAIN`, a long random `POSTGRES_PASSWORD` (`openssl rand -hex 32`), and `SMTP_URL` and `MAIL_FROM` for the sign-in mails. Example for Resend: `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`.
 
 3. Start:
 
@@ -61,19 +63,22 @@ The release that replaces passwords with sign-in links needs `SMTP_URL` in `.env
 ## Backup
 
 ```bash
-docker compose -f compose.selfhost.yml exec -T db pg_dump -U barakah barakah | gzip > barakah-$(date +%F).sql.gz
+bash -o pipefail -c 'docker compose -f compose.selfhost.yml exec -T db pg_dump -U barakah barakah | gzip > new-backup.partial' \
+  && mv new-backup.partial "barakah-$(date +%F-%H%M).sql.gz"
 ```
 
-Keep copies **off the server**.
+The file gets its name only when the backup is complete. Keep copies **off the server**, and try a restore now and then: a backup you never restored is a guess.
 
 ## Restore
 
+`restore.sh` is one of the files of the release (step 1 of Install). Run it in the same folder, with the file to go back to:
+
 ```bash
-docker compose -f compose.selfhost.yml stop web api
-gunzip -c barakah-2026-12-18.sql.gz | docker compose -f compose.selfhost.yml exec -T db \
-  sh -c 'dropdb -U barakah --force barakah && createdb -U barakah barakah && psql -q -U barakah barakah'
-docker compose -f compose.selfhost.yml up -d
+ls -lt *.sql.gz
+bash restore.sh <file>.sql.gz
 ```
+
+It checks that the file is a complete backup, loads it next to the running database, and only then switches over. If anything is wrong with the file, your data stays as it is. The database from before the restore is kept in `before-restore-<time>.sql.gz`. The app is down for a moment during the switch, and what people entered after the backup was made is not in the restored database.
 
 ## Troubleshooting
 

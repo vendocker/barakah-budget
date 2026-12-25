@@ -6,7 +6,7 @@ title: 'Restore the database from a backup'
 
 Backups on each server live in `/opt/barakah/backups`:
 
-- `predeploy-<tag>-<time>.sql.gz` — taken before every deploy
+- `predeploy-<tag>-<time>.sql.gz` — taken before every deploy, kept 30 days
 - `nightly-<time>.sql.gz` — every night at 03:15, kept 14 days
 
 > An off-site copy is **required before the real production launch**; until then a lost server means lost backups.
@@ -15,19 +15,14 @@ Backups on each server live in `/opt/barakah/backups`:
 
 ```bash
 cd /opt/barakah
-C="docker compose -f compose.selfhost.yml -f compose.server.yml"
 ls -lt backups | head                                 # pick the dump
 
-BACKUP_LABEL=before-restore $C run --rm backup        # safety copy of the current state
-$C stop web api                                       # stop writes
-
-gunzip -c backups/<file>.sql.gz | $C exec -T db sh -c \
-  'dropdb -U barakah --force barakah && createdb -U barakah barakah && psql -q -v ON_ERROR_STOP=1 -U barakah barakah'
-
-$C run --rm migrate                                   # bring the schema up to the running version
-$C up -d
+bash restore.sh backups/<file>.sql.gz                 # checks it, loads it, switches, starts the app
 curl -fsS "https://$(grep ^BARAKAH_DOMAIN= .env | cut -d= -f2)/api/health"
 ```
+
+`restore.sh` replaces the running database only after the whole file was loaded next to it, and keeps the
+database from before in `before-restore-<time>.sql.gz`. Nothing is changed when the file is missing or damaged.
 
 Record what was restored, from which file, and why, in the incident notes.
 

@@ -6,7 +6,7 @@ title: 'Provision a server'
 
 For a fresh **Ubuntu 24.04 LTS** VPS (staging or production — use separate servers).
 
-1. Point the environment's domain (e.g. `staging.example.com`) at the server's IP.
+1. Point the environment's three domains at the server's IP: the app (`BARAKAH_DOMAIN`, e.g. `app.staging.example.com`), the landing page (`BARAKAH_SITE_DOMAIN`) and the documentation (`BARAKAH_DOCS_DOMAIN`). The deploy checks all three.
 2. Create a deploy key pair on your machine (no passphrase; it goes into GitHub secrets):
 
    ```bash
@@ -22,7 +22,7 @@ For a fresh **Ubuntu 24.04 LTS** VPS (staging or production — use separate ser
    It installs Docker + Compose, creates the `deploy` user with your key, opens only ports 22/80/443, enables automatic security updates, creates `/opt/barakah` (+ `backups/`) and installs the nightly backup cron (03:15, 14 days).
 
 4. Record the host key: `ssh-keyscan -t ed25519 <host>` — compare the fingerprint with the one your provider shows.
-5. Fill in the GitHub Environment (see [github-settings.md](github-settings.md)): host, private key, known-hosts line, `*_ENV_FILE` (from `deploy/.env.example`, with a strong `POSTGRES_PASSWORD` and an `SMTP_URL` for the sign-in mails), and the domain variable.
+5. Fill in the GitHub Environment (see [github-settings.md](github-settings.md)): host, private key, known-hosts line, `*_ENV_FILE` (from `deploy/.env.example`, with the three domains, a strong `POSTGRES_PASSWORD` and an `SMTP_URL` for the sign-in mails), and the domain variable.
 6. Deploy: staging → Actions → **Deploy staging** → Run workflow (`develop`); production → push a release tag.
 7. Check `https://<domain>/api/health` shows the expected version.
 
