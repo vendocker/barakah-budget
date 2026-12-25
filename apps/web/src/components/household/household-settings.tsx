@@ -55,7 +55,7 @@ export function HouseholdSettings({
               <InvitePanel key={household.id} householdId={household.id} />
             )}
             {!runsHousehold && <StartOwnHousehold />}
-            <LeaveButton householdId={household.id} />
+            <LeaveButton householdId={household.id} isLastMember={members.length === 1} />
           </>
         ) : (
           <>

@@ -8,7 +8,10 @@ import { PATH_HEADER, signInPath } from './lib/signin-path';
  */
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname + request.nextUrl.search;
-  if (!request.cookies.has(SESSION_COOKIE_NAME)) {
+  // A redirect here would lose a server action, and the page would only learn that saving failed.
+  // The action itself sends them to sign in (lib/server-api.ts).
+  const isAction = request.headers.has('next-action');
+  if (!isAction && !request.cookies.has(SESSION_COOKIE_NAME)) {
     return NextResponse.redirect(new URL(signInPath(path), request.url));
   }
   // Pages cannot read their own address; they need it to come back after signing in again.

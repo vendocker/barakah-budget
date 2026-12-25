@@ -180,6 +180,21 @@ describe('leaving', () => {
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
+  it('warns the last member that the budget is deleted for good', async () => {
+    setup({ members: members.slice(0, 1) });
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    const dialog = screen.getByRole('alertdialog', { name: 'সংসার ছেড়ে যাবেন?' });
+    expect(dialog.textContent).toContain('চিরতরে মুছে যাবে');
+    expect(within(dialog).getByRole('button', { name: 'হ্যাঁ, মুছে ছেড়ে যাব' })).toBeTruthy();
+  });
+
+  it('does not speak of deleting while others stay', async () => {
+    setup({ members: members.slice(0, 2) });
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(screen.getByRole('alertdialog').textContent).not.toContain('মুছে');
+    expect(button('হ্যাঁ, ছেড়ে যাব')).toBeTruthy();
+  });
+
   it('tells the last partner what to do about the viewers', async () => {
     vi.mocked(leaveHousehold).mockResolvedValue({ ok: false, code: 'last_partner' });
     setup();

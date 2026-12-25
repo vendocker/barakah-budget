@@ -243,8 +243,11 @@ export const en = {
     removeBody: "They will no longer see this household's budget. Their earlier entries stay.",
     leaveTitle: 'Leave this household?',
     leaveBody: "You will no longer see this household's budget.",
+    leaveLastBody:
+      'You are the only member. If you leave, the household and its whole budget are deleted for good. This cannot be undone.',
     confirmRemove: 'Yes, remove',
     confirmLeave: 'Yes, leave',
+    confirmLeaveLast: 'Yes, delete and leave',
     noneTitle: 'Household',
     noneBody: "You're not in a household right now. Your personal account keeps working.",
     startOwnTitle: 'Start your own household',

@@ -10,8 +10,14 @@ import { leaveHousehold } from '../../lib/household-actions';
 import { FormError } from '../auth/parts';
 import { useHouseholdAction } from './use-household-action';
 
-/** Leaves the household, after asking. */
-export function LeaveButton({ householdId }: { householdId: string }) {
+/** Leaves the household, after asking. The last member's leaving deletes it with its budget. */
+export function LeaveButton({
+  householdId,
+  isLastMember,
+}: {
+  householdId: string;
+  isLastMember: boolean;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -32,8 +38,8 @@ export function LeaveButton({ householdId }: { householdId: string }) {
       {asking && (
         <ConfirmDialog
           title={t.household.leaveTitle}
-          body={t.household.leaveBody}
-          confirmLabel={t.household.confirmLeave}
+          body={isLastMember ? t.household.leaveLastBody : t.household.leaveBody}
+          confirmLabel={isLastMember ? t.household.confirmLeaveLast : t.household.confirmLeave}
           busy={busy}
           onConfirm={() =>
             run(() => leaveHousehold(householdId), {
