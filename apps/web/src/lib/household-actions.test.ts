@@ -68,12 +68,23 @@ test('a refusal gives its code and saves nothing', async () => {
 
 test('leaving and skipping end onboarding', async () => {
   fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-  expect(await leaveHousehold(id)).toEqual({ ok: true });
+  expect(await leaveHousehold(id, { deleteIfLast: false })).toEqual({ ok: true });
   expect(saved()).toEqual({ barakah_onboarded: '1' });
   jar.set.mockClear();
   await skipHousehold();
   expect(saved()).toEqual({ barakah_onboarded: '1' });
 });
+
+test.each([true, false])(
+  'leaving tells the API whether deleting was agreed to: %s',
+  async (yes) => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await leaveHousehold(id, { deleteIfLast: yes });
+    const [url, init] = fetchMock.mock.lastCall ?? [];
+    expect(url).toBe(`http://api/api/households/${id}/leave`);
+    expect(JSON.parse(init.body)).toEqual({ deleteIfLast: yes });
+  },
+);
 
 test('inviting gives the token; removing needs no answer', async () => {
   fetchMock.mockResolvedValueOnce(

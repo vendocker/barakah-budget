@@ -313,22 +313,45 @@ describe('POST /households/:id/leave', () => {
     expect(await ownerOf()).toBe(wife.id);
   });
 
-  it('deletes the household, its ledger and its invites when the last member leaves', async () => {
+  it('deletes nothing when the last member did not agree to it', async () => {
+    await wife.post(`/households/${h}/leave`).expect(409).expect(code('last_member'));
+    await wife
+      .post(`/households/${h}/leave`, { deleteIfLast: false })
+      .expect(409)
+      .expect(code('last_member'));
+    expect(await ownerOf()).toBe(wife.id);
+    expect(await roleOf(wife)).toBe('PARTNER');
+    await wife.get(`/ledgers/${ledgerId}`).expect(200);
+  });
+
+  it('only leaves when others stay, whatever was agreed to', async () => {
+    await join(husband, 'partner');
+    await wife.post(`/households/${h}/leave`, { deleteIfLast: true }).expect(204);
+    expect(await ownerOf()).toBe(husband.id);
+    await husband.get(`/ledgers/${ledgerId}`).expect(200);
+  });
+
+  it('refuses an agreement that is not a yes or no', () =>
+    wife.post(`/households/${h}/leave`, { deleteIfLast: 'yes' }).expect(400));
+
+  it('deletes the household, its ledger and its invites when the last member agrees', async () => {
     await inviteToken();
-    await wife.post(`/households/${h}/leave`).expect(204);
+    await wife.post(`/households/${h}/leave`, { deleteIfLast: true }).expect(204);
     expect(await db.household.findUnique({ where: { id: h } })).toBeNull();
     expect(await db.ledger.findUnique({ where: { id: ledgerId } })).toBeNull();
     expect(await db.householdInvite.count({ where: { householdId: h } })).toBe(0);
   });
 
-  it('never leaves a household without its owner when both partners leave at once', async () => {
+  it('keeps the budget with whoever comes second when both partners leave at once', async () => {
     await join(husband, 'partner');
     const both = await Promise.all([
       wife.post(`/households/${h}/leave`),
       husband.post(`/households/${h}/leave`),
     ]);
-    expect(both.map((r) => r.status)).toEqual([204, 204]);
-    expect(await db.household.findUnique({ where: { id: h } })).toBeNull();
+    expect(both.map((r) => r.status).sort()).toEqual([204, 409]);
+    const stayed = both[0].status === 409 ? wife : husband;
+    expect(await ownerOf()).toBe(stayed.id);
+    await stayed.get(`/ledgers/${ledgerId}`).expect(200);
   });
 
   it('never hands the household to someone being removed at that moment', async () => {
@@ -344,7 +367,7 @@ describe('POST /households/:id/leave', () => {
   it('ends cleanly when someone joins while the last member leaves', async () => {
     const token = await inviteToken();
     const [left, joined] = await Promise.all([
-      wife.post(`/households/${h}/leave`),
+      wife.post(`/households/${h}/leave`, { deleteIfLast: true }),
       husband.post(`/invites/${token}/accept`),
     ]);
     expect(left.status).toBe(204);

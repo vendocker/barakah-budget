@@ -49,7 +49,7 @@ test('seedDemo survives the demo user leaving the household, and brings them bac
   await seedDemo(prisma, 'test');
   const { id } = await prisma.household.findFirstOrThrow({ where: { name: DEMO_HOUSEHOLD.name } });
   const demo = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@example.com' } });
-  await new HouseholdsService(prisma as PrismaService).leave(demo.id, id);
+  await new HouseholdsService(prisma as PrismaService).leave(demo.id, id, false);
 
   await seedDemo(prisma, 'test');
   const households = await prisma.household.findMany({
@@ -66,7 +66,7 @@ test('seedDemo leaves a demo user alone who now runs another household', async (
   const { id } = await prisma.household.findFirstOrThrow({ where: { name: DEMO_HOUSEHOLD.name } });
   const demo = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@example.com' } });
   const households = new HouseholdsService(prisma as PrismaService);
-  await households.leave(demo.id, id);
+  await households.leave(demo.id, id, false);
   const own = await households.create(demo.id, 'Own');
 
   await seedDemo(prisma, 'test');
@@ -74,7 +74,7 @@ test('seedDemo leaves a demo user alone who now runs another household', async (
   expect(memberships.map((m) => m.householdId)).toEqual([own.householdId]);
 
   // Back to the usual demo household for whoever runs next.
-  await households.leave(demo.id, own.householdId);
+  await households.leave(demo.id, own.householdId, true);
   await seedDemo(prisma, 'test');
   expect(await prisma.household.findUnique({ where: { id } })).toMatchObject({ ownerId: demo.id });
 });

@@ -7,6 +7,7 @@ const ERRORS = {
   not_owner: [403, 'Only the household owner can do this'],
   name_required: [400, 'A household needs a name'],
   last_partner: [400, 'Remove the remaining members before the last partner leaves'],
+  last_member: [409, 'Leaving as the last member deletes the household; confirm that first'],
   owner_cannot_remove_self: [400, 'The owner cannot remove themselves; leave instead'],
   invalid_invite: [404, 'The invite is invalid, expired or already used'],
   not_member: [404, 'Not a member of this household'],

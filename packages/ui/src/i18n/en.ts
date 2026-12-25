@@ -45,6 +45,8 @@ export const en = {
       'This link no longer works. It has expired or was already used. Ask the person who sent it for a new one.',
     lastPartner:
       'You are the last partner and there are still viewers. Remove the viewers first, or invite another partner.',
+    lastMember:
+      'Everyone else has left, so you are now the only member. Nothing was deleted. Leaving now deletes the household and its whole budget for good.',
     notOwner: 'Only the household owner can do that.',
     notFoundEyebrow: '404',
     notFoundTitle: 'We couldn’t find that page',

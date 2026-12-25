@@ -49,12 +49,17 @@ export function LeaveButton({
           confirmLabel={isLastMember ? t.household.confirmLeaveLast : t.household.confirmLeave}
           busy={busy || checking}
           onConfirm={() =>
-            run(() => leaveHousehold(householdId), {
+            // Agreed to deleting only if the dialog spoke of it.
+            run(() => leaveHousehold(householdId, { deleteIfLast: isLastMember }), {
               onSuccess: () => {
                 router.replace('/');
                 close();
               },
-              onFailure: close,
+              onFailure: () => {
+                close();
+                // Who is there may have changed, and with it what leaving means.
+                router.refresh();
+              },
             })
           }
           onCancel={close}

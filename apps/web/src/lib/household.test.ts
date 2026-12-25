@@ -7,6 +7,7 @@ describe('householdErrorKey', () => {
     ['already_member', 'alreadyPartner'],
     ['invalid_invite', 'invalidInvite'],
     ['last_partner', 'lastPartner'],
+    ['last_member', 'lastMember'],
     ['name_required', 'nameRequired'],
     ['not_owner', 'notOwner'],
     ['owner_cannot_remove_self', 'generic'],

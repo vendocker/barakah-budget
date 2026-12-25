@@ -102,9 +102,10 @@ export class HouseholdsService {
 
   /**
    * Ownership passes to the partner who joined first. The last partner cannot leave viewers behind,
-   * and the last member takes the household with its ledger and invites with them.
+   * and the last member takes the household with its ledger and invites with them, if they agreed to
+   * that: the others may have left without them knowing.
    */
-  async leave(userId: string, householdId: string): Promise<void> {
+  async leave(userId: string, householdId: string, deleteIfLast: boolean): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockHousehold(tx, householdId);
       const household = await tx.household.findUnique({
@@ -118,6 +119,7 @@ export class HouseholdsService {
 
       const others = household.members.filter((m) => m.userId !== userId);
       if (others.length === 0) {
+        if (!deleteIfLast) throw householdError('last_member');
         await tx.household.delete({ where: { id: householdId } });
         return;
       }

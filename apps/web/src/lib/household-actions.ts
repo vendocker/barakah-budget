@@ -5,6 +5,7 @@ import {
   CreatedHouseholdSchema,
   CreatedInviteSchema,
   type HouseholdRole,
+  type LeaveHouseholdRequest,
 } from '@barakah/shared';
 import { cookies } from 'next/headers';
 import type { ApiError } from './api-client';
@@ -75,9 +76,13 @@ export async function removeMember(householdId: string, userId: string): Promise
   return res.ok ? { ok: true } : refused(res);
 }
 
-export async function leaveHousehold(householdId: string): Promise<HouseholdResult> {
+export async function leaveHousehold(
+  householdId: string,
+  body: LeaveHouseholdRequest,
+): Promise<HouseholdResult> {
   const res = await serverRequest(`/households/${encodeURIComponent(householdId)}/leave`, null, {
     method: 'POST',
+    body,
   });
   if (!res.ok) return refused(res);
   // Past onboarding: with no household left, `/` opens the personal ledger.

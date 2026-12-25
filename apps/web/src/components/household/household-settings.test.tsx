@@ -176,7 +176,7 @@ describe('leaving', () => {
     await userEvent.click(button('সংসার ছেড়ে যান'));
     expect(leaveHousehold).not.toHaveBeenCalled();
     await userEvent.click(button('হ্যাঁ, ছেড়ে যাব'));
-    expect(leaveHousehold).toHaveBeenCalledWith('h');
+    expect(leaveHousehold).toHaveBeenCalledWith('h', { deleteIfLast: false });
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
@@ -185,7 +185,9 @@ describe('leaving', () => {
     await userEvent.click(button('সংসার ছেড়ে যান'));
     const dialog = screen.getByRole('alertdialog', { name: 'সংসার ছেড়ে যাবেন?' });
     expect(dialog.textContent).toContain('চিরতরে মুছে যাবে');
-    expect(within(dialog).getByRole('button', { name: 'হ্যাঁ, মুছে ছেড়ে যাব' })).toBeTruthy();
+    vi.mocked(leaveHousehold).mockResolvedValue({ ok: true });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'হ্যাঁ, মুছে ছেড়ে যাব' }));
+    expect(leaveHousehold).toHaveBeenCalledWith('h', { deleteIfLast: true });
   });
 
   it('does not speak of deleting while others stay', async () => {
@@ -201,6 +203,17 @@ describe('leaving', () => {
     expect(router.refresh).toHaveBeenCalled();
     reload({ members: members.slice(0, 1) });
     expect(screen.getByRole('alertdialog').textContent).toContain('চিরতরে মুছে যাবে');
+  });
+
+  it('deletes nothing when the others left at the last moment, and says so', async () => {
+    vi.mocked(leaveHousehold).mockResolvedValue({ ok: false, code: 'last_member' });
+    setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    vi.mocked(router.refresh).mockClear();
+    await userEvent.click(button('হ্যাঁ, ছেড়ে যাব'));
+    expect((await screen.findByRole('alert')).textContent).toContain('এখন শুধু আপনিই আছেন');
+    expect(router.refresh).toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('tells the last partner what to do about the viewers', async () => {
