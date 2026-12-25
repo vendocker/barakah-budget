@@ -26,6 +26,45 @@
 4. **Viewing last month and adding an expense:** the date defaults to that month's first day, not today. Test: Task 2 port of `date.test.ts`.
 5. **An entry by someone who has since left the household:** still shown with their name and `expenses.formerMember`. Test: Task 1 e2e on author names and Task 2 port of `ExpensesPage.test.tsx`.
 
+## What can go wrong
+
+Written after the review of the whole app on 2026-12-25, against the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**Wrong person**
+
+- [ ] **`POST /transfers` is outside `LedgerAccessGuard`,** which only knows ledgers in the URL (`:ledgerId`). Resolve both ids from the body with `LedgerAccessService`, on the server. A ledger the caller cannot read answers 404, as in `README.md`; one they can only read answers 403. The "403 otherwise" in Task 1 means the second case. Test: Task 1 e2e with a stranger's personal ledger, another household, and a partner who was removed.
+- [ ] **A transfer shows one ledger to people who only know the other.** The household sees the name of the person, never the id or the figures of their personal ledger; someone who left the household no longer gets its name (`counterpartName: null`), and the web has words for that. Test: Task 1 e2e, `TransferSideSchema.strict()` for a viewer and for a former partner.
+- [ ] **A viewer opens `/ledger/household/expenses/new` by its address.** They get no form that can only fail. Test: Task 2 component test.
+
+**Wrong date or month**
+
+- [ ] **An entry lands in a month nobody can open.** `viewedMonth` goes from the first opened month to next month, so an expense dated 2016 or 2036 is saved and never seen again, and there is no delete. Limit the date to that range in the form and in the API (400 `date_out_of_range`); for a transfer, to the range of both ledgers. Test: Task 1 e2e for both edges, and for a transfer into a ledger with a later first month.
+- [ ] **A date that does not exist.** `fromDateOnly('2026-02-31')` gives 3 March without an error. There is no date schema yet: use `z.iso.date()`. Test: Task 1 e2e, 400.
+- [ ] **The date is changed to another month while the form is open.** The plan items and the preview belong to the viewed month. Load them again for the new month, or drop the chosen item and hide the preview; the API refuses a `planItemId` whose month is not the month of `spentOn`. Test: Task 1 e2e and Task 2 component test.
+- [ ] **Today is not the same day everywhere.** Shortly after midnight in Dhaka it is still yesterday in UTC. "Today", the default date and the limits use the timezone of the profile. Test: Task 2, `date.test.ts` at 00:30 in `Asia/Dhaka`.
+
+**Two at once, or twice**
+
+- [ ] **The form is sent twice.** `busy` stops a double tap. It does not stop "Could not save", when only the answer was lost, and then trying again: that records the expense or transfer twice. See decision 1. Test: Task 2, two taps send one request.
+- [ ] **The plan item is deleted by the partner while the form is open.** The API answers `plan_item_not_found`; the form keeps what was typed, refreshes the items and says why. Test: Task 2 component test.
+- [ ] **Another household is chosen in a second tab.** The form saves to the ledger it was opened for, by id, not to whichever household the cookie names now. Test: Task 2, the action gets the ledger id of the page.
+
+**Lost work or wrong figures**
+
+- [ ] **The session ends while the form is open.** Saving leads to sign-in and back to `/expenses/new`, with the month (`?m=`). What was typed is lost today; that is accepted. Check by hand: sign out in another tab, then save.
+- [ ] **The verdict is saved, but the expense is not.** Trying again must not ask the four questions again. Test: Task 2 component test.
+- [ ] **The tier in the request differs from the plan item's.** With a `planItemId`, the server takes the tier of the item. Test: Task 1 e2e.
+- [ ] **Moving or spending more than there is.** It is allowed, as warnings never block; income and "available now" can then be below zero and show as `−৳`. Test: Task 1 e2e in `months.e2e-spec.ts` and Task 2 component test.
+
+### Decisions for the three of you
+
+Decide 1 and 3 before Task 1: 1 changes what its routes accept, 3 changes the `Transfer` table. Whatever stays undecided is built as the plan says.
+
+1. **Should trying again be safe?** Entries cannot be edited or deleted, so a double entry stays. Suggested: the form makes a uuid and sends it as the entry's `id`; the same id from the same person in the same ledger answers with the entry that is already there. It is not a visible feature, so it does not break the parity rule.
+2. **What about a typing mistake?** ৳১,৮০০ entered as ৳১৮,০০০ cannot be corrected: dev-taki has no edit or delete, and the amount must be above zero. A transfer can at least be sent back. Suggested: keep parity in this PR, and decide now whether deleting one's own entry is the first improvement after it.
+3. **What happens to a person's history when the household is deleted?** Transfers go with either ledger (cascade). When the last member deletes the household, or an account is deleted, past months of the other ledger change: money that was moved out looks unspent again. Suggested: keep the transfer with an empty other side (`SET NULL`, at least one side set) and `counterpartName: null`. This changes the `Transfer` model of Task 1.
+4. **Can money already spent on something not halal be recorded?** `ClassifySheet` then only offers "back" and "close", so such an expense cannot be saved and the month shows too little spent. That suits a plan; for an expense it is a question for the owner and the scholar review (issue #36). Until then, do what dev-taki does.
+
 ---
 
 ### Task 1: Expenses and transfers API
