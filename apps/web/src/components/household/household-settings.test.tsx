@@ -87,7 +87,7 @@ describe('members', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'হ্যাঁ, সরিয়ে দিন' }));
     expect(removeMember).toHaveBeenCalledWith('h', 'salma');
     await vi.waitFor(() => expect(router.refresh).toHaveBeenCalled());
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
   it('says when removing failed', async () => {

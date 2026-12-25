@@ -7,21 +7,26 @@ import { useI18n } from '@barakah/ui/i18n/client';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Banknote,
   BookOpen,
   Check,
   ChevronDown,
-  CircleAlert,
+  ClipboardList,
   Cloud,
   Code2,
-  HandHeart,
+  Cpu,
+  CreditCard,
+  Heart,
   Landmark,
-  LockKeyhole,
   ShieldAlert,
+  TrendingUp,
   UsersRound,
 } from '@barakah/ui/icons';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 import { LandingCalculator } from './landing-calculator';
+
+const REPOSITORY = 'https://github.com/vendocker/barakah-budget';
 
 const FAQ = {
   bn: [
@@ -29,10 +34,13 @@ const FAQ = {
       '“আমার আয় তো কম, জমানো সম্ভব না”',
       'শুরু হয় ছোট থেকে। অ্যাপ দেখায় কোন খরচটা শখের, সেখান থেকে মাসে ৳৫০০ বাঁচানোও শুরু।',
     ],
-    ['“হিসাব রাখা অনেক ঝামেলা”', 'দিনে ২ মিনিট। রাতে একটা ছোট রিমাইন্ডার আসে, খরচ লিখে দিলেই হলো।'],
+    [
+      '“হিসাব রাখা অনেক ঝামেলা”',
+      'দিনে ২ মিনিট, খরচ লিখে দিলেই হলো। রোজ লেখা আর রাতের রিমাইন্ডার শিগগিরই আসছে।',
+    ],
     [
       '“আমার টাকার তথ্য কার কাছে যাবে?”',
-      'কারও কাছে বিক্রি হয় না, বিজ্ঞাপনে ব্যবহার হয় না। চাইলে নিজের সার্ভারে রাখুন, কোড সবার দেখার জন্য খোলা।',
+      'কারও কাছে বিক্রি হয় না, বিজ্ঞাপনে ব্যবহার হয় না। তবে সার্ভার যিনি চালান, তিনি চাইলে তথ্য পড়তে পারেন। তাই চাইলে নিজের সার্ভারে রাখুন, কোড সবার দেখার জন্য খোলা।',
     ],
     [
       '“এখানে কি সুদের কিছু আছে?”',
@@ -50,11 +58,11 @@ const FAQ = {
     ],
     [
       '“Keeping accounts is too much work.”',
-      'It takes about two minutes a day. A small reminder can help you record what you spent.',
+      'About two minutes a day to write down what you spent. Daily entries and an evening reminder are coming soon.',
     ],
     [
       '“Who can see my financial information?”',
-      'It is not sold or used for advertising. You can self-host it, and the code is public.',
+      'It is not sold or used for advertising. Whoever runs the server can technically read the records, so you may prefer to run your own. The code is public.',
     ],
     [
       '“Is there interest in this app?”',
@@ -123,7 +131,7 @@ const RISKS = {
         'একবারে সর্বোচ্চ ২ লাখ টাকা তোলা যায়; ব্যক্তিগত আমানতকারীরা দুই বছর পর পুরো টাকা তুলতে পারবেন।',
       source: 'Dhaka Tribune · জানুয়ারি ২০২৬',
       href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
-      icon: LockKeyhole,
+      icon: CreditCard,
       tone: 'risk',
     },
     {
@@ -141,7 +149,7 @@ const RISKS = {
       detail: 'নভেম্বর ২০২৬-এ বছরওয়ারি মূল্যস্ফীতি ৭.৯৭%। ১২ মাসের গড় ৮.৬৩%; মজুরি বৃদ্ধির হার ৭.৭১%।',
       source: 'Dhaka Tribune · ডিসেম্বর ২০২৬',
       href: 'https://www.dhakatribune.com/business/426955/inflation-eases-further-in-november-to-7.97%25',
-      icon: ArrowUpRight,
+      icon: TrendingUp,
       tone: 'gold',
     },
     {
@@ -150,8 +158,8 @@ const RISKS = {
       detail:
         'বিশ্বব্যাংক বলছে, ব্যবসায়িক সেবা ও তথ্যপ্রযুক্তির মতো খাতে মাঝারি-শিক্ষিত তরুণ কর্মীরা ঝুঁকির মুখে।',
       source: 'The Daily Star · অক্টোবর ২০২৫ · বিশ্বব্যাংক',
-      href: 'https://tds-images.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
-      icon: Code2,
+      href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
+      icon: Cpu,
       tone: 'blue',
     },
   ],
@@ -172,7 +180,7 @@ const RISKS = {
         'Depositors can withdraw up to Tk 2 lakh at a time; individual depositors can withdraw the full amount after two years.',
       source: 'Dhaka Tribune · January 2026',
       href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
-      icon: LockKeyhole,
+      icon: CreditCard,
       tone: 'risk',
     },
     {
@@ -192,7 +200,7 @@ const RISKS = {
         'November 2026 year-over-year inflation was 7.97%. The 12-month average was 8.63%; wage growth was 7.71%.',
       source: 'Dhaka Tribune · December 2026',
       href: 'https://www.dhakatribune.com/business/426955/inflation-eases-further-in-november-to-7.97%25',
-      icon: ArrowUpRight,
+      icon: TrendingUp,
       tone: 'gold',
     },
     {
@@ -201,19 +209,16 @@ const RISKS = {
       detail:
         'The World Bank says moderately educated young workers in business services and IT are vulnerable.',
       source: 'The Daily Star · October 2025 · World Bank',
-      href: 'https://tds-images.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
-      icon: Code2,
+      href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
+      icon: Cpu,
       tone: 'blue',
     },
   ],
 } as const;
 
-const PRICES = [
-  { months: 1, bn: '১ মাস', en: '1 month', price: 200 },
-  { months: 3, bn: '৩ মাস', en: '3 months', price: 500 },
-  { months: 6, bn: '৬ মাস', en: '6 months', price: 1000 },
-  { months: 12, bn: '১ বছর', en: '1 year', price: 2000 },
-] as const;
+function Soon({ bn }: { bn: boolean }) {
+  return <span className="landing-soon">{bn ? 'শিগগিরই আসছে' : 'Coming soon'}</span>;
+}
 
 function Accordion({
   items,
@@ -265,11 +270,23 @@ function Accordion({
   );
 }
 
+function Checks({ items }: { items: readonly string[] }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>
+          <Check size={17} aria-hidden="true" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: string }) {
   const { locale } = useI18n();
   const bn = locale === 'bn';
-  const [months, setMonths] = useState(12);
-  const plan = PRICES.find((price) => price.months === months) ?? PRICES[3];
+  const startUrl = `${appUrl}/signin`;
   const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-US');
   const copy = {
     nav: bn ? 'অ্যাপ খুলুন' : 'Open app',
@@ -320,20 +337,18 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     saved: bn ? 'জমা' : 'Saved',
     categories: bn ? 'জরুরি ৬৮% · প্রয়োজনীয় ২৪% · শখের ৮%' : 'Essential 68% · Needed 24% · Wants 8%',
     phone: bn
-      ? 'ফোনে অ্যাপের মতো চলে, ইনস্টল করতে Play Store লাগে না'
-      : 'Works like an app on your phone. No Play Store install needed.',
+      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, ইনস্টল করতে হয় না'
+      : 'Sample view. Works in the browser of your phone, tablet or computer. Nothing to install.',
     openSource: bn ? 'ওপেন সোর্স, নিজের সার্ভারে ফ্রি' : 'Open source, free to self-host',
     openSourceBody: bn
-      ? 'পুরো কোড সবার জন্য খোলা। এক কমান্ডে নিজের সার্ভারে বসান, তথ্য থাকে শুধু আপনার কাছে।'
+      ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, তথ্য থাকে শুধু আপনার কাছে।'
       : 'The code is public. Run it on your own server and keep your data there.',
     cloud: bn ? 'অথবা আমাদের ক্লাউডে' : 'Or use our cloud',
-    cloudBody: bn
-      ? 'সার্ভারের ঝামেলা নেই, মাসে ৳২০০ থেকে।'
-      : 'No server to manage, from ৳200 per month.',
+    cloudBody: bn ? 'সার্ভারের ঝামেলা নেই, আমরা চালাই।' : 'No server to manage; we run it for you.',
     journeyEyebrow: bn ? 'লাভ কী?' : 'What can it lead to?',
     journeyTitle: bn ? 'সঞ্চয় থেকে শেখা, শেখা থেকে স্বাধীনতা' : 'Save, learn and build independence',
     journeyLead: bn
-      ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় রাখবেন, কীভাবে বাড়াবেন, তা শিখুন বিনা পয়সায়।'
+      ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় নিরাপদ, কীভাবে বাড়ে, তা শেখার শুরু এখান থেকেই।'
       : 'Savings can be a starting point. Learn how to keep money safe and grow your skills.',
     biniyog: bn ? 'ব্যবসায় হালাল বিনিয়োগ শিখতে' : 'Learn about halal investing in business',
     biniyogBy: bn
@@ -350,24 +365,22 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     priceEyebrow: bn ? 'দাম' : 'Pricing',
     priceTitle: bn ? 'যেভাবে সুবিধা, সেভাবে নিন' : 'Choose what works for you',
     priceLead: bn
-      ? 'যা দেবেন আর যা পাবেন, সব এখানেই লেখা। লুকানো খরচ নেই।'
-      : 'What you pay and what you get are listed here. No hidden costs.',
-    easy: bn ? 'সবচেয়ে সহজ' : 'The simplest option',
+      ? 'অ্যাপটা এখন ফ্রি। কিছুর জন্য টাকা নিলে তার আগেই দাম এখানে লেখা থাকবে, লুকানো খরচ ছাড়া।'
+      : 'The app is free today. If anything costs money later, the price will be here first, with nothing hidden.',
+    cloudPlan: bn ? 'ক্লাউড' : 'Cloud',
     cloudDesc: bn ? 'আমরা চালাই, আপনি শুধু ব্যবহার করেন' : 'We run it; you just use it',
-    perMonth: bn ? 'মাসে' : 'per month',
     cloudChecks: bn
-      ? ['সব ফিচার, সংসারের সবাই একসাথে', 'নিয়মিত ব্যাকআপ আর আপডেট']
-      : ['All features for your household', 'Regular backups and updates'],
-    start: bn ? 'bKash / Nagad দিয়ে শুরু করুন' : 'Get started with bKash / Nagad',
+      ? ['সংসারের সবাই একসাথে', 'নিয়মিত ব্যাকআপ আর আপডেট']
+      : ['Your whole household together', 'Regular backups and updates'],
     setupTitle: bn ? 'নিজের সার্ভারে, আমরা বসিয়ে দেব' : 'We can set it up on your server',
-    once: bn ? 'একবারই' : 'one time',
+    setupDesc: bn ? 'সার্ভারের ভাড়া আপনার নিজের' : 'You pay your server provider directly',
     setupChecks: bn
-      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দিই', 'তথ্য শুধু আপনার সার্ভারে']
-      : ['We set it up on your cloud server', 'Your data stays on your server'],
-    serverCost: bn ? 'সার্ভারের ভাড়া আপনার নিজের।' : 'You pay your server provider directly.',
-    order: bn ? 'সেটআপ অর্ডার করুন' : 'Ask about setup',
+      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দেব', 'তথ্য শুধু আপনার সার্ভারে']
+      : ['We will set it up on your cloud server', 'Your data stays on your server'],
     selfHost: bn ? 'নিজে বসান' : 'Self-host it',
     selfHostBody: bn ? 'যাঁরা সার্ভার চালাতে জানেন' : 'For people comfortable running a server',
+    selfHostCheck: bn ? 'কোড আর বসানোর নির্দেশিকা খোলা' : 'Public code and a setup guide',
+    today: bn ? 'এখন' : 'today',
     forever: bn ? 'চিরকাল' : 'forever',
     github: bn ? 'GitHub-এ দেখুন' : 'View on GitHub',
     finalTitle: bn ? (
@@ -389,7 +402,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     freeStart: bn ? 'ফ্রি শুরু করুন' : 'Start for free',
     documentation: bn ? 'ডকুমেন্টেশন' : 'Documentation',
     privacy: bn ? 'গোপনীয়তা' : 'Privacy',
-    contact: bn ? 'যোগাযোগ' : 'Contact',
+    contact: bn ? 'GitHub-এ জানান' : 'Report on GitHub',
     disclaimer: bn
       ? 'বারাকাহ বাজেট একটা হিসাবের অ্যাপ। এটা কোনো ব্যাংক না, টাকা রাখে না, আর বিনিয়োগের পরামর্শ দেয় না।'
       : 'Barakah Budget is a budgeting app. It is not a bank, does not hold money and does not provide investment advice.',
@@ -411,7 +424,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
         </Link>
         <nav className="landing-nav" aria-label={bn ? 'প্রধান নেভিগেশন' : 'Main navigation'}>
           <LanguageSwitcher />
-          <Link href={`${appUrl}/login`} className="landing-header-cta">
+          <Link href={startUrl} className="landing-header-cta">
             {copy.nav}
           </Link>
         </nav>
@@ -422,7 +435,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
           <p className="landing-eyebrow">{copy.heroEyebrow}</p>
           <h1 id="landing-hero-title">{copy.heroTitle}</h1>
           <p className="landing-lead">{copy.heroBody}</p>
-          <LandingCalculator />
+          <LandingCalculator startUrl={startUrl} />
         </section>
         <div className="landing-divider" />
 
@@ -459,59 +472,66 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
           <p className="landing-eyebrow">{copy.practicesEyebrow}</p>
           <h2 id="landing-practices-title">{copy.practicesTitle}</h2>
           <p className="landing-lead">{copy.practicesLead}</p>
-          <div className="landing-practice-grid">
-            {PRACTICES[locale].map(([title, body], index) => (
-              <article className="landing-card landing-practice" key={title}>
-                <span className={`landing-icon practice-icon-${index}`} aria-hidden="true">
-                  {index === 0 ? (
-                    <Check size={20} />
-                  ) : index === 1 ? (
-                    <Landmark size={20} />
-                  ) : index === 2 ? (
-                    <HandHeart size={20} />
-                  ) : (
-                    <UsersRound size={20} />
-                  )}
-                </span>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-          <div
-            className="landing-phone"
-            aria-label={bn ? 'বারাকাহ বাজেট অ্যাপের নমুনা' : 'Barakah Budget app preview'}
-          >
-            <div className="phone-date">{copy.month}</div>
-            <div className="phone-balance">
-              <span>{copy.spendable}</span>
-              <strong>৳{number(12_450)}</strong>
-              <div className="phone-stats">
-                <span>
-                  {copy.income}
-                  <b>৳{number(45_000)}</b>
-                </span>
-                <span>
-                  {copy.expense}
-                  <b>৳{number(19_350)}</b>
-                </span>
-                <span>
-                  {copy.saved}
-                  <b>৳{number(3_000)}</b>
-                </span>
-              </div>
-              <div className="phone-saving-bar">
-                <i />
-              </div>
+          <div className="landing-practice-body">
+            <div className="landing-practice-grid">
+              {PRACTICES[locale].map(([title, body], index) => (
+                <article className="landing-card landing-practice" key={title}>
+                  <span className={`landing-icon practice-icon-${index}`} aria-hidden="true">
+                    {index === 0 ? (
+                      <ClipboardList size={20} />
+                    ) : index === 1 ? (
+                      <Banknote size={20} />
+                    ) : index === 2 ? (
+                      <Heart size={20} />
+                    ) : (
+                      <UsersRound size={20} />
+                    )}
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                  {/* Savings sectors come with plan 08. */}
+                  {index === 2 && <Soon bn={bn} />}
+                </article>
+              ))}
             </div>
-            <div className="phone-categories">
-              <i />
-              <i />
-              <i />
+            <div className="landing-preview">
+              <div
+                className="landing-phone"
+                role="group"
+                aria-label={bn ? 'বারাকাহ বাজেট অ্যাপের নমুনা' : 'Barakah Budget app preview'}
+              >
+                <div className="phone-date">{copy.month}</div>
+                <div className="phone-balance">
+                  <span>{copy.spendable}</span>
+                  <strong>৳{number(12_450)}</strong>
+                  <div className="phone-stats">
+                    <span>
+                      {copy.income}
+                      <b>৳{number(45_000)}</b>
+                    </span>
+                    <span>
+                      {copy.expense}
+                      <b>৳{number(19_350)}</b>
+                    </span>
+                    <span>
+                      {copy.saved}
+                      <b>৳{number(3_000)}</b>
+                    </span>
+                  </div>
+                  <div className="phone-saving-bar">
+                    <i />
+                  </div>
+                </div>
+                <div className="phone-categories">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <p>{copy.categories}</p>
+              </div>
+              <p className="landing-phone-caption">{copy.phone}</p>
             </div>
-            <p>{copy.categories}</p>
           </div>
-          <p className="landing-phone-caption">{copy.phone}</p>
           <div className="landing-models">
             <article className="landing-card landing-model">
               <Code2 size={22} aria-hidden="true" />
@@ -563,7 +583,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
         </section>
         <div className="landing-divider" />
 
-        <section className="landing-section" aria-labelledby="landing-faq-title">
+        <section className="landing-section landing-faq" aria-labelledby="landing-faq-title">
           <p className="landing-eyebrow">{copy.faqEyebrow}</p>
           <h2 id="landing-faq-title">{copy.faqTitle}</h2>
           <Accordion items={FAQ[locale]} locale={locale} />
@@ -572,6 +592,8 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               <li key={step}>
                 <strong>{(index + 1).toLocaleString(bn ? 'bn-BD' : 'en-US')}</strong>
                 <span>{step}</span>
+                {/* The Expenses tab comes with plan 07. */}
+                {index === 2 && <Soon bn={bn} />}
               </li>
             ))}
           </ol>
@@ -582,118 +604,49 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
           <p className="landing-eyebrow">{copy.priceEyebrow}</p>
           <h2 id="landing-price-title">{copy.priceTitle}</h2>
           <p className="landing-lead">{copy.priceLead}</p>
-          <article className="landing-card landing-plan landing-plan-cloud">
-            <span className="landing-popular">{copy.easy}</span>
-            <h3>{copy.cloud}</h3>
-            <p>{copy.cloudDesc}</p>
-            <div
-              className="landing-price-switch"
-              role="group"
-              aria-label={bn ? 'মেয়াদ নির্বাচন' : 'Choose a plan duration'}
-            >
-              {PRICES.map((option) => (
-                <Button
-                  key={option.months}
-                  aria-pressed={months === option.months}
-                  onClick={() => setMonths(option.months)}
-                  variant="ghost"
-                >
-                  {bn ? option.bn : option.en}
-                </Button>
-              ))}
-            </div>
-            <div className="landing-price">
-              <strong>৳{plan.price.toLocaleString(bn ? 'bn-BD' : 'en-US')}</strong>
-              <span>
-                /{' '}
-                {months === 12
-                  ? bn
-                    ? 'বছর'
-                    : 'year'
-                  : bn
-                    ? `${months.toLocaleString('bn-BD')} মাস`
-                    : `${months} months`}{' '}
-                ·{' '}
-                {months === 12
-                  ? `${bn ? 'মাসে' : 'about'} ৳${Math.round(plan.price / 12).toLocaleString(bn ? 'bn-BD' : 'en-US')}`
-                  : ''}
-              </span>
-            </div>
-            <ul>
-              {copy.cloudChecks.map((item) => (
-                <li key={item}>
-                  <Check size={17} aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <Link href={`${appUrl}/signin`} className="landing-button">
-              {copy.start}
-            </Link>
-          </article>
-          <article className="landing-card landing-plan">
-            <h3>{copy.setupTitle}</h3>
-            <p>
-              {bn
-                ? 'একবার টাকা, তারপর আর কোনো খরচ নেই'
-                : 'One payment, then no recurring setup fee'}
-            </p>
-            <div className="landing-price">
-              <strong>৳{number(1000)}</strong>
-              <span>{copy.once}</span>
-            </div>
-            <ul>
-              {copy.setupChecks.map((item) => (
-                <li key={item}>
-                  <Check size={17} aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="landing-plan-note">{copy.serverCost}</p>
-            <a
-              href="https://github.com/vendocker/barakah-budget/issues/new"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="landing-button landing-button-secondary"
-            >
-              {copy.order}
-            </a>
-          </article>
-          <article className="landing-card landing-plan">
-            <h3>{copy.selfHost}</h3>
-            <p>{copy.selfHostBody}</p>
-            <div className="landing-price">
-              <strong>{bn ? 'ফ্রি' : 'Free'}</strong>
-              <span>{copy.forever}</span>
-            </div>
-            <ul>
-              <li>
-                <Check size={17} aria-hidden="true" />
-                {bn ? 'GitHub থেকে এক কমান্ডে ইনস্টল' : 'Install from GitHub with one command'}
-              </li>
-            </ul>
-            <a
-              href="https://github.com/vendocker/barakah-budget"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="landing-button landing-button-secondary"
-            >
-              {copy.github}
-            </a>
-          </article>
-          <p className="landing-payment-note">
-            <CircleAlert size={17} aria-hidden="true" />
-            {bn
-              ? 'টাকা পাঠানোর আগে দেখবেন কাকে, কত, কী জন্য পাঠাচ্ছেন।'
-              : 'Before sending money, confirm who receives it, how much and what it is for.'}
-          </p>
+          <div className="landing-plans">
+            <article className="landing-card landing-plan landing-plan-ready">
+              <h3>{copy.cloudPlan}</h3>
+              <p>{copy.cloudDesc}</p>
+              <div className="landing-price">
+                <strong>{bn ? 'ফ্রি' : 'Free'}</strong>
+                <span>{copy.today}</span>
+              </div>
+              <Checks items={copy.cloudChecks} />
+              <Link href={startUrl} className="landing-button">
+                {copy.freeStart}
+              </Link>
+            </article>
+            <article className="landing-card landing-plan">
+              <h3>{copy.setupTitle}</h3>
+              <p>{copy.setupDesc}</p>
+              <Checks items={copy.setupChecks} />
+              <Soon bn={bn} />
+            </article>
+            <article className="landing-card landing-plan">
+              <h3>{copy.selfHost}</h3>
+              <p>{copy.selfHostBody}</p>
+              <div className="landing-price">
+                <strong>{bn ? 'ফ্রি' : 'Free'}</strong>
+                <span>{copy.forever}</span>
+              </div>
+              <Checks items={[copy.selfHostCheck]} />
+              <a
+                href={REPOSITORY}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="landing-button landing-button-secondary"
+              >
+                {copy.github}
+              </a>
+            </article>
+          </div>
         </section>
 
         <section className="landing-final" aria-labelledby="landing-final-title">
           <h2 id="landing-final-title">{copy.finalTitle}</h2>
           <p>{copy.finalBody}</p>
-          <Link href={`${appUrl}/signin`} className="landing-button">
+          <Link href={startUrl} className="landing-button">
             {copy.freeStart}
             <ArrowDownRight size={18} aria-hidden="true" />
           </Link>
@@ -702,29 +655,15 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
       <footer className="landing-footer">
         <nav aria-label={bn ? 'প্রয়োজনীয় লিংক' : 'Helpful links'}>
           <Link href={docsUrl}>{copy.documentation}</Link>
-          <a
-            href="https://github.com/vendocker/barakah-budget"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href={REPOSITORY} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
-          <a
-            href="https://github.com/vendocker/barakah-budget/blob/develop/SECURITY.md"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy.privacy}
-          </a>
-          <a
-            href="https://github.com/vendocker/barakah-budget/issues/new"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link href={`${appUrl}/privacy`}>{copy.privacy}</Link>
+          <a href={`${REPOSITORY}/issues/new/choose`} target="_blank" rel="noopener noreferrer">
             {copy.contact}
           </a>
         </nav>
-        <p id="privacy">{copy.disclaimer}</p>
+        <p>{copy.disclaimer}</p>
       </footer>
     </div>
   );

@@ -17,6 +17,8 @@
 - Payment methods exactly `cash`, `bkash`, `nagad`, `bank`, `card` (labels `নগদ`, `bKash`, `Nagad`, `ব্যাংক`, `কার্ড` from dev-taki copy).
 - Expenses are add-only in dev-taki's UI: no edit or delete routes are added.
 - A transfer needs write access to both ledgers (the personal owner who is a partner), is add-only, and never links two personal ledgers or a ledger to itself.
+- The landing page marks what this plan builds as "Coming soon". Take that away in this pull request, in
+  `apps/site/src/components/landing/landing-page.tsx`: the Expenses tab (step 3 of "প্রতিদিন খরচ লিখুন" and the FAQ answer about daily entries).
 
 ## Review Focus
 
