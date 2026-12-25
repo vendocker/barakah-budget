@@ -14,6 +14,7 @@ export function ConfirmDialog({
   body,
   confirmLabel,
   busy,
+  locked,
   onConfirm,
   onCancel,
 }: {
@@ -21,15 +22,18 @@ export function ConfirmDialog({
   body: string;
   confirmLabel: string;
   busy?: boolean;
+  /** It is under way: too late to call it off. */
+  locked?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   const bodyId = useId();
+  const cancel = () => !locked && onCancel();
 
   return (
-    <Sheet role="alertdialog" labelledBy={titleId} describedBy={bodyId} onClose={onCancel}>
+    <Sheet role="alertdialog" labelledBy={titleId} describedBy={bodyId} onClose={cancel}>
       <div>
         <h2 id={titleId} className="font-sans text-xl font-semibold text-heading">
           {title}
@@ -39,7 +43,13 @@ export function ConfirmDialog({
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="outline" onClick={onCancel}>
+        <Button
+          variant="outline"
+          // Not `disabled`: the focus may be on it.
+          aria-disabled={locked || undefined}
+          className="aria-disabled:opacity-50"
+          onClick={cancel}
+        >
           {t.common.cancel}
         </Button>
         <Button onClick={onConfirm} disabled={busy}>

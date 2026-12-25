@@ -73,7 +73,7 @@ function LineRow({
         <IncomeForm
           line={line}
           submitLabel={t.income.save}
-          onSubmit={(draft) => updateIncomeLine(ledgerId, line.id, draft)}
+          onSubmit={(_, changes) => updateIncomeLine(ledgerId, line.id, changes)}
           onDelete={() => deleteIncomeLine(ledgerId, line.id)}
           onClose={close}
         />

@@ -114,6 +114,7 @@ export function MemberList({
           body={t.household.removeBody}
           confirmLabel={t.household.confirmRemove}
           busy={busy}
+          locked={busy}
           onConfirm={() =>
             run(() => removeMember(household.id, removing.userId), {
               onSuccess: () => {

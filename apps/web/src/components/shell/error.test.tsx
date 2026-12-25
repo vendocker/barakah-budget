@@ -11,6 +11,8 @@ test('the error screen does not assume a household', () => {
       <AppError error={null} retry={() => {}} />
     </I18nProvider>,
   );
-  expect(markup).toContain('Could not load this month.');
+  // It also stands in for the settings and an invite, which have no month.
+  expect(markup).toContain('Could not load this page.');
+  expect(markup).toMatch(/<a[^>]*href="\/"/);
   expect(markup).not.toContain('household');
 });

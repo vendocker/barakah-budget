@@ -24,17 +24,20 @@ export function IncomeForm({
 }: {
   line?: IncomeLine;
   submitLabel: string;
-  onSubmit: (draft: IncomeDraft) => Promise<SaveResult>;
+  /** `changes` is what differs from `line`: someone else may have changed the rest meanwhile. */
+  onSubmit: (draft: IncomeDraft, changes: Partial<IncomeDraft>) => Promise<SaveResult>;
   onDelete?: () => Promise<SaveResult>;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const [label, setLabel] = useState(line?.label ?? '');
-  const [amount, setAmount] = useState(line ? amountText(line.amountMinor) : '');
-  const [kind, setKind] = useState<IncomeKind>(line?.kind ?? 'exact');
+  /** What the form started with: `line` may change under it. */
+  const [saved] = useState(line);
+  const [label, setLabel] = useState(saved?.label ?? '');
+  const [amount, setAmount] = useState(saved ? amountText(saved.amountMinor) : '');
+  const [kind, setKind] = useState<IncomeKind>(saved?.kind ?? 'exact');
   const [problem, setProblem] = useState<'label' | 'amount'>();
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -43,7 +46,14 @@ export function IncomeForm({
     const parsed = parseAmount(amount);
     setProblem(!name ? 'label' : !parsed.ok ? 'amount' : undefined);
     if (!name || !parsed.ok) return;
-    save(() => onSubmit({ label: name, amountMinor: parsed.value, kind }), onClose);
+    const draft = { label: name, amountMinor: parsed.value, kind };
+    const changes = {
+      ...(name !== saved?.label && { label: name }),
+      ...(parsed.value !== saved?.amountMinor && { amountMinor: parsed.value }),
+      ...(kind !== saved?.kind && { kind }),
+    };
+    if (Object.keys(changes).length === 0) return onClose();
+    save(() => onSubmit(draft, changes), onClose);
   }
 
   const noName = problem === 'label' && !label.trim();
@@ -109,7 +119,7 @@ export function IncomeForm({
           </button>
         ))}
       </div>
-      {failed && <FormError>{t.income.saveFailed}</FormError>}
+      {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.income.saveFailed}</FormError>}
       <div className="grid grid-cols-2 gap-2.5">
         <Button
           variant="outline"
