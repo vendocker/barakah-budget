@@ -33,7 +33,10 @@ const FAQ = {
       '“আমার আয় তো কম, জমানো সম্ভব না”',
       'শুরু হয় ছোট থেকে। অ্যাপ দেখায় কোন খরচটা শখের, সেখান থেকে মাসে ৳৫০০ বাঁচানোও শুরু।',
     ],
-    ['“হিসাব রাখা অনেক ঝামেলা”', 'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। রাতের রিমাইন্ডার শিগগিরই আসছে।'],
+    [
+      '“হিসাব রাখা অনেক ঝামেলা”',
+      'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। ভুলে গেলে রাতের রিমাইন্ডার আসবে, ইমেইলে বা ফোনে।',
+    ],
     [
       '“আমার টাকার তথ্য কার কাছে যাবে?”',
       'কারও কাছে বিক্রি হয় না, বিজ্ঞাপনে ব্যবহার হয় না। তবে সার্ভার যিনি চালান, তিনি চাইলে তথ্য পড়তে পারেন। তাই চাইলে নিজের সার্ভারে রাখুন, কোড সবার দেখার জন্য খোলা।',
@@ -54,7 +57,7 @@ const FAQ = {
     ],
     [
       '“Keeping accounts is too much work.”',
-      'It takes little time: just write down what you spent. An evening reminder is coming soon.',
+      'It takes little time: just write down what you spent. If you forget, an evening reminder comes by email or on your phone.',
     ],
     [
       '“Who can see my financial information?”',

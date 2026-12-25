@@ -1,10 +1,12 @@
 import type { LedgerSummary } from '@barakah/shared';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { browserApi } from '../../lib/browser-api';
+import { unsubscribePush } from '../../lib/push';
 import { selectHousehold } from '../../lib/select-household';
 import { ledgerTarget, saveLocale, signOut } from './menu-actions';
 
 vi.mock('../../lib/browser-api', () => ({ browserApi: vi.fn() }));
+vi.mock('../../lib/push', () => ({ unsubscribePush: vi.fn() }));
 vi.mock('../../lib/select-household', () => ({ selectHousehold: vi.fn() }));
 
 const personal: LedgerSummary = { id: 'p', kind: 'personal', household: null, canWrite: true };
@@ -15,7 +17,10 @@ const household: LedgerSummary = {
   canWrite: false,
 };
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(unsubscribePush).mockResolvedValue(undefined);
+});
 
 describe('ledgerTarget', () => {
   test('remembers the household before opening it, keeping the month', async () => {
@@ -48,5 +53,25 @@ describe.each([
       expect.toSatisfy(() => true),
       options,
     );
+  });
+});
+
+describe('signing out', () => {
+  // The next person on a shared phone must not get this person's reminders.
+  test('first ends the reminders of this browser, while the session still allows it', async () => {
+    const order: string[] = [];
+    vi.mocked(unsubscribePush).mockImplementation(async () => void order.push('unsubscribe'));
+    vi.mocked(browserApi).mockImplementation(async (path) => {
+      order.push(path);
+      return { ok: true } as never;
+    });
+    await signOut();
+    expect(order).toEqual(['unsubscribe', '/auth/logout']);
+  });
+
+  test('goes on when that fails', async () => {
+    vi.mocked(unsubscribePush).mockRejectedValue(new Error('no service worker'));
+    vi.mocked(browserApi).mockResolvedValue({ ok: true } as never);
+    expect(await signOut()).toBe(true);
   });
 });

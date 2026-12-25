@@ -155,3 +155,10 @@ test('the menu leads to the household members', async () => {
   expect(links(markup)).toEqual(['/settings/household']);
   expect(markup).toContain('সংসারের সদস্য');
 });
+
+test('the menu leads to the reminders', async () => {
+  const { RemindersLink } = await import('./app-menu');
+  const markup = html(<RemindersLink />, 'bn');
+  expect(links(markup)).toEqual(['/settings/reminders']);
+  expect(markup).toContain('স্মরণ করিয়ে দেওয়া');
+});

@@ -118,6 +118,18 @@ describe('landing page', () => {
     );
   });
 
+  it.each([
+    ['bn', 'রাতের রিমাইন্ডার', 'শিগগিরই আসছে'],
+    ['en', 'evening reminder', 'coming soon'],
+  ] as const)(
+    'offers the evening reminder as something that is there (%s)',
+    async (locale, reminder, soon) => {
+      const answer = (await page(locale)).split(reminder)[1]?.split('</p>')[0];
+      expect(answer).toBeDefined();
+      expect(answer).not.toContain(soon);
+    },
+  );
+
   it('says who can read the records, as the privacy page does', async () => {
     expect(await page('en')).toContain('Whoever runs the server can technically read');
   });
