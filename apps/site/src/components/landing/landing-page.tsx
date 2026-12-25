@@ -126,20 +126,25 @@ const RISKS = {
     },
     {
       title: 'টাকা রেখেও তুলতে না পারা',
-      value: '৳২ লাখ',
+      value: '৳৫,০০০ কোটি',
       detail:
-        'একবারে সর্বোচ্চ ২ লাখ টাকা তোলা যায়; ব্যক্তিগত আমানতকারীরা দুই বছর পর পুরো টাকা তুলতে পারবেন।',
-      source: 'Dhaka Tribune · জানুয়ারি ২০২৬',
-      href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
+        'পাঁচটি ব্যাংক একীভূত হওয়ার পর আমানত ফেরাতে বাংলাদেশ ব্যাংক এই টাকা বরাদ্দ করে। এক গ্রাহক জানান, দুই বছর চেষ্টা করে তিনি অর্ধেক টাকা ফেরত পেয়েছেন।',
+      source: 'প্রথম আলো · সেপ্টেম্বর ২০২৬',
+      href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
       tone: 'risk',
     },
     {
       title: 'ব্যাংকের অনলাইন সেবায় সাইবার ঝুঁকি',
       value: '২৫টি ব্যাংক',
-      detail: 'সাইবার নিরাপত্তা সতর্কতার পর অন্তত ২৫টি ব্যাংক অনলাইন লেনদেন বন্ধ বা সীমিত করেছিল।',
-      source: 'The Daily Star · ডিসেম্বর ২০২৬',
+      detail:
+        'অন্তত ২৫টি ব্যাংক কিছু অনলাইন সেবা বন্ধ বা সীমিত করে। কৃষি ব্যাংকের এক কর্মকর্তার মতে, সাইবার হামলায় ৩,৬০০টি অ্যাকাউন্ট আক্রান্ত হয় এবং প্রায় ৳৩ কোটি চুরি হয়।',
+      source: 'The Daily Star · ডিসেম্বর ২০২৬ · অনলাইন সেবা',
       href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+      additionalSource: {
+        source: 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক',
+        href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
+      },
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -175,11 +180,11 @@ const RISKS = {
     },
     {
       title: 'Deposits hard to withdraw',
-      value: 'Tk 2 lakh',
+      value: 'Tk 5,000 crore',
       detail:
-        'Depositors can withdraw up to Tk 2 lakh at a time; individual depositors can withdraw the full amount after two years.',
-      source: 'Dhaka Tribune · January 2026',
-      href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
+        'Bangladesh Bank allocated this amount to repay depositors after five banks merged. One customer said he recovered half his money after two years of trying.',
+      source: 'Prothom Alo · September 2026',
+      href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
       tone: 'risk',
     },
@@ -187,9 +192,13 @@ const RISKS = {
       title: 'Cyber risk to online banking',
       value: '25 banks',
       detail:
-        'At least 25 banks restricted or suspended online transactions after a cybersecurity alert.',
-      source: 'The Daily Star · December 2026',
+        'At least 25 banks restricted or suspended some online services. A Krishi Bank official said a cyberattack affected 3,600 accounts and about Tk 3 crore was stolen.',
+      source: 'The Daily Star · December 2026 · Digital services',
       href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+      additionalSource: {
+        source: 'The Daily Star · December 2026 · Krishi Bank',
+        href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
+      },
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -459,6 +468,18 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
                       {risk.source}
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
+                    {'additionalSource' in risk && risk.additionalSource && (
+                      <div>
+                        <a
+                          href={risk.additionalSource.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {risk.additionalSource.source}
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </article>
               );

@@ -29,6 +29,36 @@ describe('landing page', () => {
     expect(html).toContain('rel="noopener"');
   });
 
+  it.each(['bn', 'en'] as const)(
+    'cites the deposit and cyber reports on the right cards (%s)',
+    async (locale) => {
+      const html = await page(locale);
+      const cards = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? [];
+      const bn = locale === 'bn';
+      const deposit = cards.find((card) =>
+        card.includes(bn ? 'টাকা রেখেও তুলতে না পারা' : 'Deposits hard to withdraw'),
+      );
+      expect(deposit).toContain('https://en.prothomalo.com/business/local/za8rk7jfh7');
+      expect(deposit).toContain(bn ? 'প্রথম আলো · সেপ্টেম্বর ২০২৬' : 'Prothom Alo · September 2026');
+      expect(deposit).toContain(bn ? '৳৫,০০০ কোটি' : 'Tk 5,000 crore');
+      expect(html).not.toContain('/business/banks/400014/');
+      const cyber = cards.find((card) => card.includes(bn ? '২৫টি ব্যাংক' : '25 banks'));
+      expect(cyber).toContain(
+        'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+      );
+      expect(cyber).toContain(
+        'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
+      );
+      expect(cyber).toContain(bn ? '৩,৬০০' : '3,600');
+      expect(cyber).toContain(bn ? 'প্রায় ৳৩ কোটি' : 'about Tk 3 crore');
+      expect(cyber).toContain(
+        bn
+          ? 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক'
+          : 'The Daily Star · December 2026 · Krishi Bank',
+      );
+    },
+  );
+
   it('sends Privacy to the privacy page of the app', async () => {
     const html = await page('en');
     expect(html).toContain('href="https://app.example.com/privacy"');
