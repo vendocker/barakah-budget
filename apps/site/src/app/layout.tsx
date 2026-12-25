@@ -4,12 +4,36 @@ import type { ReactNode } from 'react';
 import { LanguageModal } from '@barakah/ui/language-modal';
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
-import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
+import { Fraunces, Instrument_Sans, Noto_Sans_Bengali } from 'next/font/google';
 import '@barakah/ui/styles/tokens.css';
 import '@barakah/ui/styles/base.css';
 import './landing.css';
 import './tailwind.css';
 import { loadSiteEnv } from '../config/env';
+
+// Site headings use upright Fraunces. Keep the extra axes and italics out of the first load.
+const displayFont = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+  fallback: ['Iowan Old Style', 'Palatino Linotype', 'Georgia', 'serif'],
+});
+
+const uiFont = Instrument_Sans({
+  subsets: ['latin'],
+  variable: '--font-ui',
+  display: 'swap',
+});
+
+// One variable weight range for the language dialog and Bengali landing page.
+const banglaFont = Noto_Sans_Bengali({
+  subsets: ['bengali'],
+  weight: 'variable',
+  variable: '--font-bn',
+  display: 'swap',
+  preload: false,
+  fallback: ['Vrinda', 'Nirmala UI', 'sans-serif'],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getI18n();
@@ -48,7 +72,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <I18nProvider locale={locale} cookieDomain={env.COOKIE_DOMAIN}>
           {children}
-          <LanguageModal initialOpen={!chosen} />
+          <LanguageModal initialOpen={!chosen} unoptimizedLogo />
         </I18nProvider>
       </body>
     </html>

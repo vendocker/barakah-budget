@@ -30,6 +30,15 @@
 4. **A plan with only one tier, or an empty plan:** one full-width segment; for an empty plan the split card is not rendered. Test: Task 3 unit test of `tierSplit`.
 5. **A sector over its target, or no sector with a target:** the bar is capped at the card width with the full amount still in text; without any target the legend's target entry is hidden. Test: Task 4 unit test of `sectorBars`.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+- [ ] **Twelve months take twelve times as long.** `StatusInputsService.load` makes several queries for each month. Add `loadRange(ledgerId, months)`, one query for each table, and let `load` use it. Test: Task 1 e2e that counts the queries for 6 and for 12 months.
+- [ ] **The chart and the tab disagree.** Both must come from `computeStatus`; no second sum in SQL. Test: Task 1 e2e compares each month with `MonthView`.
+- [ ] **A range far away.** `to` goes through `OpenMonthSchema`; the months before 2020 it may include are empty, not an error. Test: Task 1 e2e.
+- [ ] **A transfer looks like income.** Moving ৳২০,০০০ into the household raises its income, as in 07. The page of one ledger never adds the figures of another. Test: Task 1 e2e.
+
 ---
 
 ### Task 1: Month summary endpoint
@@ -42,14 +51,14 @@
 
 **Interfaces:**
 
-- Consumes: `StatusInputsService.load(ledgerId, month)`, `computeStatus` (05); `LedgerAccessGuard` (02).
+- Consumes: `StatusInputsService.loadRange(ledgerId, months)` (new here, in `status-inputs.service.ts`), `computeStatus` (05); `LedgerAccessGuard` (02).
 - Produces: `GET /ledgers/:ledgerId/summary?to=YYYY-MM-01&months=6|12` → `MonthSummary[]`, oldest first, exactly `months` entries ending at `to`:
   `MonthSummarySchema = { month: string, hasData: boolean, incomeMinor: number, spentMinor: number, savedMinor: number | null, running: boolean }`.
   `hasData` is false for months with no `months` row (all amounts 0, `savedMinor` null). `running` is true for the user's current month in their profile timezone; its `savedMinor` is null. Read access only; does **not** call `ensure` (a summary never creates months). `months` other than 6 or 12, or a `to` that is not a first day, answers 400 `invalid_range`.
 
 - [ ] **Step 1: Failing e2e:** a ledger with rows for three past months and the current one: `months=6` returns 6 entries, the first two `hasData: false`; past entries' `incomeMinor`, `spentMinor`, `savedMinor` equal `MonthView.status` of the same month; the current month has `running: true, savedMinor: null`; `months=7` → 400 `invalid_range`; stranger → 404, viewer → 200; no `months` row is created by the call.
 - [ ] **Step 2: Run, see it fail:** `pnpm test:e2e -- months-summary`. Expected: FAIL (404 route).
-- [ ] **Step 3: Implement `SummaryService.range(ledgerId, to, count, timeZone)`.** Load the month rows in one query, then the status inputs of the months that have a row (at most 12) and compute each status.
+- [ ] **Step 3: Implement `SummaryService.range(ledgerId, to, count, timeZone)`.** Load the month rows in one query, then `loadRange` for the months that have a row (at most 12), and compute each status.
 - [ ] **Step 4: Run:** same. Expected: PASS.
 - [ ] **Step 5: Commit:** `feat(api): month summary range for charts`
 

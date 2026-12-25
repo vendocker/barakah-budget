@@ -14,12 +14,12 @@ import { PhoneForm } from './phone-form';
 export type SignInProps = Pick<PublicConfig, 'apiUrl' | 'authMode' | 'googleEnabled'> & {
   /** Where to go afterwards; already safe. */
   next: string;
-  /** The person came back from Google without being signed in. */
-  googleFailed: boolean;
+  /** Why Google sign-in did not work, as the API says it in the address. */
+  googleError?: 'google' | 'google_email';
 };
 
 /** The sign-in screen (Main.html); its code step is Otp.html. New people sign up here too. */
-export function SignIn({ apiUrl, authMode, googleEnabled, next, googleFailed }: SignInProps) {
+export function SignIn({ apiUrl, authMode, googleEnabled, next, googleError }: SignInProps) {
   const { t } = useI18n();
   const [enteringCode, setEnteringCode] = useState(false);
 
@@ -79,7 +79,11 @@ export function SignIn({ apiUrl, authMode, googleEnabled, next, googleFailed }: 
               <GoogleButton apiUrl={apiUrl} next={next} />
             </>
           )}
-          {!enteringCode && googleFailed && <FormError>{t.auth.googleFailed}</FormError>}
+          {!enteringCode && googleError && (
+            <FormError>
+              {googleError === 'google' ? t.auth.googleFailed : t.auth.googleEmailTaken}
+            </FormError>
+          )}
         </div>
       </div>
       {!enteringCode && (

@@ -1,0 +1,31 @@
+# `?` leaves a header alone that the app has set itself.
+(security) {
+	header {
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options DENY
+		?Content-Security-Policy "frame-ancestors 'none'"
+		?Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+{$BARAKAH_SITE_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy site:3000
+}
+{$BARAKAH_DOMAIN} {
+	import security
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+{$BARAKAH_DOCS_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy docs:3000
+}

@@ -76,6 +76,24 @@ describe('PhoneForm', () => {
     expect(codeInput()).toBeTruthy();
   });
 
+  it('says that a new code is on its way, and empties the field of the old one', async () => {
+    vi.mocked(verifyPhoneCode).mockResolvedValue(failed());
+    await toCodeStep();
+    await userEvent.type(codeInput(), '000000');
+    await press(/যাচাই করুন/);
+    await press(/আবার কোড পাঠান/);
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('নতুন একটি কোড পাঠিয়েছি।'),
+    );
+    expect(codeInput().value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    vi.mocked(sendPhoneCode).mockResolvedValueOnce(failed(500));
+    await press(/আবার কোড পাঠান/);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).not.toContain('নতুন');
+  });
+
   it('normalizes a code typed in Bangla digits before verifying', async () => {
     vi.mocked(verifyPhoneCode).mockResolvedValue(failed());
     await toCodeStep();
@@ -134,6 +152,21 @@ describe('PhoneForm', () => {
     await userEvent.type(phoneInput(), '01712345678');
     await press(/কোড পাঠান/);
     expect((await screen.findByRole('alert')).textContent).toContain('১০ মিনিট');
+  });
+
+  it('goes on to the code when one was sent a moment ago', async () => {
+    vi.mocked(sendPhoneCode).mockResolvedValue(failed(429, 'code_just_sent'));
+    await toCodeStep();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await press(/আবার কোড পাঠান/);
+    expect((await screen.findByRole('alert')).textContent).toBe(bn.auth.codeJustSent);
+  });
+
+  it('does not blame the number when no more codes can be sent today', async () => {
+    vi.mocked(sendPhoneCode).mockResolvedValue(failed(503, 'sms_limit_reached'));
+    await userEvent.type(phoneInput(), '01712345678');
+    await press(/কোড পাঠান/);
+    expect((await screen.findByRole('alert')).textContent).toBe(bn.auth.smsLimitReached);
   });
 
   it('does not blame the code when the server cannot be reached', async () => {

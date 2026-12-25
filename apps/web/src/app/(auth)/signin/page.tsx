@@ -27,7 +27,9 @@ export default async function SignInPage({
       authMode={authMode}
       googleEnabled={googleEnabled}
       next={next}
-      googleFailed={query.error === 'google'}
+      googleError={
+        query.error === 'google' || query.error === 'google_email' ? query.error : undefined
+      }
     />
   );
 }

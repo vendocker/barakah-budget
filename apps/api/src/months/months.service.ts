@@ -9,7 +9,11 @@ import {
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { fromDateOnly, toDateOnly } from '../common/dates.js';
 import { toMinorNumber } from '../common/money.js';
-import type { IncomeKind, IncomeLine as IncomeLineRow } from '../generated/prisma/client.js';
+import type {
+  IncomeKind,
+  IncomeLine as IncomeLineRow,
+  Prisma,
+} from '../generated/prisma/client.js';
 import type { RequestLedger } from '../ledgers/ledger-request.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StatusInputsService } from './status-inputs.service.js';
@@ -39,26 +43,33 @@ export class MonthsService {
    */
   async ensure(ledger: RequestLedger, month: string): Promise<void> {
     if (!ledger.canWrite) return;
-    const key = { ledgerId: ledger.id, month: fromDateOnly(month) };
-    if (await this.prisma.month.findUnique({ where: { ledgerId_month: key } })) return;
+    await this.prisma.$transaction((tx) => this.ensureInTransaction(tx, ledger, month));
+  }
 
-    await this.prisma.$transaction(async (tx) => {
-      const previous = await tx.month.findFirst({
-        where: { ledgerId: ledger.id, month: { lt: key.month } },
-        orderBy: { month: 'desc' },
-      });
-      // Two tabs may open it at once: the second insert waits for the first and then adds no row.
-      const created = await tx.$executeRaw`
+  /** Opens a month using an existing transaction, so transfers and their month rows are atomic. */
+  async ensureInTransaction(
+    tx: Prisma.TransactionClient,
+    ledger: RequestLedger,
+    month: string,
+  ): Promise<void> {
+    if (!ledger.canWrite) return;
+    const key = { ledgerId: ledger.id, month: fromDateOnly(month) };
+    if (await tx.month.findUnique({ where: { ledgerId_month: key } })) return;
+    const previous = await tx.month.findFirst({
+      where: { ledgerId: ledger.id, month: { lt: key.month } },
+      orderBy: { month: 'desc' },
+    });
+    // Two tabs may open it at once: the second insert waits for the first and then adds no row.
+    const created = await tx.$executeRaw`
         INSERT INTO "month" ("ledger_id", "month", "saving_goal_minor")
         VALUES (${ledger.id}::uuid, ${month}::date, ${previous?.savingGoalMinor ?? 0n})
         ON CONFLICT DO NOTHING`;
-      if (created === 0 || !previous) return;
-      const lines = await tx.incomeLine.findMany({
-        where: { ledgerId: ledger.id, month: previous.month },
-      });
-      await tx.incomeLine.createMany({
-        data: lines.map(({ label, amountMinor, kind }) => ({ ...key, label, amountMinor, kind })),
-      });
+    if (created === 0 || !previous) return;
+    const lines = await tx.incomeLine.findMany({
+      where: { ledgerId: ledger.id, month: previous.month },
+    });
+    await tx.incomeLine.createMany({
+      data: lines.map(({ label, amountMinor, kind }) => ({ ...key, label, amountMinor, kind })),
     });
   }
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { MonthView } from '@barakah/shared';
 import { I18nProvider } from '@barakah/ui/i18n/client';
+import { bn } from '@barakah/ui/i18n/dictionaries';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -188,18 +189,31 @@ describe('changing a line', () => {
       }),
     );
 
-  it('starts from the saved values and sends the new ones', async () => {
+  it('starts from the saved values and sends only what was changed', async () => {
     setup({ incomeLines: [salary] });
     await edit();
     expect([label().value, amount().value]).toEqual(['বেতন', '38000.5']);
     await fill(amount(), '40000');
     await press('সংরক্ষণ');
-    expect(updateIncomeLine).toHaveBeenCalledWith('L1', 's', {
-      label: 'বেতন',
-      amountMinor: 4_000_000,
-      kind: 'exact',
-    });
+    expect(updateIncomeLine).toHaveBeenCalledWith('L1', 's', { amountMinor: 4_000_000 });
     await waitFor(() => expect(document.activeElement).toBe(button('সম্পাদনা: বেতন')));
+  });
+
+  it('sends nothing when nothing was changed', async () => {
+    setup({ incomeLines: [salary] });
+    await edit();
+    await press('সংরক্ষণ');
+    expect(updateIncomeLine).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button('সম্পাদনা: বেতন'));
+  });
+
+  it('says so when they may no longer change this budget', async () => {
+    vi.mocked(updateIncomeLine).mockResolvedValueOnce({ ok: false, denied: true });
+    setup({ incomeLines: [salary] });
+    await edit();
+    await fill(amount(), '40000');
+    await press('সংরক্ষণ');
+    await waitFor(() => expect(alertText()).toBe(bn.errors.noLongerAllowed));
   });
 
   it('deletes it', async () => {

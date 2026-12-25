@@ -23,3 +23,14 @@ test('a visitor with a session goes on, and the page learns its own address', ()
     '/ledger/personal/plan?m=2027-01-01',
   );
 });
+
+test('a save by someone signed out reaches its action, which sends them to sign in', () => {
+  const res = visit('/ledger/personal/income?m=2027-01-01', {
+    'next-action': 'abc',
+    [PATH_HEADER]: '/made-up',
+  });
+  expect(res.headers.get('location')).toBeNull();
+  expect(res.headers.get(`x-middleware-request-${PATH_HEADER}`)).toBe(
+    '/ledger/personal/income?m=2027-01-01',
+  );
+});

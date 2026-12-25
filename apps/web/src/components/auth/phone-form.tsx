@@ -35,6 +35,7 @@ export function PhoneForm({
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
   const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string>();
@@ -44,17 +45,19 @@ export function PhoneForm({
     onStepChange?.(to);
   }
 
-  /** Sends a code; true if it is on its way. */
-  async function send(to: string): Promise<boolean> {
+  /** Sends a code. `justSent`: one is on its way from a moment ago, so no other was sent. */
+  async function send(to: string): Promise<{ ok: boolean; justSent: boolean }> {
     setSending(true);
     setError(undefined);
     const res = await sendPhoneCode(to);
     setSending(false);
     if (!res.ok) {
       if (res.code === 'too_many_codes') setError(t.auth.tooManyCodes);
+      else if (res.code === 'code_just_sent') setError(t.auth.codeJustSent);
+      else if (res.code === 'sms_limit_reached') setError(t.auth.smsLimitReached);
       else setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendCodeFailed);
     }
-    return res.ok;
+    return { ok: res.ok, justSent: !res.ok && res.code === 'code_just_sent' };
   }
 
   async function submitPhone(e: FormEvent) {
@@ -64,9 +67,19 @@ export function PhoneForm({
       setError(t.auth.invalidPhone);
       return;
     }
-    if (!(await send(converted))) return;
+    const { ok, justSent } = await send(converted);
+    if (!ok && !justSent) return;
+    setError(undefined);
     setE164(converted);
+    setResent(false);
     goTo('code');
+  }
+
+  async function resend() {
+    setResent(false);
+    if (!(await send(e164)).ok) return;
+    setCode('');
+    setResent(true);
   }
 
   async function submitCode(e: FormEvent) {
@@ -115,7 +128,7 @@ export function PhoneForm({
             {t.auth.enterCode}
           </h1>
           <div className="text-base leading-[1.6]! text-muted-foreground">
-            <p role="status">{t.auth.codeSent}</p>
+            <p role="status">{resent ? t.auth.codeResent : t.auth.codeSent}</p>
             <p className="text-foreground">{localNumber(e164)}</p>
           </div>
         </div>
@@ -134,7 +147,7 @@ export function PhoneForm({
           <button
             type="button"
             data-slot="button"
-            onClick={() => send(e164)}
+            onClick={resend}
             disabled={sending}
             className={cn(textButton, 'text-muted-foreground disabled:opacity-50')}
           >

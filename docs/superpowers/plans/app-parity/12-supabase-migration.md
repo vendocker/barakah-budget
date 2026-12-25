@@ -31,6 +31,30 @@
 4. **An expense whose plan item was deleted (null link) and an author who left the household:** both copied as is. Test: Task 1 e2e fixture rows.
 5. **Two Supabase auth users with the same email in different case:** stopped with a clear report before writing anything (this app's email is unique lowercase). Test: Task 1 e2e fixture.
 
+## What can go wrong
+
+Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`. Read it before Task 1. Each risk names the test that shows it is handled; tick it when that test passes.
+
+**Before anything is copied**
+
+- [ ] **The connection string is a password.** On the command line it stays in the shell's history and in `ps`. Read it from `SUPABASE_DB_URL`, and never print it. Test: Task 1, an error does not contain it.
+- [ ] **An address nobody confirmed.** Anyone can type someone else's email. Such an account was never opened, so it should have no figures. Accounts with neither `email_confirmed_at` nor `phone_confirmed_at` are left out and listed; if one has entries or a household, the run stops. Check that Supabase never confirmed addresses by itself (Auth settings, "Confirm email"), because then the column says nothing. Test: Task 1 e2e fixture for both.
+- [ ] **Rows this app would refuse:** months before 2020, control characters in names, texts longer than our limits, quantities with more decimals than ours. The check before the copy reads them through the schemas of `@barakah/shared` and lists them all, not only the first. Test: Task 1 e2e fixture.
+- [ ] **Empty is not the same as missing.** Supabase may hold `''` for a phone or an email. Store `null`, before the phones are checked. Test: Task 1 unit test.
+
+**While it runs**
+
+- [ ] **People keep writing.** Taking the table rights from `authenticated` is not enough: `create_household`, `close_month`, `set_sector_splits`, `save_push_subscription` and the other `security definer` functions still write, and a new sign-up still creates a profile and a ledger. Step 3 of the runbook stops all three. The script reads everything in one `REPEATABLE READ` transaction, also in the rehearsal, so that the figures belong together. Test: Task 1 e2e, a row added during the run is not half copied.
+- [ ] **Sectors twice.** 08 seeds them when a ledger is created through the app. The copy writes ledgers directly and must not call that. Test: Task 1 e2e, five sectors per ledger.
+- [ ] **A second run overwrites new entries.** After the switch, `--resume` would put old figures back. When a run ends with a green verification, the script writes that down in the target, in a schema of its own (`supabase_copy.finished`); from then on it always refuses. Test: Task 1 e2e.
+
+**After it**
+
+- [ ] **The old app goes on reminding people.** `pg_cron` runs its `send-reminders` every five minutes with the service key, whatever `authenticated` may do, so everyone would get two reminders a day. Step 3 of the runbook unschedules it before `REMINDERS_ENABLED=true` is set here.
+- [ ] **The rehearsal writes to real people.** Staging then holds their real addresses. Before the copy, point its `SMTP_URL` at a mail catcher and leave `REMINDERS_ENABLED` and SMS off; delete the data afterwards. It is an amanah, not test data. Add this to step 2 of the runbook.
+- [ ] **People are asked to sign in again and think their data is gone.** Tell them before, in the live app: same email, same phone or same Google account. Someone who signs in with another one gets a new, empty budget. Add this to step 1 of the runbook.
+- [ ] **The version before still reads `password_hash`.** No code uses it, but Prisma asks for every column of its schema. First release a version with `passwordHash String? @ignore` (no migration needed); drop the column in the release after that. Test: `schema.prisma` of the released version has the `@ignore`.
+
 ---
 
 ### Task 1: The copy script
@@ -43,9 +67,9 @@
 
 **Interfaces:**
 
-- CLI: `pnpm db:migrate-from-supabase --source <SUPABASE_DB_URL> [--dry-run] [--resume]`; target is `DATABASE_URL`.
+- CLI: `pnpm db:migrate-from-supabase [--dry-run] [--resume]`; the source is `SUPABASE_DB_URL`, the target `DATABASE_URL`, both from the environment.
 - `supabase-mapping.mjs` exports one pure function per table, `mapUser(authRow, profileRow)`, `mapHousehold(row)`, … `mapPushSubscription(row)`, each returning the Prisma `create` data; and `ORDER`: users → oauth accounts → households → household members → household invites → ledgers → months → income lines → verdicts → plan items → expenses → transfers → savings sectors → sector entries → month closes → push subscriptions → reminder log.
-- Preflight (before any write): duplicate lowercase emails, phones that are not Bangladeshi E.164, rows violating this app's checks. Any finding → report and exit 1.
+- Preflight (before any write): duplicate lowercase emails, phones that are not Bangladeshi E.164, rows violating this app's checks, accounts never confirmed that have figures. Any finding → report and exit 1.
 
 - [ ] **Step 1: Failing tests:** mapping unit tests (enum case, paisa conversion given the SQL already returns paisa, phone `8801712345678` → `+8801712345678`, display name kept); e2e that loads `supabase-source.sql` into a second test database, runs the script, and asserts counts, a few exact rows, Review Focus 2–5.
 - [ ] **Step 2: Run, see them fail:** `node --test scripts/lib/supabase-mapping.test.mjs && pnpm test:e2e -- supabase-migration`. Expected: FAIL.
@@ -81,12 +105,12 @@
 
 **Runbook contents (each a numbered step with the exact command):**
 
-1. A week before: set this app's VAPID keys to the live app's; register the new Google OAuth redirect URI; if phone mode is used, configure the SMS provider; announce a short read-only window.
-2. Rehearsal: restore a copy of the live Supabase database into a scratch project, run `--dry-run`, then a full run into staging; walk the app with a real account (Plan, Expenses, Savings, Income for both ledgers).
-3. Cutover: put the live app in read-only (Supabase: revoke insert/update/delete from `authenticated`), take a Supabase backup, run the script against production, check the verification report is all green.
+1. A week before: set this app's VAPID keys to the live app's; register the new Google OAuth redirect URI; if phone mode is used, configure the SMS provider; announce a short read-only window, and that everyone signs in once more, with the same email, phone or Google account.
+2. Rehearsal: restore a copy of the live Supabase database into a scratch project, run `--dry-run`, then a full run into staging, whose mail goes to a mail catcher and where reminders and SMS are off; walk the app with a real account (Plan, Expenses, Savings, Income for both ledgers).
+3. Cutover: put the live app in read-only (Supabase: revoke insert/update/delete on the tables and `execute` on the writing functions from `authenticated`, turn off new sign-ups, and `select cron.unschedule('send-reminders');`), take a Supabase backup, run the script against production, check the verification report is all green, then set `REMINDERS_ENABLED=true`.
 4. Switch the domain to this app; keep Supabase read-only for 30 days, then delete the project after a final backup.
-5. Rollback: until the domain switch, re-grant writes on Supabase and stop; after it, there is no automatic way back (writes would diverge), so rollback means fixing forward.
+5. Rollback: until the domain switch, set `REMINDERS_ENABLED=false`, undo what step 3 changed on Supabase (rights, functions, sign-ups, the cron job) and stop; after it, there is no automatic way back (writes would diverge), so rollback means fixing forward.
 
 - [ ] **Step 1:** Write the runbook.
-- [ ] **Step 2:** Drop the column; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
+- [ ] **Step 2:** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
 - [ ] **Step 3: Commit:** `chore: drop password hash and add the Supabase cutover runbook`, then open the PR.

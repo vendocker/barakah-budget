@@ -6,9 +6,10 @@ import type {
   CreatedInvite,
   HouseholdRole,
   Member,
+  PendingInvite,
 } from '@barakah/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { HouseholdRole as HouseholdRoleRow, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { seedSectors } from '../savings/seed-sectors.js';
 import { householdError } from './household-errors.js';
@@ -63,7 +64,30 @@ export class HouseholdsService {
         },
       });
     });
-    return { token: invite.token, expiresAt: invite.expiresAt.toISOString() };
+    return { id: invite.id, token: invite.token, expiresAt: invite.expiresAt.toISOString() };
+  }
+
+  /** The invites that still work, for the owner: who has a link can join the household. */
+  async invites(userId: string, householdId: string): Promise<PendingInvite[]> {
+    await assertOwner(this.prisma, userId, householdId);
+    const invites = await this.prisma.householdInvite.findMany({
+      where: { householdId, acceptedById: null, expiresAt: { gt: new Date() } },
+      orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
+    });
+    return invites.map(({ id, role, expiresAt }) => ({
+      id,
+      role: toRole(role),
+      expiresAt: expiresAt.toISOString(),
+    }));
+  }
+
+  /** Does nothing when the invite was used or is gone already. */
+  async cancelInvite(userId: string, householdId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockHousehold(tx, householdId);
+      await assertOwner(tx, userId, householdId);
+      await tx.householdInvite.deleteMany({ where: { id, householdId, acceptedById: null } });
+    });
   }
 
   async acceptInvite(userId: string, token: string): Promise<AcceptedInvite> {
@@ -78,6 +102,10 @@ export class HouseholdsService {
       await tx.$queryRaw`SELECT id FROM household_invite WHERE id = ${id}::uuid FOR UPDATE`;
       // Read again: it may have been used, or gone with its household, while waiting.
       const invite = await tx.householdInvite.findUnique({ where: { id } });
+      // Their answer to the first time may have been lost on the way.
+      if (invite?.acceptedById === userId && (await isMember(tx, userId, householdId))) {
+        return { householdId };
+      }
       if (!invite || invite.acceptedById || invite.expiresAt <= new Date()) {
         throw householdError('invalid_invite');
       }
@@ -100,14 +128,16 @@ export class HouseholdsService {
         where: { householdId, userId: targetUserId },
       });
       if (count === 0) throw householdError('not_member');
+      await cancelInvites(tx, householdId);
     });
   }
 
   /**
    * Ownership passes to the partner who joined first. The last partner cannot leave viewers behind,
-   * and the last member takes the household with its ledger and invites with them.
+   * and the last member takes the household with its ledger and invites with them, if they agreed to
+   * that: the others may have left without them knowing.
    */
-  async leave(userId: string, householdId: string): Promise<void> {
+  async leave(userId: string, householdId: string, deleteIfLast: boolean): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockHousehold(tx, householdId);
       const household = await tx.household.findUnique({
@@ -121,7 +151,9 @@ export class HouseholdsService {
 
       const others = household.members.filter((m) => m.userId !== userId);
       if (others.length === 0) {
+        if (!deleteIfLast) throw householdError('last_member');
         await tx.household.delete({ where: { id: householdId } });
+        await tx.transfer.deleteMany({ where: { fromLedgerId: null, toLedgerId: null } });
         return;
       }
       if (household.ownerId === userId) {
@@ -131,6 +163,7 @@ export class HouseholdsService {
           where: { id: householdId },
           data: { ownerId: next.userId },
         });
+        await cancelInvites(tx, householdId);
       }
       await tx.householdMember.delete({
         where: { householdId_userId: { householdId, userId } },
@@ -149,21 +182,29 @@ export class HouseholdsService {
     return members.map((m) => ({
       userId: m.userId,
       displayName: m.user.displayName,
-      role: m.role === 'PARTNER' ? 'partner' : 'viewer',
+      role: toRole(m.role),
       joinedAt: m.joinedAt.toISOString(),
     }));
   }
 
   /**
    * Names for everyone who appears on the household's ledger: its members, then whoever planned an
-   * item there and has since left. Plan 07 adds who wrote its expenses and transfers.
+   * item or recorded an expense or transfer there and has since left.
    */
   async authorNames(userId: string, householdId: string): Promise<AuthorName[]> {
     const members = await this.members(userId, householdId);
     const left = await this.prisma.user.findMany({
       where: {
         id: { notIn: members.map((m) => m.userId) },
-        planItems: { some: { ledger: { householdId } } },
+        OR: [
+          { planItems: { some: { ledger: { householdId } } } },
+          { expenses: { some: { ledger: { householdId } } } },
+          {
+            transfers: {
+              some: { OR: [{ fromLedger: { householdId } }, { toLedger: { householdId } }] },
+            },
+          },
+        ],
       },
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       select: { id: true, displayName: true },
@@ -185,6 +226,9 @@ export class HouseholdsService {
   }
 }
 
+const toRole = (role: HouseholdRoleRow): HouseholdRole =>
+  role === 'PARTNER' ? 'partner' : 'viewer';
+
 async function lockHousehold(tx: Tx, householdId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM household WHERE id = ${householdId}::uuid FOR UPDATE`;
 }
@@ -192,6 +236,14 @@ async function lockHousehold(tx: Tx, householdId: string): Promise<void> {
 async function assertOwner(tx: Tx, userId: string, householdId: string): Promise<void> {
   const owned = await tx.household.count({ where: { id: householdId, ownerId: userId } });
   if (!owned) throw householdError('not_owner');
+}
+
+/**
+ * Unused invites stop working when someone is removed or ownership passes on: whoever went may
+ * still have a link and come back with it, and a new owner does not know who has one.
+ */
+async function cancelInvites(tx: Tx, householdId: string): Promise<void> {
+  await tx.householdInvite.deleteMany({ where: { householdId, acceptedById: null } });
 }
 
 async function isMember(tx: Tx, userId: string, householdId: string): Promise<boolean> {

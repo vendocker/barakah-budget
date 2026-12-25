@@ -7,12 +7,14 @@ export function BrandLogo({
   alt = 'Barakah Budget logo',
   decorative = false,
   priority = false,
+  unoptimized = false,
 }: {
   size?: number;
   alt?: string;
   /** True when a visible wordmark sits next to it (avoids reading the name twice). */
   decorative?: boolean;
   priority?: boolean;
+  unoptimized?: boolean;
 }) {
   return (
     <Image
@@ -22,6 +24,7 @@ export function BrandLogo({
       alt={decorative ? '' : alt}
       className="brand-logo"
       priority={priority}
+      unoptimized={unoptimized}
     />
   );
 }

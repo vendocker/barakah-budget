@@ -2,7 +2,7 @@
 
 The look of the app is decided on the owner's canvas:
 https://claude.ai/artifact/VyecRAw587EjQrKvBNZeHR. The repository keeps a copy in
-[docs/superpowers/design/mobile-ui](superpowers/design/mobile-ui/README.md): one HTML file per
+[the design reference](https://github.com/vendocker/barakah-budget/blob/develop/docs/superpowers/design/mobile-ui/README.md): one HTML file per
 screen (the landing page too), the colour tokens, the fonts, the icons and the logo. Build screens to match it; do not
 design your own. A screen or state with no file there reuses the parts of the closest one. If that is
 not enough, ask the repository owner in the issue before building.

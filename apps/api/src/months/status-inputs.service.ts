@@ -9,25 +9,38 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class StatusInputsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** `expenses` and the transfers come with plan 07. */
   async load(ledgerId: string, month: string): Promise<StatusInput> {
     const where = { ledgerId, month: fromDateOnly(month) };
-    const [row, lines, items] = await Promise.all([
+    const start = fromDateOnly(month);
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const [row, lines, items, expenses, transfersIn, transfersOut] = await Promise.all([
       this.prisma.month.findUnique({
         where: { ledgerId_month: where },
         select: { savingGoalMinor: true },
       }),
       this.prisma.incomeLine.findMany({ where, select: { amountMinor: true } }),
       this.prisma.planItem.findMany({ where, select: { quantity: true, unitPriceMinor: true } }),
+      this.prisma.expense.findMany({
+        where: { ledgerId, spentOn: { gte: start, lt: end } },
+        select: { amountMinor: true },
+      }),
+      this.prisma.transfer.findMany({
+        where: { toLedgerId: ledgerId, transferredOn: { gte: start, lt: end } },
+        select: { amountMinor: true },
+      }),
+      this.prisma.transfer.findMany({
+        where: { fromLedgerId: ledgerId, transferredOn: { gte: start, lt: end } },
+        select: { amountMinor: true },
+      }),
     ]);
     return {
       incomeLines: lines.map((l) => toMinorNumber(l.amountMinor)),
-      transfersIn: [],
-      transfersOut: [],
+      transfersIn: transfersIn.map((t) => toMinorNumber(t.amountMinor)),
+      transfersOut: transfersOut.map((t) => toMinorNumber(t.amountMinor)),
       plannedTotals: items.map((i) =>
         lineTotal(i.quantity.toFixed(), toMinorNumber(i.unitPriceMinor)),
       ),
-      expenses: [],
+      expenses: expenses.map((e) => toMinorNumber(e.amountMinor)),
       savingGoal: toMinorNumber(row?.savingGoalMinor ?? 0n),
     };
   }

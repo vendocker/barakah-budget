@@ -14,16 +14,16 @@
 
 - Everything in `README.md` → Global Constraints.
 - Branch `feat/household` from `origin/develop`. PR title `feat: households, invites and onboarding`.
-- Error codes (`code` in the JSON body) and the dev-taki i18n key the web shows for each: `already_partner` → `errors.alreadyPartner` (409), `not_owner` → `errors.notOwner` (403), `name_required` → `errors.nameRequired` (400), `last_partner` → `errors.lastPartner` (400), `invalid_invite` → `errors.invalidInvite` (404), `already_member` → `errors.alreadyPartner` (409), `owner_cannot_remove_self` → `errors.generic` (400), `not_member` → `errors.generic` (404).
+- Error codes (`code` in the JSON body) and the dev-taki i18n key the web shows for each: `already_partner` → `errors.alreadyPartner` (409), `not_owner` → `errors.notOwner` (403), `name_required` → `errors.nameRequired` (400), `last_partner` → `errors.lastPartner` (400), `last_member` → `errors.lastMember` (409, not in dev-taki), `invalid_invite` → `errors.invalidInvite` (404), `already_member` → `errors.alreadyPartner` (409), `owner_cannot_remove_self` → `errors.generic` (400), `not_member` → `errors.generic` (404).
 - **Left over from 02:** show `ledger.noHouseholdNote` (already in both dictionaries) on the personal ledger of someone without a household, as dev-taki's ledger layout does. 02 left it out because its text points to the menu item this plan adds.
 - **Demo seed:** once `demo@example.com` leaves the demo household, `seedDemo` (`apps/api/prisma/seed/demo.ts`) makes a new one and fails on `one_partner_household` when it adds `partner@example.com`, which stops the staging deploy at the seed step. Make the seed survive that in this plan, with a case in `seed.e2e-spec.ts` (leave, then seed again).
-- Invites: 24 random bytes, base64url, valid 7 days, single use (dev-taki `create_invite`).
+- Invites: 24 random bytes, base64url, valid 7 days, single use (dev-taki `create_invite`). Unused ones are deleted when a member is removed or ownership passes on (not in dev-taki).
 
 ## Review Focus
 
 1. **Two people accept the same invite at the same moment:** exactly one joins; the other gets `invalid_invite`. Test: Task 1 e2e with two concurrent requests.
 2. **The owner leaves while another partner remains:** ownership passes to the earliest-joined partner; if only viewers remain, leaving is refused with `last_partner`. Test: Task 1 e2e.
-3. **The last member leaves:** the household, its ledger and its invites are gone. Test: Task 1 e2e.
+3. **The last member leaves:** the household, its ledger and its invites are gone, but only when `deleteIfLast: true` was sent; otherwise `last_member` and nothing changes. The web sends it when the dialog said that everything is deleted. Test: Task 1 e2e.
 4. **A pasted full invite URL in onboarding** (`https://app…/invite/abc?x=1`): the token is extracted. Test: Task 3 port of `extractInviteToken` cases.
 5. **A removed member reloads the household ledger:** they land on their personal ledger, not an error page. Test: Task 3 e2e-style unit test of `homeTarget` with no household and `onboarded` set.
 
@@ -50,7 +50,7 @@
   - `members(userId, householdId): Promise<Member[]>` (members only, else `not_member`)
   - `authorNames(userId, householdId): Promise<AuthorName[]>` (dev-taki `household_author_names`; 06/07 add plan items, expenses and transfers to its union as their tables appear, so in this PR it returns members only)
 - Shared schemas: `MemberSchema = { userId, displayName, role: 'partner'|'viewer', joinedAt: iso datetime }`, `AuthorNameSchema = { userId, displayName, isMember: boolean }`.
-- Routes (all signed in): `POST /households {name}` → 201; `POST /households/:id/invites {role}` → 201; `POST /invites/:token/accept` → 200; `GET /households/:id/members`; `DELETE /households/:id/members/:userId` → 204; `POST /households/:id/leave` → 204; `GET /households/:id/author-names`.
+- Routes (all signed in): `POST /households {name}` → 201; `POST /households/:id/invites {role}` → 201; `POST /invites/:token/accept` → 200; `GET /households/:id/members`; `DELETE /households/:id/members/:userId` → 204; `POST /households/:id/leave {deleteIfLast?}` → 204; `GET /households/:id/author-names`.
 
 - [ ] **Step 1: Failing e2e**, porting each case of `0003_household_rpc.test.sql`, plus:
 

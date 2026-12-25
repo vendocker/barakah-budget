@@ -65,7 +65,7 @@ function AddSheets({ ledgerId, month, statusInput, onClose }: AddProps & { onClo
   /** Whether to say what is wrong: not before they tried to go on. */
   const [check, setCheck] = useState(false);
   const [asking, setAsking] = useState(false);
-  const { failed, save } = useSave();
+  const { failed, denied, save } = useSave();
   const amounts = readAmounts(quantity, price);
   const noName = !isItemName(name);
 
@@ -151,7 +151,7 @@ function AddSheets({ ledgerId, month, statusInput, onClose }: AddProps & { onClo
             </p>
           </div>
         )}
-        {failed && <FormError>{t.plan.saveFailed}</FormError>}
+        {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.plan.saveFailed}</FormError>}
         <div className="grid grid-cols-[auto_1fr] gap-2.5">
           <Button variant="outline" onClick={onClose}>
             {t.common.cancel}

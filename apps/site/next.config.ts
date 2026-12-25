@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: repoRoot,
   transpilePackages: ['@barakah/shared', '@barakah/ui'],
   poweredByHeader: false,
-  experimental: { turbopackPluginRuntimeStrategy: 'workerThreads' },
+  experimental: { cpus: 1, turbopackPluginRuntimeStrategy: 'workerThreads' },
 };
 
 export default nextConfig;

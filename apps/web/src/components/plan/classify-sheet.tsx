@@ -22,6 +22,7 @@ import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { Check, ChevronLeft, TriangleAlert, X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import type { SaveResult } from '../../lib/ledger-change';
 import { formatQuantity } from '../../lib/plan-draft';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
 import { FormError } from '../auth/parts';
@@ -60,6 +61,7 @@ export function ClassifySheet({
   amountMinor,
   kind,
   statusInput,
+  showBalancePreview = true,
   onDone,
   onClose,
 }: {
@@ -68,6 +70,7 @@ export function ClassifySheet({
   amountMinor: number;
   kind: 'plan' | 'expense';
   statusInput: StatusInput;
+  showBalancePreview?: boolean;
   onDone: (result: ClassifyResult) => void;
   onClose: () => void;
 }) {
@@ -78,7 +81,7 @@ export function ClassifySheet({
   const [stored, setStored] = useState<Verdict | null>();
   const [given, setGiven] = useState<Partial<Answers>>({});
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
 
   useEffect(() => {
     let current = true;
@@ -111,20 +114,22 @@ export function ClassifySheet({
   const behind = Math.max(goalShortfall(after), kind === 'plan' ? -after.plannedLeft : 0);
 
   function goBack() {
-    setFailed(false);
+    setFailed(undefined);
     const last = ORDER.findLast((q) => given[q] !== undefined);
     if (last) setGiven({ ...given, [last]: undefined });
   }
 
   async function confirm(answered: Answers, tier: Tier, excess: boolean, overrideReason?: string) {
     setBusy(true);
-    setFailed(false);
+    setFailed(undefined);
     const reason = overrideReason === undefined ? {} : { overrideReason };
     if (!stored || overrideReason !== undefined) {
       const body = { tier, answers: { ...answered, halal: true as const }, ...reason };
-      const { ok } = await saveVerdict(ledgerId, itemKey, body).catch(() => ({ ok: false }));
-      if (!ok) {
-        setFailed(true);
+      const saved = await saveVerdict(ledgerId, itemKey, body).catch((): SaveResult => ({
+        ok: false,
+      }));
+      if (!saved.ok) {
+        setFailed(saved.denied ? t.errors.noLongerAllowed : t.classify.saveFailed);
         setBusy(false);
         return;
       }
@@ -170,7 +175,11 @@ export function ClassifySheet({
         />
         <div className="flex items-center justify-between gap-3">
           {back}
-          <p className="ms-auto text-end text-sm text-muted-foreground">{left.text(left.amount)}</p>
+          {showBalancePreview && (
+            <p className="ms-auto text-end text-sm text-muted-foreground">
+              {left.text(left.amount)}
+            </p>
+          )}
         </div>
       </>
     );
@@ -183,16 +192,18 @@ export function ClassifySheet({
         tier={result.tier}
         excess={result.excess}
         checks={wantChecks(amountMinor, computeStatus(statusInput))}
-        after={left.text(left.amount)}
-        behind={behind > 0 ? t.classify.behind(formatTaka(behind, locale)) : null}
+        after={showBalancePreview ? left.text(left.amount) : null}
+        behind={
+          showBalancePreview && behind > 0 ? t.classify.behind(formatTaka(behind, locale)) : null
+        }
         back={back}
         busy={busy}
         failed={failed}
         onReask={() => {
-          setFailed(false);
+          setFailed(undefined);
           setStored(null);
         }}
-        onKeep={() => setFailed(false)}
+        onKeep={() => setFailed(undefined)}
         onConfirm={(tier, reason) => confirm(answers as Answers, tier, result.excess, reason)}
       />
     );
@@ -322,11 +333,12 @@ function VerdictStep({
   tier: Tier;
   excess: boolean;
   checks: ReturnType<typeof wantChecks>;
-  after: string;
+  after: string | null;
   behind: string | null;
   back: ReactNode;
   busy: boolean;
-  failed: boolean;
+  /** Why it could not be saved. */
+  failed?: string;
   onReask: () => void;
   /** They keep the verdict after all. */
   onKeep: () => void;
@@ -345,9 +357,9 @@ function VerdictStep({
       {remembered && <p className="text-sm text-muted-foreground">{t.classify.remembered}</p>}
       <TierCard key={tier} tier={tier} focus={override === null} />
       {excess && <p className="text-sm">{t.classify.excessNudge}</p>}
-      {tier === 'want' && <WantChecks {...checks} />}
+      {after !== null && tier === 'want' && <WantChecks {...checks} />}
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <p>{after}</p>
+        {after && <p>{after}</p>}
         {behind && <p className="font-medium text-savings">{behind}</p>}
       </div>
 
@@ -436,7 +448,7 @@ function VerdictStep({
         </div>
       )}
 
-      {failed && <FormError>{t.classify.saveFailed}</FormError>}
+      {failed && <FormError>{failed}</FormError>}
       <Button
         // Not `disabled` while busy: the button just pressed would lose the focus.
         disabled={override !== null && !reasonText}

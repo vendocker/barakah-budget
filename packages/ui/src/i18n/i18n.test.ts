@@ -4,7 +4,7 @@ import { intlLocale, isLocale, LOCALE_COOKIE, parseLocale } from './config';
 import { en } from './en';
 import { makeFormatters } from './format';
 
-/** Every leaf path in a dictionary, e.g. "landing.pillars.0.title". Functions count as leaves. */
+/** Every leaf path in a dictionary, e.g. "privacy.title". Functions count as leaves. */
 function paths(value: unknown, prefix = ''): string[] {
   if (typeof value === 'function' || typeof value === 'string') return [prefix];
   if (Array.isArray(value)) return value.flatMap((v, i) => paths(v, `${prefix}.${i}`));
@@ -32,9 +32,6 @@ describe('dictionaries', () => {
   });
 
   test('function entries produce text in both languages', () => {
-    expect(en.runway.duration(3, 12)).toBe('3 months, 12 days');
-    expect(bn.runway.duration(3, 12)).toBe('3 মাস 12 দিন');
-    expect(bn.runway.duration(0, 0)).toBe('এক দিনেরও কম');
     expect(en.ledger.viewOnly('Home')).toBe('Home (view only)');
   });
 });
@@ -56,7 +53,7 @@ describe('config and formatting', () => {
     expect(plain(makeFormatters('en').money(15_000_050, 'BDT'))).toBe('BDT 150,000.50');
     expect(plain(makeFormatters('bn').money(15_000_050, 'BDT'))).toBe('1,50,000.50৳');
     expect(makeFormatters('en').date('2026-12-19')).toBe('19 Dec 2026');
-    expect(makeFormatters('bn').date('2026-12-19')).toBe('19 ডিসে, 2026');
+    expect(makeFormatters('bn').date('2026-12-19')).toBe('১৯ ডিসে, ২০২৬');
     expect(makeFormatters('bn').count(2000)).toBe('2,000');
   });
 

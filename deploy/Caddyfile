@@ -1,5 +1,17 @@
+# `?` leaves a header alone that the app has set itself.
+(security) {
+	header {
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options DENY
+		?Content-Security-Policy "frame-ancestors 'none'"
+		?Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
 # TLS is automatic (Let's Encrypt) once BARAKAH_DOMAIN points at this server.
 {$BARAKAH_DOMAIN} {
+	import security
 	encode zstd gzip
 
 	handle /api/* {

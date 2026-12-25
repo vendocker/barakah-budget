@@ -6,7 +6,7 @@ import type { AuthRequest, CookieResponse } from './auth-request.js';
 import { AuthService } from './auth.service.js';
 import { readCookie, sessionCookieOptions, setSessionCookie } from './cookies.js';
 import { GoogleEnabledGuard } from './google-enabled.guard.js';
-import { GoogleService } from './google.service.js';
+import { GoogleEmailTakenError, GoogleService } from './google.service.js';
 import { openState, sealState } from './oauth-state.js';
 import { Public } from './public.decorator.js';
 import { newToken } from './session-token.js';
@@ -66,14 +66,15 @@ export class GoogleController {
       setSessionCookie(res, this.env.APP_ENV, session);
     } catch (e) {
       this.logger.warn(`Google sign-in failed: ${e instanceof Error ? e.message : String(e)}`);
-      return this.fail(res, started.next);
+      const reason = e instanceof GoogleEmailTakenError ? 'google_email' : 'google';
+      return this.fail(res, started.next, reason);
     }
     res.redirect(302, `${this.env.APP_URL}${safeNext(started.next)}`);
   }
 
   /** Back to the sign-in page, still knowing where the person was going (an invite, say). */
-  private fail(res: CookieResponse, next = '/'): void {
-    const query = new URLSearchParams({ error: 'google', ...(next === '/' ? {} : { next }) });
+  private fail(res: CookieResponse, next = '/', error = 'google'): void {
+    const query = new URLSearchParams({ error, ...(next === '/' ? {} : { next }) });
     res.redirect(302, `${this.env.APP_URL}/signin?${query}`);
   }
 

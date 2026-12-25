@@ -1,3 +1,7 @@
+---
+title: 'Environments'
+---
+
 # Environments
 
 |             | Development                        | Staging                                                                     | Production                                             |
@@ -11,28 +15,29 @@
 
 ## Configuration
 
-Both apps validate their environment at startup and refuse to start with a list of every missing or invalid value.
+Each app validates its environment at startup and refuses to start with a list of every missing or invalid value.
 
 **API** (`apps/api/.env.example`)
 
-| Variable                                                 | Meaning                                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `APP_ENV`                                                | `development` · `staging` · `production` · `test`                                    |
-| `APP_VERSION`                                            | Version shown by `/api/health` (servers: the release tag)                            |
-| `PORT`                                                   | API port (default 4000)                                                              |
-| `DATABASE_URL`                                           | Postgres connection string                                                           |
-| `DATABASE_URL_TEST`                                      | Separate database for e2e tests (local/CI only)                                      |
-| `CORS_ORIGIN`                                            | Comma-separated browser origins allowed to call the API                              |
-| `SESSION_TTL_DAYS`                                       | How long a sign-in lasts (default 30)                                                |
-| `AUTH_THROTTLE_LIMIT`                                    | Sign-in requests per minute per IP, for each kind of request (default 10)            |
-| `APP_URL`                                                | Where people open the app; sign-in links point here                                  |
-| `API_PUBLIC_URL`                                         | How browsers reach the API (default `APP_URL` + `/api`); Google redirects back to it |
-| `SMTP_URL`                                               | Mail server for sign-in links, `smtp://` or `smtps://` (development: Mailpit)        |
-| `MAIL_FROM`                                              | Sender of the mails                                                                  |
-| `AUTH_MODE`                                              | `email` (a link by mail, default) or `phone` (a code by SMS)                         |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | Google sign-in, in both modes; set both or neither                                   |
-| `SMS_PROVIDER`                                           | Phone mode: `console` (codes go to the log, refused in production) or `twilio`       |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed with `SMS_PROVIDER=twilio`                                                    |
+| Variable                                                 | Meaning                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                | `development` · `staging` · `production` · `test`                                         |
+| `APP_VERSION`                                            | Version shown by `/api/health` (servers: the release tag)                                 |
+| `PORT`                                                   | API port (default 4000)                                                                   |
+| `DATABASE_URL`                                           | Postgres connection string                                                                |
+| `DATABASE_URL_TEST`                                      | Separate database for e2e tests (local/CI only)                                           |
+| `CORS_ORIGIN`                                            | Comma-separated browser origins allowed to call the API                                   |
+| `SESSION_TTL_DAYS`                                       | How long a sign-in lasts (default 30)                                                     |
+| `AUTH_THROTTLE_LIMIT`                                    | Sign-in requests per minute per IP, for each kind of request (default 10)                 |
+| `APP_URL`                                                | Where people open the app; sign-in links point here                                       |
+| `API_PUBLIC_URL`                                         | How browsers reach the API (default `APP_URL` + `/api`); Google redirects back to it      |
+| `SMTP_URL`                                               | Mail server for sign-in links, `smtp://` or `smtps://` (development: Mailpit)             |
+| `MAIL_FROM`                                              | Sender of the mails                                                                       |
+| `AUTH_MODE`                                              | `email` (a link by mail, default) or `phone` (a code by SMS)                              |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | Google sign-in, in both modes; set both or neither                                        |
+| `SMS_PROVIDER`                                           | Phone mode: `console` (codes go to the log, refused in production) or `twilio`            |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed with `SMS_PROVIDER=twilio`                                                         |
+| `SMS_DAILY_LIMIT`                                        | The most codes this server sends in 24 hours (default 500), because every SMS costs money |
 
 **Web** (`apps/web/.env.example`)
 
@@ -44,6 +49,12 @@ Both apps validate their environment at startup and refuse to start with a list 
 | `API_PUBLIC_URL`   | How browsers reach the API (servers: `https://<domain>/api`)              |
 | `AUTH_MODE`        | Which form the sign-in page shows; the same value as on the API           |
 | `GOOGLE_CLIENT_ID` | Shows "Continue with Google"; the same value as on the API                |
+
+**Site** (`apps/site/.env.example`): `APP_ENV`, `PORT`, `API_INTERNAL_URL` (health indicator), `APP_URL`, `DOCS_URL`, `SITE_URL`, and optional `COOKIE_DOMAIN`.
+
+**Docs** (`apps/docs/.env.example`): `APP_ENV`, `PORT`, `SITE_URL`, and `APP_URL`. It does not read or write the language cookie.
+
+**Servers only** (`deploy/.env.example`): `BARAKAH_SITE_DOMAIN` and `BARAKAH_DOCS_DOMAIN` select the public hosts; `COOKIE_DOMAIN` (for example `.example.com`) shares only the language preference among hosts. Leave it empty for self-hosted installs. Session cookies stay host-only.
 
 ### Sign-in
 

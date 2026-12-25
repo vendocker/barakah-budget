@@ -4,6 +4,16 @@ Mindful, halal-conscious budgeting in **English and বাংলা**. Monorepo 
 
 > **Status:** Accounts, sign-in, the savings runway calculator and the mobile app shell (personal and household ledgers, month bar, menu) are in place. The budget plan, expenses, savings and income screens come next. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
 
+## Repository
+
+| Path                             | What it contains                                |
+| -------------------------------- | ----------------------------------------------- |
+| `apps/site`                      | Public landing site (port 3001 locally)         |
+| `apps/web`                       | Product app (port 3000 locally)                 |
+| `apps/docs`                      | Fumadocs documentation site (port 3002 locally) |
+| `apps/api`                       | NestJS API (port 4000 locally)                  |
+| `packages/ui`, `packages/shared` | Shared interface and application contracts      |
+
 ## Quick start (contributors)
 
 Prerequisites: **Node 22** (see `.nvmrc`), **Git**, **Docker Desktop** (or Docker Engine + Compose v2).
@@ -11,7 +21,7 @@ Prerequisites: **Node 22** (see `.nvmrc`), **Git**, **Docker Desktop** (or Docke
 ```bash
 corepack enable        # once per machine (Windows: run in an administrator terminal)
 pnpm run setup         # install, env files, Postgres, migrations, demo data
-pnpm dev               # web http://localhost:3000 · api http://localhost:4000/api/health
+pnpm dev               # web :3000 · site :3001 · docs :3002 · api :4000/api/health
 ```
 
 No pnpm yet? `node scripts/setup.mjs` does the same and uses pnpm through Corepack.
@@ -66,7 +76,7 @@ The whole interface is available in English and Bangla (বাংলা).
 - On a first visit, a dialog asks which language to use. The choice is saved in the `barakah_lang` cookie (read by the server, so pages render in the right language with no flicker) and in `localStorage`.
 - The **EN | বাংলা** switch in the header (in the menu once signed in) changes the language in place, without losing what you've typed. Signed-in users keep their language in their profile, so it follows them to other devices.
 - Text lives in typed dictionaries: `packages/ui/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages are translated through the `api` map.
-- On the landing page, amounts use Latin digits in both languages (for example `1,50,000.50৳`). The signed-in screens follow the design: Bangla digits in Bangla.
+- Amounts follow the design everywhere: Bangla digits in Bangla (`৳১,৫০,০০০`), Latin digits in English.
 
 ## Self-hosting
 
@@ -76,7 +86,7 @@ Run a released version with Docker, no source code needed: see [docs/self-hostin
 
 | Command                  | What it does                                             |
 | ------------------------ | -------------------------------------------------------- |
-| `pnpm dev`               | Web + API in watch mode                                  |
+| `pnpm dev`               | Web, landing site, docs and API in watch mode            |
 | `pnpm lint`              | ESLint across the workspace                              |
 | `pnpm typecheck`         | TypeScript checks                                        |
 | `pnpm test:changed`      | Unit tests affected by your branch (vs `origin/develop`) |

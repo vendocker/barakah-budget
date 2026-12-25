@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   acceptInvite,
   createHousehold,
+  cancelInvite,
   createInvite,
   leaveHousehold,
   removeMember,
@@ -68,22 +69,39 @@ test('a refusal gives its code and saves nothing', async () => {
 
 test('leaving and skipping end onboarding', async () => {
   fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-  expect(await leaveHousehold(id)).toEqual({ ok: true });
+  expect(await leaveHousehold(id, { deleteIfLast: false })).toEqual({ ok: true });
   expect(saved()).toEqual({ barakah_onboarded: '1' });
   jar.set.mockClear();
   await skipHousehold();
   expect(saved()).toEqual({ barakah_onboarded: '1' });
 });
 
+test.each([true, false])(
+  'leaving tells the API whether deleting was agreed to: %s',
+  async (yes) => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await leaveHousehold(id, { deleteIfLast: yes });
+    const [url, init] = fetchMock.mock.lastCall ?? [];
+    expect(url).toBe(`http://api/api/households/${id}/leave`);
+    expect(JSON.parse(init.body)).toEqual({ deleteIfLast: yes });
+  },
+);
+
 test('inviting gives the token; removing needs no answer', async () => {
   fetchMock.mockResolvedValueOnce(
-    Response.json({ token: 'tok', expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 }),
+    Response.json({ id, token: 'tok', expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 }),
   );
-  expect(await createInvite(id, 'viewer')).toEqual({ ok: true, token: 'tok' });
+  expect(await createInvite(id, 'viewer')).toEqual({ ok: true, id, token: 'tok' });
   fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
   expect(await removeMember(id, 'u2')).toEqual({ ok: true });
   expect(fetchMock.mock.calls[1]).toEqual([
     `http://api/api/households/${id}/members/u2`,
+    expect.objectContaining({ method: 'DELETE' }),
+  ]);
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect(await cancelInvite(id, 'i/2')).toEqual({ ok: true });
+  expect(fetchMock.mock.calls[2]).toEqual([
+    `http://api/api/households/${id}/invites/i%2F2`,
     expect.objectContaining({ method: 'DELETE' }),
   ]);
 });

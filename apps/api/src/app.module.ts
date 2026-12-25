@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { ApiEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
+import { ExpensesModule } from './expenses/expenses.module.js';
 import { HouseholdsModule } from './households/households.module.js';
 import { LedgersModule } from './ledgers/ledgers.module.js';
 import { MonthsModule } from './months/months.module.js';
@@ -24,6 +25,7 @@ export class AppModule {
         LedgersModule,
         MonthsModule,
         PlanModule,
+        ExpensesModule,
         SavingsModule,
         ProfileModule,
         HealthModule,

@@ -19,9 +19,17 @@ function readStorage(storage: 'localStorage' | 'sessionStorage', key: string): s
  * First-visit language choice. Rendered open by the server when no language cookie exists, so it
  * appears with the page (no flash). Restores a choice kept in localStorage if the cookie was lost.
  */
-export function LanguageModal({ initialOpen }: { initialOpen: boolean }) {
-  const { setLocale } = useI18n();
-  const [open, setOpen] = useState(initialOpen);
+export function LanguageModal({
+  initialOpen,
+  unoptimizedLogo = false,
+}: {
+  initialOpen: boolean;
+  unoptimizedLogo?: boolean;
+}) {
+  const { setLocale, picked } = useI18n();
+  const [asking, setOpen] = useState(initialOpen);
+  // Signing in brings the language of the profile, and with it the answer.
+  const open = asking && !picked;
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Cookie gone but the browser remembers: restore quietly. Dismissed this session: stay closed.
@@ -97,7 +105,7 @@ export function LanguageModal({ initialOpen }: { initialOpen: boolean }) {
         aria-describedby="lang-dialog-hint"
         onKeyDown={onKeyDown}
       >
-        <BrandLogo size={64} decorative />
+        <BrandLogo size={64} decorative unoptimized={unoptimizedLogo} />
         <div className="stack-sm">
           <h2 id="lang-dialog-title">
             <span lang="en">Choose your language</span>

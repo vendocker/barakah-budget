@@ -178,3 +178,17 @@ describe('statusInputOf', () => {
     }
   });
 });
+
+describe('lineTotal at the edges of a number', () => {
+  it.each([
+    ['0.29', 50, 15], // 14.5 exactly, but 14.499999999999998 as a float
+    ['1.005', 1000, 1005],
+    ['0.000001', 500_000, 1],
+    ['0.000001', 499_999, 0],
+    ['3', 333_333_333_333, 999_999_999_999],
+    [2, 150, 300],
+    [0.1, 5, 1],
+  ])('%s x %s = %s', (quantity, price, total) => {
+    expect(lineTotal(quantity, price)).toBe(total);
+  });
+});

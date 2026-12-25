@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AuthUserSchema } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hashToken } from '../src/auth/session-token.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { Mailer } from '../src/mail/mailer.service.js';
@@ -103,6 +103,48 @@ describe('email sign-in link', () => {
     expect(known.body).toEqual(unknown.body);
   });
 
+  describe('to one address', () => {
+    const ask = (email: string) => http().post('/api/auth/email-link').send({ email });
+    const TOO_MANY = { code: 'too_many_links', message: expect.any(String) };
+
+    it('stops at five unused links, however they are asked for', async () => {
+      const email = newEmail();
+      const before = mailer.sent.length;
+      const all = await Promise.all(
+        Array.from({ length: 8 }, (_, i) => ask(i % 2 ? email : email.toUpperCase())),
+      );
+      expect(all.map((r) => r.status).sort()).toEqual([204, 204, 204, 204, 204, 429, 429, 429]);
+      expect(all.find((r) => r.status === 429)?.body).toEqual(TOO_MANY);
+      expect(mailer.sent.length - before).toBe(5);
+      // The links that did arrive still work, and other people are not affected.
+      await verify(tokenFrom(mailer.last())).expect(200);
+      await linkFor(newEmail());
+    });
+
+    it('does not count links that were used or have expired', async () => {
+      const email = newEmail();
+      for (let i = 0; i < 6; i++) await signIn(email);
+      for (let i = 0; i < 5; i++) await linkFor(email);
+      await ask(email).expect(429);
+      await db.loginToken.updateMany({
+        where: { email, usedAt: null },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      await linkFor(email);
+    });
+
+    it('does not count a link that could not be mailed', async () => {
+      const email = newEmail();
+      const down = vi.spyOn(mailer, 'send').mockRejectedValue(new Error('mail server down'));
+      try {
+        for (let i = 0; i < 6; i++) await ask(email).expect(500);
+      } finally {
+        down.mockRestore();
+      }
+      await linkFor(email);
+    });
+  });
+
   it('refuses something that is not an email address', async () => {
     const res = await http().post('/api/auth/email-link').send({ email: 'nope' }).expect(400);
     expect(Object.keys(res.body.errors)).toEqual(['email']);
@@ -164,6 +206,16 @@ describe('session', () => {
     await http().post('/api/auth/logout').expect(204);
   });
 
+  it('signing in clears away the expired sessions of everyone', async () => {
+    const { user } = await signIn();
+    await db.session.updateMany({
+      where: { userId: user.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await signIn();
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
   it('an expired session is rejected and removed', async () => {
     const { user, cookie } = await signIn();
     await db.session.updateMany({
@@ -184,15 +236,47 @@ it('health stays public', async () => {
   await http().get('/api/health').expect(200);
 });
 
-it('asking for links is rate limited per IP', async () => {
-  const limited = await createTestApp({ AUTH_THROTTLE_LIMIT: '2' });
+it.each(['email-link', 'email-link/verify', 'phone/send', 'phone/verify'])(
+  '%s is rate limited per IP',
+  async (path) => {
+    const limited = await createTestApp({ AUTH_THROTTLE_LIMIT: '2', AUTH_MODE: 'phone' });
+    try {
+      const attempt = () => request(limited.getHttpServer()).post(`/api/auth/${path}`).send({});
+      expect([(await attempt()).status, (await attempt()).status]).toEqual([400, 400]);
+      const res = await attempt();
+      expect([res.status, res.body.code]).toEqual([429, 'rate_limited']);
+    } finally {
+      await limited.close();
+    }
+  },
+);
+
+it('every refusal has a code, also one that no route gave', async () => {
+  const post = (body: string) =>
+    http().post('/api/auth/email-link').set('Content-Type', 'application/json').send(body);
+  const codes = await Promise.all([
+    http().get('/api/nowhere'),
+    http().get('/api/auth/me'),
+    http().post('/api/auth/email-link').send({ email: 'nope' }),
+    post('{'),
+    post(JSON.stringify({ email: 'a'.repeat(200_000) })),
+  ]);
+  expect(codes.map((r) => [r.status, r.body.statusCode, r.body.code])).toEqual([
+    [404, 404, 'not_found'],
+    [401, 401, 'signed_out'],
+    [400, 400, 'validation_failed'],
+    [400, 400, 'bad_request'],
+    [413, 413, 'too_large'],
+  ]);
+  const down = vi.spyOn(mailer, 'send').mockRejectedValue(new Error('secret detail'));
   try {
-    const attempt = () =>
-      request(limited.getHttpServer()).post('/api/auth/email-link').send({ email: newEmail() });
-    expect((await attempt()).status).toBe(204);
-    expect((await attempt()).status).toBe(204);
-    expect((await attempt()).status).toBe(429);
+    const res = await http().post('/api/auth/email-link').send({ email: newEmail() }).expect(500);
+    expect(res.body).toEqual({
+      statusCode: 500,
+      message: 'Internal server error',
+      code: 'internal',
+    });
   } finally {
-    await limited.close();
+    down.mockRestore();
   }
 });

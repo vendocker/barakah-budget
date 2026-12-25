@@ -1,3 +1,7 @@
+---
+title: 'GitHub repository settings'
+---
+
 # GitHub repository settings
 
 The pipelines assume these settings. Configure them once (Settings → …). They are free for public repositories.
@@ -25,7 +29,7 @@ Settings → General → Pull Requests: allow squash and merge commits, disable 
 
 ## Packages
 
-After the first image push: the repository's **Packages** → `barakah-api` and `barakah-web` → Package settings → **Change visibility → Public**, so self-hosters and servers can pull without logging in.
+After the first image push: the repository's **Packages** → `barakah-api`, `barakah-web`, `barakah-site` and `barakah-docs` → Package settings → **Change visibility → Public**, so self-hosters and servers can pull without logging in.
 
 ## Security
 

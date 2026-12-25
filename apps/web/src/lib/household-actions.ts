@@ -5,6 +5,7 @@ import {
   CreatedHouseholdSchema,
   CreatedInviteSchema,
   type HouseholdRole,
+  type LeaveHouseholdRequest,
 } from '@barakah/shared';
 import { cookies } from 'next/headers';
 import type { ApiError } from './api-client';
@@ -57,13 +58,22 @@ export async function skipHousehold(): Promise<void> {
 export async function createInvite(
   householdId: string,
   role: HouseholdRole,
-): Promise<HouseholdResult<{ token: string }>> {
+): Promise<HouseholdResult<{ id: string; token: string }>> {
   const res = await serverRequest(
     `/households/${encodeURIComponent(householdId)}/invites`,
     CreatedInviteSchema,
     { method: 'POST', body: { role } },
   );
-  return res.ok ? { ok: true, token: res.data.token } : refused(res);
+  return res.ok ? { ok: true, id: res.data.id, token: res.data.token } : refused(res);
+}
+
+export async function cancelInvite(householdId: string, id: string): Promise<HouseholdResult> {
+  const res = await serverRequest(
+    `/households/${encodeURIComponent(householdId)}/invites/${encodeURIComponent(id)}`,
+    null,
+    { method: 'DELETE' },
+  );
+  return res.ok ? { ok: true } : refused(res);
 }
 
 export async function removeMember(householdId: string, userId: string): Promise<HouseholdResult> {
@@ -75,9 +85,13 @@ export async function removeMember(householdId: string, userId: string): Promise
   return res.ok ? { ok: true } : refused(res);
 }
 
-export async function leaveHousehold(householdId: string): Promise<HouseholdResult> {
+export async function leaveHousehold(
+  householdId: string,
+  body: LeaveHouseholdRequest,
+): Promise<HouseholdResult> {
   const res = await serverRequest(`/households/${encodeURIComponent(householdId)}/leave`, null, {
     method: 'POST',
+    body,
   });
   if (!res.ok) return refused(res);
   // Past onboarding: with no household left, `/` opens the personal ledger.

@@ -69,6 +69,10 @@ test('an item someone else deleted goes from the screen too', async () => {
   answer({ message: 'x', code: 'plan_item_not_found' }, 404);
   expect(await deletePlanItem('L', 'i')).toEqual({ ok: true });
   expect(await updatePlanItem('L', 'i', { quantity: '2' })).toEqual({ ok: false });
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ message: 'x', code: 'read_only' }, { status: 403 }),
+  );
+  expect(await deletePlanItem('L', 'i')).toEqual({ ok: false, denied: true });
   expect(revalidatePath).toHaveBeenCalledTimes(2);
 });
 

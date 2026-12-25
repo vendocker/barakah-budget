@@ -54,9 +54,20 @@ test('each change goes to the ledger and shows on all its tabs', async () => {
 });
 
 test('a refusal changes nothing on screen', async () => {
-  fetchMock.mockResolvedValue(Response.json({ message: 'x', code: 'read_only' }, { status: 403 }));
-  expect(await setSavingGoal('L', '2026-12-01', 5)).toEqual({ ok: false });
+  fetchMock.mockImplementation(async () =>
+    Response.json({ message: 'x', code: 'read_only' }, { status: 403 }),
+  );
+  expect(await setSavingGoal('L', '2026-12-01', 5)).toEqual({ ok: false, denied: true });
+  expect(await deleteIncomeLine('L', 'i')).toEqual({ ok: false, denied: true });
   expect(revalidatePath).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['ledger_not_found', 404, { ok: false, denied: true }],
+  [undefined, 500, { ok: false }],
+])('tells a budget they lost (%s) from a passing failure', async (code, status, result) => {
+  fetchMock.mockResolvedValue(Response.json({ message: 'x', code }, { status }));
+  expect(await addIncomeLine('L', { month: '2026-12-01', ...line })).toEqual(result);
 });
 
 test('a line someone else deleted goes from the screen too', async () => {

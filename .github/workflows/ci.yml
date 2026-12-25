@@ -97,7 +97,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || '' }}
-      - run: shellcheck deploy/server/*.sh apps/api/docker-entrypoint.sh
+      - run: shellcheck deploy/*.sh deploy/server/*.sh apps/api/docker-entrypoint.sh
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
   design:
@@ -125,7 +125,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -142,15 +142,14 @@ jobs:
             *) echo "::error::PRs to main must come from develop or hotfix/*, not $HEAD_REF"; exit 1 ;;
           esac
 
-  docker:
-    name: Docker images
-    needs: [checks]
+  # The commit and the names, once for all images: `ref` can be a branch, and that can move.
+  image-source:
+    name: Image source
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     outputs:
       sha: ${{ steps.meta.outputs.sha }}
+      registry: ${{ steps.meta.outputs.registry }}
+      push: ${{ steps.meta.outputs.push }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -165,47 +164,88 @@ jobs:
             && github.event.pull_request.head.repo.full_name == github.repository
             && startsWith(github.head_ref, 'hotfix/')) }}
         run: |
-          sha=$(git rev-parse HEAD)
           {
-            echo "sha=$sha"
+            echo "sha=$(git rev-parse HEAD)"
             echo "registry=ghcr.io/${OWNER,,}"
             echo "push=$PUSH"
-            echo "develop=${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}"
           } >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v4
-      - if: steps.meta.outputs.push == 'true'
-        uses: docker/login-action@v4
+
+  images:
+    name: Image ${{ matrix.app }} (${{ matrix.arch }})
+    needs: [checks, image-source]
+    strategy:
+      matrix:
+        app: [api, web, site, docs]
+        arch: [amd64, arm64]
+    # Built on a machine of its own kind: imitating the other one takes many times as long.
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.image-source.outputs.sha }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - if: needs.image-source.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build barakah-api
-        uses: docker/build-push-action@v7
+      - name: Build barakah-${{ matrix.app }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: apps/api/Dockerfile
-          push: ${{ steps.meta.outputs.push == 'true' }}
-          tags: |
-            ${{ steps.meta.outputs.registry }}/barakah-api:sha-${{ steps.meta.outputs.sha }}
-            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-api:develop', steps.meta.outputs.registry) || '' }}
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: ${{ needs.image-source.outputs.push == 'true' }}
+          tags: ${{ needs.image-source.outputs.registry }}/barakah-${{ matrix.app }}:sha-${{ needs.image-source.outputs.sha }}-${{ matrix.arch }}
           build-args: |
-            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
-            GIT_SHA=${{ steps.meta.outputs.sha }}
+            APP_VERSION=sha-${{ needs.image-source.outputs.sha }}
+            GIT_SHA=${{ needs.image-source.outputs.sha }}
             SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
-      - name: Build barakah-web
-        uses: docker/build-push-action@v7
+          cache-from: type=gha,scope=${{ matrix.app }}-${{ matrix.arch }}
+          # Pull requests only read it: GitHub keeps 10 GB, and their copies would push out develop's.
+          cache-to: ${{ inputs.push-images && format('type=gha,mode=max,scope={0}-{1}', matrix.app, matrix.arch) || '' }}
+
+  docker:
+    name: Docker images
+    needs: [image-source, images]
+    # Also after a failure: GitHub takes a skipped check for a pass.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ needs.image-source.outputs.sha }}
+    env:
+      APPS: api web site docs
+    steps:
+      - name: Every image was built
+        env:
+          RESULT: ${{ needs.images.result }}
+        run: |
+          [ "$RESULT" = success ] || { echo "::error::Building the images: $RESULT"; exit 1; }
+      - if: needs.image-source.outputs.push == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - if: needs.image-source.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          context: .
-          file: apps/web/Dockerfile
-          push: ${{ steps.meta.outputs.push == 'true' }}
-          tags: |
-            ${{ steps.meta.outputs.registry }}/barakah-web:sha-${{ steps.meta.outputs.sha }}
-            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-web:develop', steps.meta.outputs.registry) || '' }}
-          build-args: |
-            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
-            GIT_SHA=${{ steps.meta.outputs.sha }}
-            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # One tag for both kinds of server; each pulls the one that fits.
+      - name: Join amd64 and arm64
+        if: needs.image-source.outputs.push == 'true'
+        env:
+          REGISTRY: ${{ needs.image-source.outputs.registry }}
+          SHA: ${{ needs.image-source.outputs.sha }}
+          DEVELOP: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+        run: |
+          for app in $APPS; do
+            image="$REGISTRY/barakah-$app"
+            tags=(-t "$image:sha-$SHA")
+            if [ "$DEVELOP" = true ]; then tags+=(-t "$image:develop"); fi
+            docker buildx imagetools create "${tags[@]}" "$image:sha-$SHA-amd64" "$image:sha-$SHA-arm64"
+          done

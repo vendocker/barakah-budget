@@ -1,4 +1,4 @@
-import { AppEnvSchema, parseEnv } from '@barakah/shared';
+import { AppEnvSchema, CookieDomainSchema, parseEnv } from '@barakah/shared';
 import { z } from 'zod';
 
 export const WebEnvSchema = z.object({
@@ -11,6 +11,7 @@ export const WebEnvSchema = z.object({
   /** The same values as on the API: they decide what the sign-in page offers. */
   AUTH_MODE: z.enum(['email', 'phone']).default('email'),
   GOOGLE_CLIENT_ID: z.string().optional(),
+  COOKIE_DOMAIN: CookieDomainSchema,
 });
 export type WebEnv = z.infer<typeof WebEnvSchema>;
 

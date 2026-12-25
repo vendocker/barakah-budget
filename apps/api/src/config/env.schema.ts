@@ -42,6 +42,8 @@ const BaseApiEnvSchema = z.object({
   GOOGLE_JWKS_URL: z.url().default('https://www.googleapis.com/oauth2/v3/certs'),
   /** `console` writes the messages to the log, for development. */
   SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
+  /** The most codes this server sends in 24 hours, because every SMS costs money. */
+  SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(500),
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_FROM: z.string().optional(),
