@@ -11,6 +11,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 import type { HouseholdRole as HouseholdRoleRow, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { seedSectors } from '../savings/seed-sectors.js';
 import { householdError } from './household-errors.js';
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -25,7 +26,7 @@ type Tx = Prisma.TransactionClient;
 export class HouseholdsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** Starts a household with its ledger. The creator owns it and is its first partner. */
+  /** Starts a household with its ledger and default sectors. The creator owns it and is its first partner. */
   async create(userId: string, name: string): Promise<CreatedHousehold> {
     const trimmed = name.trim();
     if (!trimmed) throw householdError('name_required');
@@ -40,7 +41,9 @@ export class HouseholdsService {
         },
         select: { id: true, ledger: { select: { id: true } } },
       });
-      return { householdId: id, ledgerId: (ledger as { id: string }).id };
+      const ledgerId = (ledger as { id: string }).id;
+      await seedSectors(tx, ledgerId);
+      return { householdId: id, ledgerId };
     });
   }
 

@@ -1,4 +1,6 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
+import { createPersonalLedger } from '../../src/ledgers/personal-ledger.js';
+import { seedSectors } from '../../src/savings/seed-sectors.js';
 import { DEMO_HOUSEHOLD, DEMO_USERS } from './data.js';
 import { assertDemoAllowed } from './guard.js';
 
@@ -13,11 +15,9 @@ export async function seedDemo(prisma: PrismaClient, appEnv: string | undefined)
         create: { email, displayName },
         update: { displayName },
       });
-      await tx.ledger.upsert({
-        where: { ownerId: user.id },
-        create: { kind: 'PERSONAL', ownerId: user.id },
-        update: {},
-      });
+      if (!(await tx.ledger.findUnique({ where: { ownerId: user.id } }))) {
+        await createPersonalLedger(tx, user.id);
+      }
       members.push({ userId: user.id, role });
     }
 
@@ -34,9 +34,11 @@ export async function seedDemo(prisma: PrismaClient, appEnv: string | undefined)
     let household = await tx.household.findFirst({ where: { name, ownerId: { in: ids } } });
     if (!household) {
       if (runs.has(demo.id)) return;
-      household = await tx.household.create({
-        data: { name, ownerId: demo.id, ledger: { create: { kind: 'HOUSEHOLD' } } },
+      household = await tx.household.create({ data: { name, ownerId: demo.id } });
+      const ledger = await tx.ledger.create({
+        data: { kind: 'HOUSEHOLD', householdId: household.id },
       });
+      await seedSectors(tx, ledger.id);
     }
     for (const m of members) {
       const elsewhere = runs.has(m.userId) && runs.get(m.userId) !== household.id;

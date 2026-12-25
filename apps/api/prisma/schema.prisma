@@ -32,6 +32,7 @@ model User {
   planItems       PlanItem[]
   expenses        Expense[]
   transfers       Transfer[]
+  sectorEntries   SectorEntry[]
 
   @@map("user")
 }
@@ -150,20 +151,21 @@ enum LedgerKind {
 /// A budget in taka: one per user (PERSONAL, has an owner) and one per household (HOUSEHOLD).
 /// The check `ledger_kind_matches_owner` keeps the kind and the two ids in step.
 model Ledger {
-  id          String       @id @default(uuid()) @db.Uuid
-  kind        LedgerKind
-  householdId String?      @unique @map("household_id") @db.Uuid
-  household   Household?   @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  ownerId     String?      @unique @map("owner_id") @db.Uuid
-  owner       User?        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  createdAt   DateTime     @default(now()) @map("created_at")
-  months      Month[]
-  incomeLines IncomeLine[]
-  verdicts    Verdict[]
-  planItems   PlanItem[]
-  expenses    Expense[]
-  transfersFrom Transfer[] @relation("TransferFrom")
-  transfersTo   Transfer[] @relation("TransferTo")
+  id            String          @id @default(uuid()) @db.Uuid
+  kind          LedgerKind
+  householdId   String?         @unique @map("household_id") @db.Uuid
+  household     Household?      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  ownerId       String?         @unique @map("owner_id") @db.Uuid
+  owner         User?           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  months        Month[]
+  incomeLines   IncomeLine[]
+  verdicts      Verdict[]
+  planItems     PlanItem[]
+  expenses      Expense[]
+  transfersFrom Transfer[]      @relation("TransferFrom")
+  transfersTo   Transfer[]      @relation("TransferTo")
+  sectors       SavingsSector[]
 
   @@map("ledger")
 }
@@ -228,23 +230,23 @@ model Verdict {
 /// Something to buy in a month. Checks: `plan_item_first_day`, `plan_item_quantity`,
 /// `plan_item_unit_price`.
 model PlanItem {
-  id             String   @id @default(uuid()) @db.Uuid
-  ledgerId       String   @map("ledger_id") @db.Uuid
-  ledger         Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  id             String    @id @default(uuid()) @db.Uuid
+  ledgerId       String    @map("ledger_id") @db.Uuid
+  ledger         Ledger    @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
   /// The first day of the month.
-  month          DateTime @db.Date
+  month          DateTime  @db.Date
   name           String
-  itemKey        String   @map("item_key")
+  itemKey        String    @map("item_key")
   quantity       Decimal
   /// Paisa.
-  unitPriceMinor BigInt   @map("unit_price_minor")
+  unitPriceMinor BigInt    @map("unit_price_minor")
   tier           Tier
   /// They said that the amount or price is more than usual for their means.
-  excess         Boolean  @default(false)
+  excess         Boolean   @default(false)
   /// Who added it. Set once, never changed.
-  createdById    String?  @map("created_by") @db.Uuid
-  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt      DateTime @default(now()) @map("created_at")
+  createdById    String?   @map("created_by") @db.Uuid
+  createdBy      User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime  @default(now()) @map("created_at")
   expenses       Expense[]
 
   /// For the expenses that link to an item of the same ledger.
@@ -264,22 +266,22 @@ enum PaymentMethod {
 
 /// An expense recorded against a ledger. Plan links are restricted to items in the same ledger.
 model Expense {
-  id              String        @id @default(uuid()) @db.Uuid
-  ledgerId        String        @map("ledger_id") @db.Uuid
-  ledger          Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  spentOn         DateTime      @map("spent_on") @db.Date
-  name            String
-  itemKey         String        @map("item_key")
-  amountMinor     BigInt        @map("amount_minor")
-  paymentMethod   PaymentMethod @map("payment_method")
-  planItemId      String?       @map("plan_item_id") @db.Uuid
+  id                 String        @id @default(uuid()) @db.Uuid
+  ledgerId           String        @map("ledger_id") @db.Uuid
+  ledger             Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  spentOn            DateTime      @map("spent_on") @db.Date
+  name               String
+  itemKey            String        @map("item_key")
+  amountMinor        BigInt        @map("amount_minor")
+  paymentMethod      PaymentMethod @map("payment_method")
+  planItemId         String?       @map("plan_item_id") @db.Uuid
   /// Preserves retry identity after the plan item FK is cleared.
-  originalPlanItemId String? @map("original_plan_item_id") @db.Uuid
-  planItem        PlanItem?     @relation(fields: [planItemId, ledgerId], references: [id, ledgerId], onDelete: SetNull, onUpdate: Cascade, map: "expense_plan_item_ledger_fkey")
-  tier            Tier
-  createdById     String?       @map("created_by") @db.Uuid
-  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt       DateTime      @default(now()) @map("created_at")
+  originalPlanItemId String?       @map("original_plan_item_id") @db.Uuid
+  planItem           PlanItem?     @relation(fields: [planItemId, ledgerId], references: [id, ledgerId], onDelete: SetNull, onUpdate: Cascade, map: "expense_plan_item_ledger_fkey")
+  tier               Tier
+  createdById        String?       @map("created_by") @db.Uuid
+  createdBy          User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now()) @map("created_at")
 
   @@index([ledgerId, spentOn])
   @@index([createdById])
@@ -288,18 +290,72 @@ model Expense {
 
 /// A movement between one personal ledger and one household ledger.
 model Transfer {
-  id             String   @id @default(uuid()) @db.Uuid
-  fromLedgerId   String?  @map("from_ledger_id") @db.Uuid
-  fromLedger     Ledger?  @relation("TransferFrom", fields: [fromLedgerId], references: [id], onDelete: SetNull)
-  toLedgerId     String?  @map("to_ledger_id") @db.Uuid
-  toLedger       Ledger?  @relation("TransferTo", fields: [toLedgerId], references: [id], onDelete: SetNull)
-  amountMinor    BigInt   @map("amount_minor")
-  transferredOn  DateTime @map("transferred_on") @db.Date
-  createdById    String?  @map("created_by") @db.Uuid
-  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  id            String   @id @default(uuid()) @db.Uuid
+  fromLedgerId  String?  @map("from_ledger_id") @db.Uuid
+  fromLedger    Ledger?  @relation("TransferFrom", fields: [fromLedgerId], references: [id], onDelete: SetNull)
+  toLedgerId    String?  @map("to_ledger_id") @db.Uuid
+  toLedger      Ledger?  @relation("TransferTo", fields: [toLedgerId], references: [id], onDelete: SetNull)
+  amountMinor   BigInt   @map("amount_minor")
+  transferredOn DateTime @map("transferred_on") @db.Date
+  createdById   String?  @map("created_by") @db.Uuid
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([fromLedgerId, transferredOn])
   @@index([toLedgerId, transferredOn])
   @@index([createdById])
   @@map("transfer")
+}
+
+enum SectorKind {
+  EMERGENCY
+  SADAQAH
+  INVESTMENT
+  GOAL
+  FAMILY
+  CUSTOM
+  UNALLOCATED
+}
+
+/// Where a ledger's savings are. Each ledger starts with five (`seedSectors`).
+/// Partial unique indexes: one UNALLOCATED and at most one FAMILY sector per ledger. Checks:
+/// `savings_sector_name`, `savings_sector_target`, `savings_sector_split_percent`,
+/// `savings_sector_split_amount`, `savings_sector_one_split`.
+model SavingsSector {
+  id               String        @id @default(uuid()) @db.Uuid
+  ledgerId         String        @map("ledger_id") @db.Uuid
+  ledger           Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  name             String
+  /// Never changes, whatever the name.
+  kind             SectorKind
+  /// Paisa.
+  targetMinor      BigInt?       @map("target_minor")
+  /// Its share of each month's savings: a percent, or a fixed amount in paisa, or neither.
+  splitPercent     Decimal?      @map("split_percent") @db.Decimal(5, 2)
+  splitAmountMinor BigInt?       @map("split_amount_minor")
+  sort             Int           @default(0)
+  entries          SectorEntry[]
+
+  @@index([ledgerId])
+  @@map("savings_sector")
+}
+
+/// Money put into a sector (positive) or taken out of it (negative). The balance is their sum.
+/// Checks: `sector_entry_first_day`, `sector_entry_amount`.
+model SectorEntry {
+  id          String        @id @default(uuid()) @db.Uuid
+  sectorId    String        @map("sector_id") @db.Uuid
+  sector      SavingsSector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month       DateTime      @db.Date
+  /// Paisa.
+  amountMinor BigInt        @map("amount_minor")
+  note        String?
+  /// Who wrote it. Set once, never changed.
+  createdById String?       @map("created_by") @db.Uuid
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@index([sectorId])
+  @@index([createdById])
+  @@map("sector_entry")
 }
