@@ -5,7 +5,7 @@ import { ConfirmDialog } from '@barakah/ui/components/ui/confirm-dialog';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { leaveHousehold } from '../../lib/household-actions';
 import { FormError } from '../auth/parts';
 import { useHouseholdAction } from './use-household-action';
@@ -22,7 +22,14 @@ export function LeaveButton({
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useHouseholdAction();
+  const [checking, startChecking] = useTransition();
   const close = () => setAsking(false);
+
+  function ask() {
+    setAsking(true);
+    // The others may have left since this page was opened, and then leaving deletes everything.
+    startChecking(() => router.refresh());
+  }
 
   return (
     <div className="mt-auto flex flex-col gap-2">
@@ -30,7 +37,7 @@ export function LeaveButton({
       <Button
         variant="outline"
         className="min-h-12 border-spending/40 text-[15px] text-spending"
-        onClick={() => setAsking(true)}
+        onClick={ask}
       >
         <LogOut aria-hidden="true" />
         {t.household.leave}
@@ -40,7 +47,7 @@ export function LeaveButton({
           title={t.household.leaveTitle}
           body={isLastMember ? t.household.leaveLastBody : t.household.leaveBody}
           confirmLabel={isLastMember ? t.household.confirmLeaveLast : t.household.confirmLeave}
-          busy={busy}
+          busy={busy || checking}
           onConfirm={() =>
             run(() => leaveHousehold(householdId), {
               onSuccess: () => {

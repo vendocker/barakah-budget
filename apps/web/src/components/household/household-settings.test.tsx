@@ -195,6 +195,14 @@ describe('leaving', () => {
     expect(button('হ্যাঁ, ছেড়ে যাব')).toBeTruthy();
   });
 
+  it('checks who is still there when asking, and warns once the others have left', async () => {
+    const { reload } = setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(router.refresh).toHaveBeenCalled();
+    reload({ members: members.slice(0, 1) });
+    expect(screen.getByRole('alertdialog').textContent).toContain('চিরতরে মুছে যাবে');
+  });
+
   it('tells the last partner what to do about the viewers', async () => {
     vi.mocked(leaveHousehold).mockResolvedValue({ ok: false, code: 'last_partner' });
     setup();
