@@ -30,7 +30,7 @@ describe('landing page', () => {
   });
 
   it.each(['bn', 'en'] as const)(
-    'cites the deposit and cyber reports on the right cards (%s)',
+    'says on the deposit, cyber and AI cards only what their reports say (%s)',
     async (locale) => {
       const html = await page(locale);
       const cards = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? [];
@@ -41,11 +41,11 @@ describe('landing page', () => {
       expect(deposit).toContain('https://en.prothomalo.com/business/local/za8rk7jfh7');
       expect(deposit).toContain(bn ? 'প্রথম আলো · সেপ্টেম্বর ২০২৬' : 'Prothom Alo · September 2026');
       expect(deposit).toContain(bn ? '৳৫,০০০ কোটি' : 'Tk 5,000 crore');
-      expect(html).not.toContain('/business/banks/400014/');
-      const cyber = cards.find((card) => card.includes(bn ? '২৫টি ব্যাংক' : '25 banks'));
-      expect(cyber).toContain(
-        'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+      expect(deposit).toContain(
+        bn ? 'ব্যক্তিগত আমানতের আসল টাকা' : 'principal of individual depositors',
       );
+      expect(html).not.toContain('/business/banks/400014/');
+      const cyber = cards.find((card) => card.includes(bn ? '৩৪টি ব্যাংক' : '34 banks'));
       expect(cyber).toContain(
         'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
       );
@@ -56,6 +56,17 @@ describe('landing page', () => {
           ? 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক'
           : 'The Daily Star · December 2026 · Krishi Bank',
       );
+      // The earlier report counted 25 banks.
+      expect(html).not.toContain('4365911');
+      const ai = cards.find((card) =>
+        card.includes(bn ? 'AI আর অফিসের চাকরি' : 'AI and office jobs'),
+      );
+      expect(ai).toContain(
+        bn
+          ? 'কাস্টমার সার্ভিস, ডেটা এন্ট্রি, সফটওয়্যার সাপোর্ট'
+          : 'customer service, data entry and software support',
+      );
+      expect(ai).not.toMatch(/তথ্যপ্রযুক্তি|business services/);
     },
   );
 
@@ -70,6 +81,14 @@ describe('landing page', () => {
     expect(html).not.toMatch(/bKash|Nagad/);
     expect(html).not.toMatch(/৳(200|1,000|2,000|২০০|১,০০০|২,০০০)(?![\d০-৯,])/);
     expect(html).not.toMatch(/one command|এক কমান্ডে/i);
+  });
+
+  it.each(['bn', 'en'] as const)('promises nothing we have not shown (%s)', async (locale) => {
+    const html = await page(locale);
+    expect(html).not.toMatch(/ব্যাকআপ|backup/i);
+    expect(html).not.toMatch(/২ মিনিট|two minutes/i);
+    // Sign-in mails and codes pass through other services, also on a server of your own.
+    expect(html).not.toMatch(/শুধু আপনার (কাছে|সার্ভারে)|Your data stays/);
   });
 
   it.each([

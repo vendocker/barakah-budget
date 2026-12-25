@@ -36,7 +36,7 @@ const FAQ = {
     ],
     [
       '“হিসাব রাখা অনেক ঝামেলা”',
-      'দিনে ২ মিনিট, খরচ লিখে দিলেই হলো। রোজ লেখা আর রাতের রিমাইন্ডার শিগগিরই আসছে।',
+      'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। রোজ লেখা আর রাতের রিমাইন্ডার শিগগিরই আসছে।',
     ],
     [
       '“আমার টাকার তথ্য কার কাছে যাবে?”',
@@ -58,7 +58,7 @@ const FAQ = {
     ],
     [
       '“Keeping accounts is too much work.”',
-      'About two minutes a day to write down what you spent. Daily entries and an evening reminder are coming soon.',
+      'It takes little time: just write down what you spent. Daily entries and an evening reminder are coming soon.',
     ],
     [
       '“Who can see my financial information?”',
@@ -128,7 +128,7 @@ const RISKS = {
       title: 'টাকা রেখেও তুলতে না পারা',
       value: '৳৫,০০০ কোটি',
       detail:
-        'পাঁচটি ব্যাংক একীভূত হওয়ার পর আমানত ফেরাতে বাংলাদেশ ব্যাংক এই টাকা বরাদ্দ করে। এক গ্রাহক জানান, দুই বছর চেষ্টা করে তিনি অর্ধেক টাকা ফেরত পেয়েছেন।',
+        'পাঁচটি ব্যাংক একীভূত হওয়ার পর ব্যক্তিগত আমানতের আসল টাকা ফেরাতে বাংলাদেশ ব্যাংক এই টাকা বরাদ্দ করে। এক গ্রাহক জানান, দুই বছর চেষ্টা করে তিনি অর্ধেক টাকা ফেরত পেয়েছেন।',
       source: 'প্রথম আলো · সেপ্টেম্বর ২০২৬',
       href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
@@ -136,15 +136,11 @@ const RISKS = {
     },
     {
       title: 'ব্যাংকের অনলাইন সেবায় সাইবার ঝুঁকি',
-      value: '২৫টি ব্যাংক',
+      value: '৩৪টি ব্যাংক',
       detail:
-        'অন্তত ২৫টি ব্যাংক কিছু অনলাইন সেবা বন্ধ বা সীমিত করে। কৃষি ব্যাংকের এক কর্মকর্তার মতে, সাইবার হামলায় ৩,৬০০টি অ্যাকাউন্ট আক্রান্ত হয় এবং প্রায় ৳৩ কোটি চুরি হয়।',
-      source: 'The Daily Star · ডিসেম্বর ২০২৬ · অনলাইন সেবা',
-      href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
-      additionalSource: {
-        source: 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক',
-        href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
-      },
+        '২১ ডিসেম্বর ২০২৬ পর্যন্ত অন্তত ৩৪টি ব্যাংক অনলাইন ব্যাংকিং বন্ধ রাখে। কৃষি ব্যাংকের এক কর্মকর্তার মতে, সাইবার হামলায় ৩,৬০০টি অ্যাকাউন্ট আক্রান্ত হয় এবং তখন পর্যন্ত প্রায় ৳৩ কোটি চুরি হয়।',
+      source: 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক',
+      href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -161,7 +157,7 @@ const RISKS = {
       title: 'AI আর অফিসের চাকরি',
       value: 'তরুণ কর্মীরা ঝুঁকিতে',
       detail:
-        'বিশ্বব্যাংক বলছে, ব্যবসায়িক সেবা ও তথ্যপ্রযুক্তির মতো খাতে মাঝারি-শিক্ষিত তরুণ কর্মীরা ঝুঁকির মুখে।',
+        'বিশ্বব্যাংক বলছে, সবচেয়ে ঝুঁকিতে তরুণদের অফিসের শুরুর চাকরি: কাস্টমার সার্ভিস, ডেটা এন্ট্রি, সফটওয়্যার সাপোর্ট। আর AI-এর জন্য বাংলাদেশ এখনো কম প্রস্তুত।',
       source: 'The Daily Star · অক্টোবর ২০২৫ · বিশ্বব্যাংক',
       href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
       icon: Cpu,
@@ -182,7 +178,7 @@ const RISKS = {
       title: 'Deposits hard to withdraw',
       value: 'Tk 5,000 crore',
       detail:
-        'Bangladesh Bank allocated this amount to repay depositors after five banks merged. One customer said he recovered half his money after two years of trying.',
+        'After five banks merged, Bangladesh Bank allocated this amount to return the principal of individual depositors. One customer said he recovered half his money after two years of trying.',
       source: 'Prothom Alo · September 2026',
       href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
@@ -190,15 +186,11 @@ const RISKS = {
     },
     {
       title: 'Cyber risk to online banking',
-      value: '25 banks',
+      value: '34 banks',
       detail:
-        'At least 25 banks restricted or suspended some online services. A Krishi Bank official said a cyberattack affected 3,600 accounts and about Tk 3 crore was stolen.',
-      source: 'The Daily Star · December 2026 · Digital services',
-      href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
-      additionalSource: {
-        source: 'The Daily Star · December 2026 · Krishi Bank',
-        href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
-      },
+        'At least 34 banks had suspended online banking by 21 December 2026. A Krishi Bank official said a cyberattack affected 3,600 accounts and about Tk 3 crore had been stolen by then.',
+      source: 'The Daily Star · December 2026 · Krishi Bank',
+      href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -216,7 +208,7 @@ const RISKS = {
       title: 'AI and office jobs',
       value: 'Young workers exposed',
       detail:
-        'The World Bank says moderately educated young workers in business services and IT are vulnerable.',
+        'The World Bank says entry-level office jobs of young workers are most at risk: customer service, data entry and software support. Bangladesh is still little prepared for AI.',
       source: 'The Daily Star · October 2025 · World Bank',
       href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
       icon: Cpu,
@@ -350,8 +342,8 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
       : 'Sample view. Works in the browser of your phone, tablet or computer. Nothing to install.',
     openSource: bn ? 'ওপেন সোর্স, নিজের সার্ভারে ফ্রি' : 'Open source, free to self-host',
     openSourceBody: bn
-      ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, তথ্য থাকে শুধু আপনার কাছে।'
-      : 'The code is public. Run it on your own server and keep your data there.',
+      ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, হিসাব থাকে আপনার সার্ভারে।'
+      : 'The code is public. Run it on your own server and keep your records there.',
     cloud: bn ? 'অথবা আমাদের ক্লাউডে' : 'Or use our cloud',
     cloudBody: bn ? 'সার্ভারের ঝামেলা নেই, আমরা চালাই।' : 'No server to manage; we run it for you.',
     journeyEyebrow: bn ? 'লাভ কী?' : 'What can it lead to?',
@@ -379,13 +371,13 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     cloudPlan: bn ? 'ক্লাউড' : 'Cloud',
     cloudDesc: bn ? 'আমরা চালাই, আপনি শুধু ব্যবহার করেন' : 'We run it; you just use it',
     cloudChecks: bn
-      ? ['সংসারের সবাই একসাথে', 'নিয়মিত ব্যাকআপ আর আপডেট']
-      : ['Your whole household together', 'Regular backups and updates'],
+      ? ['সংসারের সবাই একসাথে', 'আপডেট আমরাই করি']
+      : ['Your whole household together', 'We take care of updates'],
     setupTitle: bn ? 'নিজের সার্ভারে, আমরা বসিয়ে দেব' : 'We can set it up on your server',
     setupDesc: bn ? 'সার্ভারের ভাড়া আপনার নিজের' : 'You pay your server provider directly',
     setupChecks: bn
-      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দেব', 'তথ্য শুধু আপনার সার্ভারে']
-      : ['We will set it up on your cloud server', 'Your data stays on your server'],
+      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দেব', 'হিসাব থাকে আপনার সার্ভারে']
+      : ['We will set it up on your cloud server', 'Your records are kept on your server'],
     selfHost: bn ? 'নিজে বসান' : 'Self-host it',
     selfHostBody: bn ? 'যাঁরা সার্ভার চালাতে জানেন' : 'For people comfortable running a server',
     selfHostCheck: bn ? 'কোড আর বসানোর নির্দেশিকা খোলা' : 'Public code and a setup guide',
@@ -406,8 +398,8 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
       </>
     ),
     finalBody: bn
-      ? 'প্রথম মাসের হিসাব শুরু করতে ২ মিনিট লাগে।'
-      : 'It takes two minutes to start tracking your first month.',
+      ? 'প্রথম মাসের হিসাব অল্প সময়েই শুরু করা যায়।'
+      : 'It takes little time to start tracking your first month.',
     freeStart: bn ? 'ফ্রি শুরু করুন' : 'Start for free',
     documentation: bn ? 'ডকুমেন্টেশন' : 'Documentation',
     privacy: bn ? 'গোপনীয়তা' : 'Privacy',
@@ -468,18 +460,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
                       {risk.source}
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
-                    {'additionalSource' in risk && risk.additionalSource && (
-                      <div>
-                        <a
-                          href={risk.additionalSource.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {risk.additionalSource.source}
-                          <ArrowUpRight size={13} aria-hidden="true" />
-                        </a>
-                      </div>
-                    )}
                   </div>
                 </article>
               );
