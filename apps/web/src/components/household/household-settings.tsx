@@ -56,10 +56,10 @@ export function HouseholdSettings({
               me={me}
               household={household}
               members={members}
-              onRemoved={() => setRemovals((n) => n + 1)}
+              onRemoveTried={() => setRemovals((n) => n + 1)}
             />
             {household.ownerId === me && (
-              // Starts again after a removal: the link it shows was cancelled.
+              // Starts again after a removal: the link it shows may be cancelled.
               <InvitePanel key={`${household.id}:${removals}`} householdId={household.id} />
             )}
             {!runsHousehold && <StartOwnHousehold />}

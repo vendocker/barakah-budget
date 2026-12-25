@@ -58,8 +58,9 @@ export class EmailLinkService {
     try {
       await this.mailer.send({ to: email, ...signInEmail(locale, link) });
     } catch (err) {
-      // Nobody got this link, so it must not count.
-      await this.prisma.loginToken.deleteMany({ where: { id } });
+      // Most likely nobody got this link, so it must not count. What went wrong with the mail
+      // matters more than a failure to clean up: the link then counts until it expires.
+      await this.prisma.loginToken.deleteMany({ where: { id } }).catch(() => undefined);
       throw err;
     }
   }

@@ -167,16 +167,16 @@ describe('inviting', () => {
     await vi.waitFor(() => expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull());
   });
 
-  it('keeps the link when removing failed', async () => {
+  it('takes the link away when removing failed too: it may be cancelled all the same', async () => {
     vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
-    vi.mocked(removeMember).mockResolvedValue({ ok: false });
+    vi.mocked(removeMember).mockResolvedValue({ ok: false, code: 'not_member' });
     setup();
     await userEvent.click(button('দর্শক হিসেবে আমন্ত্রণ'));
     await screen.findByLabelText('আমন্ত্রণ লিংক');
     await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
     await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
     await screen.findByRole('alert');
-    expect(screen.getByLabelText('আমন্ত্রণ লিংক')).toBeTruthy();
+    expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull();
   });
 
   it('shares the link where the device can', async () => {
