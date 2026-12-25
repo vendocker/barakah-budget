@@ -116,6 +116,9 @@ async function main(args) {
     const read = await readSource(source);
     await source.end();
 
+    if (read.rows.user.length === 0) {
+      throw new Refusal('There is nobody to copy: is SUPABASE_DB_URL the right project?');
+    }
     const strangers = present.filter((id) => !read.rows.user.some((u) => u.id === id));
     if (strangers.length > 0) {
       throw new Refusal(

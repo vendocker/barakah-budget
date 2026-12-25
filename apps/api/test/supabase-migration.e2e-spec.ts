@@ -280,6 +280,16 @@ describe('migrate-from-supabase', () => {
     expect(await query(TARGET, 'SELECT id FROM "user"')).toEqual([{ id: user(77) }]);
   });
 
+  it('does not take a source without people for a finished copy', async () => {
+    await query(SOURCE, 'DELETE FROM households; DELETE FROM auth.users');
+    const run = await migrate();
+    expect(run.code).toBe(1);
+    expect(run.output).toContain('nobody to copy');
+    // The right address still works afterwards.
+    await fresh(NAMES.source, NAMES.sourceTemplate);
+    expect((await migrate()).code).toBe(0);
+  });
+
   it('stops at the same email in different case, before it writes', async () => {
     await query(
       SOURCE,
