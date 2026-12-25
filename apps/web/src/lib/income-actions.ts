@@ -41,7 +41,7 @@ export async function deleteIncomeLine(ledgerId: string, id: string): Promise<Sa
     method: 'DELETE',
   });
   const { result, gone } = change(res);
-  return { ok: result.ok || gone };
+  return gone ? { ok: true } : result;
 }
 
 export async function setSavingGoal(

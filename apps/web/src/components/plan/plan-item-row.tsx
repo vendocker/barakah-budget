@@ -84,7 +84,7 @@ function EditItem({
   const [quantity, setQuantity] = useState(saved.quantity);
   const [price, setPrice] = useState(saved.price);
   const [check, setCheck] = useState(false);
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
   const amounts = readAmounts(quantity, price);
 
   function submit(e: FormEvent) {
@@ -119,7 +119,7 @@ function EditItem({
         onPrice={setPrice}
         problem={check && !amounts.ok ? amounts.problem : undefined}
       />
-      {failed && <FormError>{t.plan.saveFailed}</FormError>}
+      {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.plan.saveFailed}</FormError>}
       <div className="grid grid-cols-2 gap-2.5">
         <Button
           variant="outline"

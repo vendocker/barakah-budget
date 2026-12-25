@@ -35,6 +35,7 @@ export function PhoneForm({
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
   const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string>();
@@ -66,7 +67,15 @@ export function PhoneForm({
     }
     if (!(await send(converted))) return;
     setE164(converted);
+    setResent(false);
     goTo('code');
+  }
+
+  async function resend() {
+    setResent(false);
+    if (!(await send(e164))) return;
+    setCode('');
+    setResent(true);
   }
 
   async function submitCode(e: FormEvent) {
@@ -115,7 +124,7 @@ export function PhoneForm({
             {t.auth.enterCode}
           </h1>
           <div className="text-base leading-[1.6]! text-muted-foreground">
-            <p role="status">{t.auth.codeSent}</p>
+            <p role="status">{resent ? t.auth.codeResent : t.auth.codeSent}</p>
             <p className="text-foreground">{localNumber(e164)}</p>
           </div>
         </div>
@@ -134,7 +143,7 @@ export function PhoneForm({
           <button
             type="button"
             data-slot="button"
-            onClick={() => send(e164)}
+            onClick={resend}
             disabled={sending}
             className={cn(textButton, 'text-muted-foreground disabled:opacity-50')}
           >

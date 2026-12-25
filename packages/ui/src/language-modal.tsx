@@ -26,8 +26,10 @@ export function LanguageModal({
   initialOpen: boolean;
   unoptimizedLogo?: boolean;
 }) {
-  const { setLocale } = useI18n();
-  const [open, setOpen] = useState(initialOpen);
+  const { setLocale, picked } = useI18n();
+  const [asking, setOpen] = useState(initialOpen);
+  // Signing in brings the language of the profile, and with it the answer.
+  const open = asking && !picked;
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Cookie gone but the browser remembers: restore quietly. Dismissed this session: stay closed.

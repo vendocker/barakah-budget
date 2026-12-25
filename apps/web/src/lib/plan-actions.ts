@@ -9,7 +9,7 @@ import {
   VerdictSchema,
 } from '@barakah/shared';
 import type { ApiResult } from './api-client';
-import { ledgerChange, type SaveResult } from './ledger-change';
+import { ledgerChange, saveResult, type SaveResult } from './ledger-change';
 import { serverRequest } from './server-api';
 
 const items = (ledgerId: string) => `/ledgers/${encodeURIComponent(ledgerId)}/plan-items`;
@@ -45,7 +45,7 @@ export async function deletePlanItem(ledgerId: string, id: string): Promise<Save
     method: 'DELETE',
   });
   const { result, gone } = change(res);
-  return { ok: result.ok || gone };
+  return gone ? { ok: true } : result;
 }
 
 /** What was answered about an item before; null when nothing was, or when it cannot be read. */
@@ -63,5 +63,5 @@ export async function saveVerdict(
     method: 'PUT',
     body,
   });
-  return { ok: res.ok };
+  return saveResult(res);
 }
