@@ -24,6 +24,19 @@ const LABELS: Record<Field, Record<Locale, string>> = {
 const formatNumber = (value: number, locale: Locale) =>
   value.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US');
 
+// Group only after editing so that typing in the middle never moves the caret.
+function groupBanglaAmount(text: string) {
+  const amount = parseAmount(text);
+  if (!amount.ok) return text;
+  const fraction = text.trim().split('.')[1];
+  // Keep the original precision instead of silently rounding what was entered.
+  if (fraction && fraction.length > 2) return text;
+  return (amount.value / 100).toLocaleString('bn-BD', {
+    minimumFractionDigits: fraction?.length ?? 0,
+    maximumFractionDigits: 2,
+  });
+}
+
 /** Paisa; an empty field is zero, null is not an amount. */
 function toPaisa(text: string): number | null {
   const amount = parseAmount(text);
@@ -101,6 +114,12 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
                 autoComplete="off"
                 value={text(field)}
                 onChange={(event) => setTyped({ ...typed, [field]: event.target.value })}
+                onBlur={() => {
+                  const value = typed[field];
+                  if (bn && value !== undefined) {
+                    setTyped({ ...typed, [field]: groupBanglaAmount(value) });
+                  }
+                }}
                 aria-invalid={paisa[field] === null || undefined}
                 aria-describedby={paisa[field] === null ? messageId : undefined}
               />
