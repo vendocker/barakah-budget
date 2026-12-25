@@ -71,7 +71,7 @@ Versioning: `feat` → minor, `fix`/others → patch, `!`/`BREAKING CHANGE` → 
 1. `git switch -c hotfix/<name> origin/main`, fix, open a PR to `main` (CI builds images for it).
 2. Put it on staging for a check: Actions → **Deploy staging** → _Run workflow_ with `ref` = `hotfix/<name>`.
 3. Merge with a merge commit, then tag the next **SemVer patch** version (e.g. `v1.4.0` → `v1.4.1`) with `pnpm release:tag`.
-4. Open a PR from `main` to `develop` so the fix isn't lost; staging returns to `develop` on the next merge.
+4. Open a PR from `main` to `develop` so the fix isn't lost; staging returns to `develop` on the next merge. Merge this one with a **merge commit**, or the next release PR can conflict: the `develop` ruleset allows only squash, so the owner allows merge commits there for this PR and takes it back afterwards.
 
 ## Git worktrees
 
