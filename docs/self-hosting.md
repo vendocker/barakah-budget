@@ -80,6 +80,29 @@ bash restore.sh <file>.sql.gz
 
 It checks that the file is a complete backup of this app, loads it next to the running database, and only then switches over. If anything is wrong with the file, or the app does not start on it, you keep the data you had. The database from before the restore is kept in `before-restore-<time>.sql.gz`. The app is down for a moment during the switch, and what people entered after the backup was made is not in the restored database.
 
+### When a restore stopped halfway
+
+`restore.sh` puts everything back when something goes wrong. If even that failed (the server was switched off, say), a database called `barakah_old` is left behind: it is the one from before the restore. See which of the two has the entries you want:
+
+```bash
+for d in barakah barakah_old; do docker compose -f compose.selfhost.yml exec -T db psql -U barakah -d $d -c 'SELECT count(*), max(created_at) FROM plan_item'; done
+```
+
+**The one in use (`barakah`) is right.** Start the app, then remove the other:
+
+```bash
+docker compose -f compose.selfhost.yml up -d
+docker compose -f compose.selfhost.yml exec -T db dropdb -U barakah --force barakah_old
+```
+
+**You want the one from before (`barakah_old`).** Put it back; the other is kept as `barakah_wrong`:
+
+```bash
+docker compose -f compose.selfhost.yml stop web api
+docker compose -f compose.selfhost.yml exec -T db psql -U barakah -d postgres --single-transaction -c 'ALTER DATABASE barakah RENAME TO barakah_wrong' -c 'ALTER DATABASE barakah_old RENAME TO barakah'
+docker compose -f compose.selfhost.yml up -d
+```
+
 ## Troubleshooting
 
 - `docker compose -f compose.selfhost.yml ps` — `migrate` should show _Exited (0)_.

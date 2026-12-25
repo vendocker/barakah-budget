@@ -32,36 +32,35 @@ swap() { # $1 becomes the database of the app, which becomes $2; both or neither
     -c "ALTER DATABASE barakah RENAME TO $2" -c "ALTER DATABASE $1 RENAME TO barakah"
 }
 
+HELP="see 'When a restore stopped halfway' in docs/self-hosting.md on GitHub"
+
 compose up -d --wait db
-[ -z "$(sql -d postgres -c "SELECT 1 FROM pg_database WHERE datname = 'barakah_old'")" ] \
-  || fail "a restore before this one stopped halfway: its database from before is still there as barakah_old"
+has_old() { [ -n "$(sql -d postgres -c "SELECT 1 FROM pg_database WHERE datname = 'barakah_old'")" ]; }
+if has_old; then
+  fail "an earlier restore left the database barakah_old behind; $HELP"
+fi
 
 stage=loading
 finish() {
   local code=$?
   trap - EXIT
+  trap '' INT TERM HUP # The app is down: do not stop halfway through bringing it back.
   set +e
-  case "$stage" in
-    loading) drop barakah_restore ;;
-    stopped)
-      drop barakah_restore
-      compose up -d
-      ;;
-    switched)
-      echo "The app did not start on the restored database: putting the one from before back" >&2
-      compose stop web api
-      if swap barakah_old barakah_restore; then
-        drop barakah_restore
-        compose up -d
-      else
-        echo "That failed too. Your data is in the database barakah_old and in $copy" >&2
-      fi
-      ;;
-  esac
+  [ "$stage" = finished ] && exit "$code"
+  if [ "$stage" = switching ] && has_old; then
+    echo "Not restored: putting the database from before back" >&2
+    compose stop web api
+    if ! swap barakah_old barakah_restore; then
+      echo "That failed. Your data is in the database barakah_old and in $copy; $HELP" >&2
+      exit 1
+    fi
+  fi
+  drop barakah_restore
+  [ "$stage" = loading ] || compose up -d
   exit "$code"
 }
 trap finish EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' INT TERM HUP
 
 drop barakah_restore
 db createdb -U barakah barakah_restore
@@ -82,12 +81,12 @@ echo "==> Keeping a copy of the current database in $copy"
 mv "$copy.partial" "$copy"
 
 echo "==> Switching to the restored database"
+stage=switching
 swap barakah_restore barakah_old
-stage=switched
 
 echo "==> Starting the app (updates the database to the running version first)"
 compose up -d --wait --wait-timeout 180 api web
 stage=finished
-compose up -d
-drop barakah_old
 echo "==> Restored from $FILE. The database from before is in $copy."
+compose up -d || echo "Not every service started; see: docker compose ps" >&2
+drop barakah_old || echo "The database barakah_old could not be removed; $HELP" >&2

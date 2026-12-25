@@ -45,8 +45,11 @@ if [ "$APP_ENV" = "staging" ]; then
 fi
 
 echo "==> Starting"
-compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1 \
-  || { echo "The new Caddyfile is faulty; the version before keeps running" >&2; exit 1; }
+if ! checked="$(compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile 2>&1)"; then
+  echo "$checked" >&2
+  echo "The new Caddyfile could not be used; the version before keeps running" >&2
+  exit 1
+fi
 compose up -d --remove-orphans
 # Compose does not notice a changed Caddyfile.
 reloaded=no

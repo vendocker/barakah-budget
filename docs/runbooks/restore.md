@@ -25,6 +25,9 @@ curl -fsS "https://$(grep ^BARAKAH_DOMAIN= .env | cut -d= -f2)/api/health"
 data. If the app does not start on the restored database, it puts the one from before back. That one is also kept
 in `before-restore-<time>.sql.gz`: move it to `backups/`, or delete it once the restore is confirmed.
 
+If `barakah_old` is left behind, follow [When a restore stopped halfway](../self-hosting.md#when-a-restore-stopped-halfway);
+on our servers add `-f compose.server.yml` to its commands.
+
 Record what was restored, from which file, and why, in the incident notes.
 
 ## Practise
