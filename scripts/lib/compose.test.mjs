@@ -137,6 +137,12 @@ describe('compose.coolify.yml', () => {
     expect(limits.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(2048);
   });
 
+  test('every service keeps its logs as small as on our own server', () => {
+    for (const [name, svc] of services) {
+      expect(svc.logging, name).toEqual(server.services.api.logging);
+    }
+  });
+
   test('the migration runs once, before the api, and does not count as a stopped service', () => {
     expect(coolify.services.migrate.command).toEqual(['migrate']);
     expect(coolify.services.migrate.restart).toBe('no');

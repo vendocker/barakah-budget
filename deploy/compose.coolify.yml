@@ -5,6 +5,13 @@
 # All three domains go to `gateway`, one port each: app 80, landing page 81, documentation 82.
 # Memory limits protect the other apps on the server.
 
+# Other apps share this disk: keep the logs small.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
 x-api-image: &api-image ghcr.io/vendocker/barakah-api:${BARAKAH_VERSION:?}
 x-db-env: &db-env
   APP_ENV: ${APP_ENV:-staging}
@@ -18,6 +25,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     mem_limit: 96m
+    logging: *logging
     command:
       - sh
       - -c
@@ -77,6 +85,7 @@ services:
     image: ghcr.io/vendocker/barakah-web:${BARAKAH_VERSION:?}
     restart: unless-stopped
     mem_limit: 256m
+    logging: *logging
     environment:
       APP_ENV: ${APP_ENV:-staging}
       API_INTERNAL_URL: http://api:4000/api
@@ -92,6 +101,7 @@ services:
     image: ghcr.io/vendocker/barakah-site:${BARAKAH_VERSION:?}
     restart: unless-stopped
     mem_limit: 256m
+    logging: *logging
     environment:
       APP_ENV: ${APP_ENV:-staging}
       API_INTERNAL_URL: http://api:4000/api
@@ -104,6 +114,7 @@ services:
     image: ghcr.io/vendocker/barakah-docs:${BARAKAH_VERSION:?}
     restart: unless-stopped
     mem_limit: 256m
+    logging: *logging
     environment:
       APP_ENV: ${APP_ENV:-staging}
       SITE_URL: https://${BARAKAH_SITE_DOMAIN:?}
@@ -113,6 +124,7 @@ services:
     image: *api-image
     restart: unless-stopped
     mem_limit: 384m
+    logging: *logging
     environment:
       <<: *db-env
       CORS_ORIGIN: https://${BARAKAH_DOMAIN:?}
@@ -139,6 +151,7 @@ services:
     command: ['migrate']
     restart: 'no'
     mem_limit: 384m
+    logging: *logging
     # Coolify only: a finished migration does not make the app "stopped".
     exclude_from_hc: true
     environment:
@@ -151,6 +164,7 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     mem_limit: 384m
+    logging: *logging
     environment:
       POSTGRES_USER: barakah
       POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
