@@ -18,7 +18,7 @@ title: 'Getting started'
 ## 2. Clone and set up
 
 ```bash
-git clone https://github.com/OWNER/barakah-budget.git
+git clone https://github.com/vendocker/barakah-budget.git
 cd barakah-budget
 git switch develop
 pnpm run setup        # or: node scripts/setup.mjs

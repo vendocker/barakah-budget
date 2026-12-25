@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TextSchema } from './text.js';
 
 /** Name of the httpOnly session cookie set by the API. */
 export const SESSION_COOKIE_NAME = 'barakah_session';
@@ -72,6 +73,15 @@ export type AuthUser = z.infer<typeof AuthUserSchema>;
 export const SignInResponseSchema = z.object({ user: AuthUserSchema, next: z.string() });
 export type SignInResponse = z.infer<typeof SignInResponseSchema>;
 
-/** Body of PATCH /me. */
-export const UpdateProfileRequestSchema = AuthUserSchema.pick({ locale: true });
+/** Longest name of a person. */
+export const DISPLAY_NAME_MAX = 100;
+
+/** Body of PATCH /me: what is to change, at least one of them. */
+export const UpdateProfileRequestSchema = z
+  .object({
+    locale: LocaleSchema,
+    displayName: TextSchema.trim().min(1).max(DISPLAY_NAME_MAX),
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, { error: 'Nothing to change' });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;

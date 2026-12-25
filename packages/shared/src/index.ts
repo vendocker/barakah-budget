@@ -13,3 +13,4 @@ export * from './domain/month.js';
 export * from './domain/sources.js';
 export * from './domain/status.js';
 export * from './phone.js';
+export * from './text.js';

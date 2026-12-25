@@ -154,6 +154,21 @@ describe('PhoneForm', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('১০ মিনিট');
   });
 
+  it('goes on to the code when one was sent a moment ago', async () => {
+    vi.mocked(sendPhoneCode).mockResolvedValue(failed(429, 'code_just_sent'));
+    await toCodeStep();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await press(/আবার কোড পাঠান/);
+    expect((await screen.findByRole('alert')).textContent).toBe(bn.auth.codeJustSent);
+  });
+
+  it('does not blame the number when no more codes can be sent today', async () => {
+    vi.mocked(sendPhoneCode).mockResolvedValue(failed(503, 'sms_limit_reached'));
+    await userEvent.type(phoneInput(), '01712345678');
+    await press(/কোড পাঠান/);
+    expect((await screen.findByRole('alert')).textContent).toBe(bn.auth.smsLimitReached);
+  });
+
   it('does not blame the code when the server cannot be reached', async () => {
     vi.mocked(verifyPhoneCode).mockResolvedValue(failed(0));
     await toCodeStep();

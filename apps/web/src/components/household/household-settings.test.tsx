@@ -5,6 +5,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  cancelInvite,
   createHousehold,
   createInvite,
   leaveHousehold,
@@ -16,6 +17,7 @@ import { HouseholdSettings } from './household-settings';
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../../lib/household-actions', () => ({
+  cancelInvite: vi.fn(),
   createHousehold: vi.fn(),
   createInvite: vi.fn(),
   leaveHousehold: vi.fn(),
@@ -54,6 +56,8 @@ function setup(props: Partial<Parameters<typeof HouseholdSettings>[0]> = {}) {
         me="nadia"
         household={household()}
         members={members}
+        invites={[]}
+        timezone="Asia/Dhaka"
         runsHousehold
         {...props}
         {...changed}
@@ -140,7 +144,7 @@ describe('members', () => {
 describe('inviting', () => {
   it('makes a link for the chosen role and copies it', async () => {
     const user = userEvent.setup();
-    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, id: 'new', token: 'tok' });
     setup();
     expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull();
     await user.click(button('দর্শক হিসেবে আমন্ত্রণ'));
@@ -156,7 +160,7 @@ describe('inviting', () => {
   });
 
   it('takes the link away after removing someone, which cancels it', async () => {
-    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, id: 'new', token: 'tok' });
     vi.mocked(removeMember).mockResolvedValue({ ok: true });
     setup();
     await userEvent.click(button('দর্শক হিসেবে আমন্ত্রণ'));
@@ -168,7 +172,7 @@ describe('inviting', () => {
   });
 
   it('takes the link away when removing failed too: it may be cancelled all the same', async () => {
-    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, id: 'new', token: 'tok' });
     vi.mocked(removeMember).mockResolvedValue({ ok: false, code: 'not_member' });
     setup();
     await userEvent.click(button('দর্শক হিসেবে আমন্ত্রণ'));
@@ -182,7 +186,7 @@ describe('inviting', () => {
   it('shares the link where the device can', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
-    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, id: 'new', token: 'tok' });
     setup();
     await userEvent.click(button('সঙ্গী হিসেবে আমন্ত্রণ'));
     await userEvent.click(await screen.findByRole('button', { name: 'শেয়ার করুন' }));
@@ -190,6 +194,61 @@ describe('inviting', () => {
       text: 'বারাকাহ বাজেটে আমাদের সংসারে যোগ দিন:',
       url: `${window.location.origin}/invite/tok`,
     });
+  });
+});
+
+describe('unused invites', () => {
+  const invites = [
+    { id: 'i1', role: 'partner', expiresAt: '2026-12-31T06:00:00.000Z' },
+    { id: 'i2', role: 'viewer', expiresAt: '2027-01-01T06:00:00.000Z' },
+  ] as const;
+  const cancel = (n: number) =>
+    screen.getAllByRole('button', { name: /^আমন্ত্রণ বাতিল করুন/ })[n] as HTMLElement;
+
+  it('are listed for the owner, with how long they work', () => {
+    setup({ invites: [...invites] });
+    const list = screen.getByRole('list', { name: 'অব্যবহৃত আমন্ত্রণ' });
+    const rows = within(list)
+      .getAllByRole('listitem')
+      .map((r) => r.textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(/^সঙ্গী.*৩১ ডিসেম্বর/),
+      expect.stringMatching(/^দর্শক.*১ জানুয়ার/),
+    ]);
+    cleanup();
+    setup({ invites: [] });
+    expect(screen.queryByRole('list', { name: 'অব্যবহৃত আমন্ত্রণ' })).toBeNull();
+  });
+
+  it('can be cancelled, and the focus stays on the panel when the row goes', async () => {
+    vi.mocked(cancelInvite).mockResolvedValue({ ok: true });
+    const { reload } = setup({ invites: [...invites] });
+    await userEvent.click(cancel(1));
+    expect(cancelInvite).toHaveBeenCalledWith('h', 'i2');
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    reload({ invites: [invites[0]] });
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'কাউকে আমন্ত্রণ জানান' }),
+    );
+  });
+
+  it('show a new one, and take its link away when it is cancelled', async () => {
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, id: 'i1', token: 'tok' });
+    vi.mocked(cancelInvite).mockResolvedValue({ ok: true });
+    const { reload } = setup();
+    await userEvent.click(button('সঙ্গী হিসেবে আমন্ত্রণ'));
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    reload({ invites: [invites[0]] });
+    expect(screen.getByLabelText('আমন্ত্রণ লিংক')).toBeTruthy();
+    await userEvent.click(cancel(0));
+    await vi.waitFor(() => expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull());
+  });
+
+  it('say so when cancelling failed', async () => {
+    vi.mocked(cancelInvite).mockResolvedValue({ ok: false });
+    setup({ invites: [...invites] });
+    await userEvent.click(cancel(0));
+    expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });
 

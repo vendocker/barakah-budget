@@ -23,9 +23,14 @@ const GOAL_STEP = 50_000;
 
 const sum = (xs: number[]): number => xs.reduce((acc, x) => acc + x, 0);
 
-/** The total of one plan line, rounded to the paisa. */
+/**
+ * The total of one plan line, rounded to the paisa, half up. `quantity` is a plain decimal number.
+ * Works on its digits: 0.29 x 50 is 14.5, but as floats a little less, which rounds the other way.
+ */
 export function lineTotal(quantity: string | number, unitPriceMinor: number): number {
-  return Math.round(Number(quantity) * unitPriceMinor);
+  const [whole = '0', fraction = ''] = String(quantity).split('.');
+  const scale = 10n ** BigInt(fraction.length);
+  return Number((BigInt(whole + fraction) * BigInt(unitPriceMinor) * 2n + scale) / (scale * 2n));
 }
 
 export function computeStatus(i: StatusInput): LedgerStatus {

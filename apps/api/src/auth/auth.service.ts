@@ -45,6 +45,8 @@ export class AuthService {
   async startSession(user: User, userAgent?: string): Promise<IssuedSession> {
     const token = newToken();
     const maxAgeMs = this.env.SESSION_TTL_DAYS * DAY_MS;
+    // Most people never come back with an expired cookie, so nobody else would clear these away.
+    await this.prisma.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     await this.prisma.session.create({
       data: {
         id: hashToken(token),

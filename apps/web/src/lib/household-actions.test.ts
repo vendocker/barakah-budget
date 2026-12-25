@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   acceptInvite,
   createHousehold,
+  cancelInvite,
   createInvite,
   leaveHousehold,
   removeMember,
@@ -88,13 +89,19 @@ test.each([true, false])(
 
 test('inviting gives the token; removing needs no answer', async () => {
   fetchMock.mockResolvedValueOnce(
-    Response.json({ token: 'tok', expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 }),
+    Response.json({ id, token: 'tok', expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 }),
   );
-  expect(await createInvite(id, 'viewer')).toEqual({ ok: true, token: 'tok' });
+  expect(await createInvite(id, 'viewer')).toEqual({ ok: true, id, token: 'tok' });
   fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
   expect(await removeMember(id, 'u2')).toEqual({ ok: true });
   expect(fetchMock.mock.calls[1]).toEqual([
     `http://api/api/households/${id}/members/u2`,
+    expect.objectContaining({ method: 'DELETE' }),
+  ]);
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect(await cancelInvite(id, 'i/2')).toEqual({ ok: true });
+  expect(fetchMock.mock.calls[2]).toEqual([
+    `http://api/api/households/${id}/invites/i%2F2`,
     expect.objectContaining({ method: 'DELETE' }),
   ]);
 });

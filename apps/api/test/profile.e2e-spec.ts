@@ -25,6 +25,17 @@ it('saves the language on the profile', async () => {
   expect((await user.get('/auth/me').expect(200)).body).toEqual(saved.body);
 });
 
+it('changes the name others see, on its own', async () => {
+  const user = await registerNew(app, 'User');
+  const saved = await user.patch('/me', { displayName: '  Nadia ' }).expect(200);
+  expect(saved.body).toMatchObject({ displayName: 'Nadia', locale: 'bn' });
+  for (const displayName of ['', '  ', 'x'.repeat(101)]) {
+    await user.patch('/me', { displayName }).expect(400);
+  }
+  await user.patch('/me', {}).expect(400);
+  expect((await user.get('/auth/me').expect(200)).body.displayName).toBe('Nadia');
+});
+
 it('rejects a language the app does not have', async () => {
   const user = await registerNew(app);
   await user.patch('/me', { locale: 'fr' }).expect(400);

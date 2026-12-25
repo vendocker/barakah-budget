@@ -1,6 +1,6 @@
 import {
-  MonthKeySchema,
   type MonthView,
+  OpenMonthSchema,
   type UpdateMonthRequest,
   UpdateMonthRequestSchema,
 } from '@barakah/shared';
@@ -12,7 +12,7 @@ import type { RequestLedger } from '../ledgers/ledger-request.js';
 import { LedgerWrite } from '../ledgers/ledger-write.decorator.js';
 import { MonthsService } from './months.service.js';
 
-const MonthPipe = new ZodValidationPipe(MonthKeySchema);
+const MonthPipe = new ZodValidationPipe(OpenMonthSchema);
 
 @Controller('ledgers/:ledgerId/months')
 @UseGuards(LedgerAccessGuard)
