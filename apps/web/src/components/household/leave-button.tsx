@@ -56,6 +56,7 @@ export function LeaveButton({
           }
           confirmLabel={isLastMember ? t.household.confirmLeaveLast : t.household.confirmLeave}
           busy={busy || checking}
+          locked={busy}
           onConfirm={() =>
             // Agreed to deleting only if the dialog spoke of it.
             run(() => leaveHousehold(householdId, { deleteIfLast: isLastMember }), {
@@ -70,8 +71,7 @@ export function LeaveButton({
               },
             })
           }
-          // Too late once it is under way.
-          onCancel={() => !busy && close()}
+          onCancel={close}
         />
       )}
     </div>

@@ -72,6 +72,7 @@ export function PhoneForm({
   }
 
   async function resend() {
+    setResent(false);
     if (!(await send(e164))) return;
     setCode('');
     setResent(true);

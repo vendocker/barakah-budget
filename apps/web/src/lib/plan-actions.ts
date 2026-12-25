@@ -45,7 +45,7 @@ export async function deletePlanItem(ledgerId: string, id: string): Promise<Save
     method: 'DELETE',
   });
   const { result, gone } = change(res);
-  return { ok: result.ok || gone };
+  return gone ? { ok: true } : result;
 }
 
 /** What was answered about an item before; null when nothing was, or when it cannot be read. */

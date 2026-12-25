@@ -233,9 +233,22 @@ describe('leaving', () => {
     setup();
     await userEvent.click(button(open));
     await userEvent.click(button(yes));
+    expect(button('বাদ দিন').getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(button('বাদ দিন'));
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     answer({ ok: true });
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('can be called off while it checks who is still there', async () => {
+    let checked = () => {};
+    vi.mocked(router.refresh).mockReturnValue(new Promise<void>((resolve) => (checked = resolve)));
+    setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(button('হ্যাঁ, ছেড়ে যাব').hasAttribute('disabled')).toBe(true);
+    expect(button('বাদ দিন').hasAttribute('aria-disabled')).toBe(false);
+    await userEvent.click(button('বাদ দিন'));
+    checked();
     await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 

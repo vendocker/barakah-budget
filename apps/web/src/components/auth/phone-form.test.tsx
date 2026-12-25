@@ -87,6 +87,11 @@ describe('PhoneForm', () => {
     );
     expect(codeInput().value).toBe('');
     expect(screen.queryByRole('alert')).toBeNull();
+
+    vi.mocked(sendPhoneCode).mockResolvedValueOnce(failed(500));
+    await press(/আবার কোড পাঠান/);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).not.toContain('নতুন');
   });
 
   it('normalizes a code typed in Bangla digits before verifying', async () => {
