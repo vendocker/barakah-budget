@@ -110,7 +110,8 @@ it('refuses what is no amount', async () => {
 
 it('lets a month with nothing saved be closed with no entries', async () => {
   setup(-20_000);
-  expect(screen.getByText(/কোনো ব্যাপার নেই/)).toBeTruthy();
+  const why = screen.getByText(/কোনো ব্যাপার নেই/);
+  expect(screen.getByRole('dialog').getAttribute('aria-describedby')).toBe(why.id);
   expect(screen.queryByRole('textbox')).toBeNull();
   await press(CONFIRM);
   expect(onSubmit).toHaveBeenCalledWith([]);

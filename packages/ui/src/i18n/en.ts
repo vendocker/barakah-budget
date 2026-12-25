@@ -326,7 +326,7 @@ export const en = {
       sectorGone:
         'A sector was deleted, so the month is not closed yet. Check the amounts and try again.',
       alreadyTitle: (month: string) => `${month} is already closed`,
-      alreadyBody: 'Its savings are in the sectors. The Savings tab shows what each one holds.',
+      alreadyBody: 'There is nothing more to do. The Savings tab shows what each sector holds.',
       ok: 'OK',
     },
     splitFixed: (amount: string) => `Fixed split ${amount}`,

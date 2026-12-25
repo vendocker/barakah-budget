@@ -68,6 +68,7 @@ export function Field({ label, children }: { label: string; children: (id: strin
 /** A form in a sheet, with what went wrong above its two buttons. */
 export function FormSheet({
   title,
+  describedBy,
   submitLabel,
   cancelLabel,
   error,
@@ -78,6 +79,8 @@ export function FormSheet({
   children,
 }: {
   title: string;
+  /** The id of the text to read out after the title. */
+  describedBy?: string;
   submitLabel: string;
   cancelLabel?: string;
   error?: string;
@@ -98,7 +101,7 @@ export function FormSheet({
   }
 
   return (
-    <Sheet labelledBy={id} onClose={close}>
+    <Sheet labelledBy={id} describedBy={describedBy} onClose={close}>
       <h2 id={id} className="font-sans text-xl font-semibold text-heading">
         {title}
       </h2>

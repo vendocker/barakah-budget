@@ -36,7 +36,8 @@ const title = (month: string) => `Allocate ${month} savings`;
 const CONFIRM = 'Close the month';
 
 interface Options {
-  months: string[];
+  /** Null when they cannot be loaded. */
+  months: string[] | null;
   closed?: string[];
   canWrite?: boolean;
 }
@@ -193,4 +194,52 @@ it('loads the sectors again when one was deleted, and keeps what was typed', asy
     { sectorId: 'tr', amountMinor: 30_000 },
     { sectorId: 'un', amountMinor: 70_000 },
   ]);
+});
+
+it('asks after all when what could not be loaded can be, once they are back', async () => {
+  setup({ months: null });
+  await settled();
+  vi.mocked(getMonths).mockResolvedValue(['2026-10-01']);
+  vi.mocked(getSaved).mockResolvedValue(null);
+  fireEvent.focus(window);
+  await settled();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  vi.mocked(getSaved).mockResolvedValue(100_000);
+  fireEvent.focus(window);
+  await dialog('October 2026');
+});
+
+it('does not start the dialog afresh while a close is on its way', async () => {
+  setup({ months: ['2026-10-01'] });
+  await dialog('October 2026');
+  let answer = (_: { ok: boolean }) => {};
+  vi.mocked(closeMonth).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  // One refresh is still loading when they confirm, another comes after.
+  let amount = (_: number) => {};
+  vi.mocked(getSaved).mockReturnValueOnce(new Promise((resolve) => (amount = resolve)));
+  fireEvent.focus(window);
+  await press(CONFIRM);
+  vi.mocked(getSaved).mockResolvedValue(-100);
+  fireEvent.focus(window);
+  amount(-100);
+  await settled();
+  await press(CONFIRM);
+  expect(closeMonth).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/Nothing was set aside/)).toBeNull();
+  answer({ ok: true });
+  await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+});
+
+it('shows the newest amount when an older answer comes last', async () => {
+  setup({ months: ['2026-10-01'] });
+  await dialog('October 2026');
+  let older = (_: number) => {};
+  vi.mocked(getSaved).mockReturnValueOnce(new Promise((resolve) => (older = resolve)));
+  fireEvent.focus(window);
+  vi.mocked(getSaved).mockResolvedValue(90_000);
+  fireEvent.focus(window);
+  await screen.findByText(/You saved ৳900 this month/);
+  older(80_000);
+  await settled();
+  expect(screen.getByText(/You saved ৳900 this month/)).toBeTruthy();
 });

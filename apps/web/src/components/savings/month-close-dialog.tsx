@@ -8,7 +8,7 @@ import {
   suggestAllocation,
 } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
-import { useRef, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import type { EntryResult } from '../../lib/expense-actions';
 import { sectorDisplayName } from '../../lib/sector-name';
 import { FormError } from '../auth/parts';
@@ -46,6 +46,7 @@ export function MonthCloseDialog({
       suggestAllocation(savedMinor, sectors).map((a) => [a.sectorId, amountText(a.amountMinor)]),
     ),
   );
+  const introId = useId();
   const [busy, startTransition] = useTransition();
   const sending = useRef(false);
   const [error, setError] = useState<string>();
@@ -89,6 +90,7 @@ export function MonthCloseDialog({
   return (
     <FormSheet
       title={t.savings.close.title(fmt.month(month))}
+      describedBy={introId}
       submitLabel={t.savings.close.confirm}
       cancelLabel={t.savings.close.later}
       error={error}
@@ -97,7 +99,7 @@ export function MonthCloseDialog({
       onSubmit={confirm}
       onClose={onLater}
     >
-      <p className="text-[15px] text-muted-foreground">
+      <p id={introId} className="text-[15px] text-muted-foreground">
         {saved
           ? t.savings.close.intro(taka(saved), t.savings.suggestionLabel)
           : t.savings.close.nothingSaved}
