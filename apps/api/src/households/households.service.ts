@@ -150,6 +150,7 @@ export class HouseholdsService {
       if (others.length === 0) {
         if (!deleteIfLast) throw householdError('last_member');
         await tx.household.delete({ where: { id: householdId } });
+        await tx.transfer.deleteMany({ where: { fromLedgerId: null, toLedgerId: null } });
         return;
       }
       if (household.ownerId === userId) {
@@ -185,14 +186,22 @@ export class HouseholdsService {
 
   /**
    * Names for everyone who appears on the household's ledger: its members, then whoever planned an
-   * item there and has since left. Plan 07 adds who wrote its expenses and transfers.
+   * item or recorded an expense or transfer there and has since left.
    */
   async authorNames(userId: string, householdId: string): Promise<AuthorName[]> {
     const members = await this.members(userId, householdId);
     const left = await this.prisma.user.findMany({
       where: {
         id: { notIn: members.map((m) => m.userId) },
-        planItems: { some: { ledger: { householdId } } },
+        OR: [
+          { planItems: { some: { ledger: { householdId } } } },
+          { expenses: { some: { ledger: { householdId } } } },
+          {
+            transfers: {
+              some: { OR: [{ fromLedger: { householdId } }, { toLedger: { householdId } }] },
+            },
+          },
+        ],
       },
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       select: { id: true, displayName: true },

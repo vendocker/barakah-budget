@@ -11,8 +11,12 @@ export class LedgerAccessService {
   constructor(@Inject(PrismaService) private readonly prisma: Pick<PrismaService, 'ledger'>) {}
 
   /** The ledger as this user may use it; null when they may not even know it exists. */
-  async resolve(userId: string, ledgerId: string): Promise<RequestLedger | null> {
-    const ledger = await this.prisma.ledger.findUnique({
+  async resolve(
+    userId: string,
+    ledgerId: string,
+    db: Pick<PrismaService, 'ledger'> = this.prisma,
+  ): Promise<RequestLedger | null> {
+    const ledger = await db.ledger.findUnique({
       where: { id: ledgerId },
       select: {
         id: true,

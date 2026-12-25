@@ -33,10 +33,7 @@ const FAQ = {
       '“আমার আয় তো কম, জমানো সম্ভব না”',
       'শুরু হয় ছোট থেকে। অ্যাপ দেখায় কোন খরচটা শখের, সেখান থেকে মাসে ৳৫০০ বাঁচানোও শুরু।',
     ],
-    [
-      '“হিসাব রাখা অনেক ঝামেলা”',
-      'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। রোজ লেখা আর রাতের রিমাইন্ডার শিগগিরই আসছে।',
-    ],
+    ['“হিসাব রাখা অনেক ঝামেলা”', 'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। রাতের রিমাইন্ডার শিগগিরই আসছে।'],
     [
       '“আমার টাকার তথ্য কার কাছে যাবে?”',
       'কারও কাছে বিক্রি হয় না, বিজ্ঞাপনে ব্যবহার হয় না। তবে সার্ভার যিনি চালান, তিনি চাইলে তথ্য পড়তে পারেন। তাই চাইলে নিজের সার্ভারে রাখুন, কোড সবার দেখার জন্য খোলা।',
@@ -57,7 +54,7 @@ const FAQ = {
     ],
     [
       '“Keeping accounts is too much work.”',
-      'It takes little time: just write down what you spent. Daily entries and an evening reminder are coming soon.',
+      'It takes little time: just write down what you spent. An evening reminder is coming soon.',
     ],
     [
       '“Who can see my financial information?”',
@@ -572,8 +569,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               <li key={step}>
                 <strong>{(index + 1).toLocaleString(bn ? 'bn-BD' : 'en-US')}</strong>
                 <span>{step}</span>
-                {/* The Expenses tab comes with plan 07. */}
-                {index === 2 && <Soon bn={bn} />}
               </li>
             ))}
           </ol>
