@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AuthUserSchema } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hashToken } from '../src/auth/session-token.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { Mailer } from '../src/mail/mailer.service.js';
@@ -101,6 +101,48 @@ describe('email sign-in link', () => {
       .send({ email: newEmail() })
       .expect(204);
     expect(known.body).toEqual(unknown.body);
+  });
+
+  describe('to one address', () => {
+    const ask = (email: string) => http().post('/api/auth/email-link').send({ email });
+    const TOO_MANY = { code: 'too_many_links', message: expect.any(String) };
+
+    it('stops at five unused links, however they are asked for', async () => {
+      const email = newEmail();
+      const before = mailer.sent.length;
+      const all = await Promise.all(
+        Array.from({ length: 8 }, (_, i) => ask(i % 2 ? email : email.toUpperCase())),
+      );
+      expect(all.map((r) => r.status).sort()).toEqual([204, 204, 204, 204, 204, 429, 429, 429]);
+      expect(all.find((r) => r.status === 429)?.body).toEqual(TOO_MANY);
+      expect(mailer.sent.length - before).toBe(5);
+      // The links that did arrive still work, and other people are not affected.
+      await verify(tokenFrom(mailer.last())).expect(200);
+      await linkFor(newEmail());
+    });
+
+    it('does not count links that were used or have expired', async () => {
+      const email = newEmail();
+      for (let i = 0; i < 6; i++) await signIn(email);
+      for (let i = 0; i < 5; i++) await linkFor(email);
+      await ask(email).expect(429);
+      await db.loginToken.updateMany({
+        where: { email, usedAt: null },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      await linkFor(email);
+    });
+
+    it('does not count a link that could not be mailed', async () => {
+      const email = newEmail();
+      const down = vi.spyOn(mailer, 'send').mockRejectedValue(new Error('mail server down'));
+      try {
+        for (let i = 0; i < 6; i++) await ask(email).expect(500);
+      } finally {
+        down.mockRestore();
+      }
+      await linkFor(email);
+    });
   });
 
   it('refuses something that is not an email address', async () => {

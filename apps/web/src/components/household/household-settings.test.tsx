@@ -155,6 +155,30 @@ describe('inviting', () => {
     expect(await screen.findByRole('button', { name: 'কপি হয়েছে' })).toBeTruthy();
   });
 
+  it('takes the link away after removing someone, which cancels it', async () => {
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(removeMember).mockResolvedValue({ ok: true });
+    setup();
+    await userEvent.click(button('দর্শক হিসেবে আমন্ত্রণ'));
+    await screen.findByLabelText('আমন্ত্রণ লিংক');
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    expect(screen.getByRole('alertdialog').textContent).toContain('আমন্ত্রণ লিংকগুলোও বাতিল হবে');
+    await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
+    await vi.waitFor(() => expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull());
+  });
+
+  it('takes the link away when removing failed too: it may be cancelled all the same', async () => {
+    vi.mocked(createInvite).mockResolvedValue({ ok: true, token: 'tok' });
+    vi.mocked(removeMember).mockResolvedValue({ ok: false, code: 'not_member' });
+    setup();
+    await userEvent.click(button('দর্শক হিসেবে আমন্ত্রণ'));
+    await screen.findByLabelText('আমন্ত্রণ লিংক');
+    await userEvent.click(button('সালমা-কে সরিয়ে দিন'));
+    await userEvent.click(button('হ্যাঁ, সরিয়ে দিন'));
+    await screen.findByRole('alert');
+    expect(screen.queryByLabelText('আমন্ত্রণ লিংক')).toBeNull();
+  });
+
   it('shares the link where the device can', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });

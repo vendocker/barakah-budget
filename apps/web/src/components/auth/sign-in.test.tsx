@@ -17,7 +17,8 @@ vi.mock('./sign-in-actions', () => ({
 }));
 
 const OK = { ok: true, data: null } as const;
-const failed = (status: number) => ({ ok: false, status, message: 'No' }) as const;
+const failed = (status: number, code?: string) =>
+  ({ ok: false, status, message: 'No', code }) as const;
 
 function show(props: Partial<SignInProps> = {}, locale: Locale = 'bn') {
   render(
@@ -121,5 +122,12 @@ describe('EmailForm', () => {
     show({}, 'en');
     await send('a@b.co');
     expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts');
+  });
+
+  it('points to the links already sent when the address got too many', async () => {
+    vi.mocked(sendEmailLink).mockResolvedValue(failed(429, 'too_many_links'));
+    show({}, 'en');
+    await send('a@b.co');
+    expect((await screen.findByRole('alert')).textContent).toContain('already sent several links');
   });
 });

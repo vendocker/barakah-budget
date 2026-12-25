@@ -229,6 +229,22 @@ describe('DELETE /households/:id/members/:userId', () => {
     await husband.get(`/households/${h}/author-names`).expect(404).expect(code('not_member'));
   });
 
+  it('cancels every unused invite, which the removed person may still have', async () => {
+    await join(husband, 'partner');
+    const kept = await inviteToken('viewer');
+    await wife.delete(`/households/${h}/members/${husband.id}`).expect(204);
+    await husband.post(`/invites/${kept}/accept`).expect(404).expect(code('invalid_invite'));
+    // Used ones stay, and a new one works.
+    expect(await db.householdInvite.count({ where: { householdId: h } })).toBe(1);
+    await join(stranger, 'viewer');
+  });
+
+  it('keeps the invites when nobody was removed', async () => {
+    const token = await inviteToken('viewer');
+    await wife.delete(`/households/${h}/members/${stranger.id}`).expect(404);
+    await viewer.post(`/invites/${token}/accept`).expect(200);
+  });
+
   it('is for the owner only', async () => {
     await join(husband, 'partner');
     await join(viewer, 'viewer');
@@ -299,6 +315,21 @@ describe('POST /households/:id/leave', () => {
     expect(await ownerOf()).toBe(husband.id);
     expect(await roleOf(wife)).toBeUndefined();
     await wife.get(`/ledgers/${ledgerId}`).expect(404);
+  });
+
+  it('cancels the unused invites of an owner who leaves', async () => {
+    await join(husband, 'partner');
+    const kept = await inviteToken('partner');
+    await wife.post(`/households/${h}/leave`).expect(204);
+    await wife.post(`/invites/${kept}/accept`).expect(404).expect(code('invalid_invite'));
+    expect(await roleOf(wife)).toBeUndefined();
+  });
+
+  it('keeps the invites when someone else leaves', async () => {
+    await join(viewer, 'viewer');
+    const token = await inviteToken('viewer');
+    await viewer.post(`/households/${h}/leave`).expect(204);
+    await stranger.post(`/invites/${token}/accept`).expect(200);
   });
 
   it('refuses the last partner leaving while viewers remain', async () => {
