@@ -22,6 +22,7 @@ describe('GitHub workflows', () => {
         'e2e',
         'migrations',
         'static',
+        'design',
         'pr-title',
         'main-source',
         'docker',
@@ -75,4 +76,31 @@ test('release uploads the env example under a name GitHub keeps', () => {
   const rel = r.jobs.promote.steps.find((s) => String(s.uses).startsWith('softprops/'));
   expect(rel.with.files).toContain('env.example');
   expect(rel.with.files).not.toContain('.env.example');
+});
+
+test('CI builds site and docs images and release promotes all four apps', () => {
+  const ci = load('workflows/ci.yml');
+  for (const app of ['site', 'docs']) {
+    expect(ci.jobs.docker.steps.some((step) => step.name === `Build barakah-${app}`)).toBe(true);
+  }
+  const release = load('workflows/release.yml');
+  expect(JSON.stringify(release.jobs.promote.steps)).toContain('barakah-site barakah-docs');
+});
+
+test('actions from others are pinned to a commit, because a tag can be moved', () => {
+  const files = ['workflows', 'actions/setup', 'actions/remote-deploy'].flatMap((dir) =>
+    readdirSync(path.join(gh, dir)).map((f) => path.join(gh, dir, f)),
+  );
+  const uses = files.flatMap((f) =>
+    [...readFileSync(f, 'utf8').matchAll(/uses: ([\w-]+\/[^\s]+)/g)].map((m) => m[1]),
+  );
+  const others = uses.filter((u) => !u.startsWith('actions/'));
+  expect(others.length).toBeGreaterThan(5);
+  expect(others.filter((u) => !/@[0-9a-f]{40}$/.test(u))).toEqual([]);
+});
+
+test('a release ships the restore script the self-hosting guide uses', () => {
+  const r = load('workflows/release.yml');
+  const rel = r.jobs.promote.steps.find((s) => String(s.uses).startsWith('softprops/'));
+  expect(rel.with.files).toContain('deploy/restore.sh');
 });

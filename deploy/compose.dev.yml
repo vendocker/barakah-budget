@@ -1,5 +1,5 @@
 # Local development infrastructure, shared by every worktree.
-# Started by `pnpm setup` / `pnpm infra:up` with project name "barakah-dev".
+# Started by `pnpm run setup` / `pnpm infra:up` with project name "barakah-dev".
 name: barakah-dev
 
 services:

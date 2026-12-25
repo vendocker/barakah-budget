@@ -1,3 +1,7 @@
+---
+title: '0007 — Branching and merge strategy'
+---
+
 # 0007 — Branching and merge strategy
 
 **Status:** Accepted (2026-12-18)

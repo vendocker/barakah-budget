@@ -1,68 +1,74 @@
-import { describe, expect, test } from 'vitest';
-import { AuthUserSchema, LoginRequestSchema, RegisterRequestSchema } from './auth.js';
+import { describe, expect, it, test } from 'vitest';
+import {
+  AuthUserSchema,
+  EmailLinkRequestSchema,
+  EmailSchema,
+  safeNext,
+  UpdateProfileRequestSchema,
+  VerifyEmailLinkRequestSchema,
+} from './auth.js';
 
-describe('RegisterRequestSchema', () => {
-  const valid = { email: '  Amina@Example.COM ', name: ' Amina ', password: 'correct horse' };
-
-  test('normalises email to trimmed lowercase and trims name', () => {
-    expect(RegisterRequestSchema.parse(valid)).toEqual({
-      email: 'amina@example.com',
-      name: 'Amina',
-      password: 'correct horse',
-    });
-  });
-
-  test('keeps the password exactly as typed', () => {
-    expect(RegisterRequestSchema.parse({ ...valid, password: ' spaced  pw ' }).password).toBe(
-      ' spaced  pw ',
-    );
-  });
-
-  test.each([
-    ['short password', { ...valid, password: '1234567' }],
-    ['overlong password', { ...valid, password: 'x'.repeat(129) }],
-    ['bad email', { ...valid, email: 'not-an-email' }],
-    ['empty name', { ...valid, name: '   ' }],
-    ['long name', { ...valid, name: 'n'.repeat(101) }],
-  ])('rejects %s', (_label, input) => {
-    expect(RegisterRequestSchema.safeParse(input).success).toBe(false);
-  });
-
-  test('accepts an 8 and a 128 character password', () => {
-    expect(RegisterRequestSchema.safeParse({ ...valid, password: '12345678' }).success).toBe(true);
-    expect(RegisterRequestSchema.safeParse({ ...valid, password: 'x'.repeat(128) }).success).toBe(
-      true,
-    );
+describe('safeNext', () => {
+  it.each([
+    ['/ledger/household', '/ledger/household'],
+    ['/invite/abc?x=1', '/invite/abc?x=1'],
+    ['//evil.example', '/'],
+    ['/\\evil.example', '/'],
+    ['https://evil.example', '/'],
+    ['evil', '/'],
+    [null, '/'],
+    [undefined, '/'],
+    ['', '/'],
+    // Browsers drop tabs and line breaks from addresses, which would leave `//evil.example`.
+    ['/\t/evil.example', '/'],
+    ['/\n/evil.example', '/'],
+  ])('%j -> %s', (input, expected) => {
+    expect(safeNext(input)).toBe(expected);
   });
 });
 
-test('LoginRequestSchema normalises email and requires a password', () => {
-  expect(LoginRequestSchema.parse({ email: 'A@B.CO', password: 'x' })).toEqual({
+test('EmailSchema trims and lowercases', () => {
+  expect(EmailSchema.parse('  Amina@Example.COM ')).toBe('amina@example.com');
+  expect(EmailSchema.safeParse('not-an-email').error?.issues[0]?.message).toBe(
+    'Enter a valid email address',
+  );
+});
+
+test('a sign-in link goes home, in Bangla, unless asked otherwise', () => {
+  expect(EmailLinkRequestSchema.parse({ email: 'a@b.co' })).toEqual({
     email: 'a@b.co',
-    password: 'x',
+    next: '/',
+    locale: 'bn',
   });
-  expect(LoginRequestSchema.safeParse({ email: 'a@b.co', password: '' }).success).toBe(false);
+  expect(EmailLinkRequestSchema.safeParse({ email: 'a@b.co', locale: 'fr' }).success).toBe(false);
+  expect(EmailLinkRequestSchema.safeParse({ email: 'a@b.co', next: '/'.repeat(501) }).success).toBe(
+    false,
+  );
 });
+
+test('a link token has a sane length', () => {
+  expect(VerifyEmailLinkRequestSchema.safeParse({ token: '' }).success).toBe(false);
+  expect(VerifyEmailLinkRequestSchema.safeParse({ token: 'x'.repeat(201) }).success).toBe(false);
+});
+
+const user = {
+  id: '6a1f2b9e-1c2d-4e5f-8a9b-0c1d2e3f4a5b',
+  email: 'a@b.co',
+  displayName: 'A',
+  locale: 'bn',
+  timezone: 'Asia/Dhaka',
+};
 
 test('AuthUserSchema strips unknown fields such as passwordHash', () => {
-  const user = AuthUserSchema.parse({
-    id: '6a1f2b9e-1c2d-4e5f-8a9b-0c1d2e3f4a5b',
-    email: 'a@b.co',
-    name: 'A',
-    passwordHash: 'secret',
-  });
-  expect(user).not.toHaveProperty('passwordHash');
+  expect(AuthUserSchema.parse({ ...user, passwordHash: 'secret' })).toEqual(user);
 });
 
-test('validation messages are written for people', () => {
-  const r = RegisterRequestSchema.safeParse({ email: 'x', name: '', password: 'short' });
-  expect(r.success).toBe(false);
-  const fields = r.error?.flatten().fieldErrors;
-  expect(fields).toEqual({
-    email: ['Enter a valid email address'],
-    name: ['Enter your name'],
-    password: ['Use at least 8 characters'],
-  });
-  const login = LoginRequestSchema.safeParse({ email: 'a@b.co', password: '' });
-  expect(login.error?.flatten().fieldErrors.password).toEqual(['Enter your password']);
+test('AuthUserSchema allows a user without an email', () => {
+  expect(AuthUserSchema.parse({ ...user, email: null }).email).toBeNull();
+});
+
+test('the profile language is Bangla or English', () => {
+  expect(UpdateProfileRequestSchema.parse({ locale: 'en' })).toEqual({ locale: 'en' });
+  expect(UpdateProfileRequestSchema.safeParse({ locale: 'fr' }).success).toBe(false);
+  expect(UpdateProfileRequestSchema.safeParse({}).success).toBe(false);
 });

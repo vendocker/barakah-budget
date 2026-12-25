@@ -13,7 +13,9 @@ const ctx = repoContext();
 const env = parseEnvFile(readFileSync(path.join(ctx.mainRoot, 'apps/api/.env'), 'utf8'));
 const devUrl = env.get('DATABASE_URL');
 if (!devUrl) {
-  console.error('DATABASE_URL missing in the main checkout apps/api/.env. Run `pnpm setup` first.');
+  console.error(
+    'DATABASE_URL missing in the main checkout apps/api/.env. Run `pnpm run setup` first.',
+  );
   process.exit(1);
 }
 const admin = adminUrlFrom(devUrl);

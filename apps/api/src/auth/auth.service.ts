@@ -1,13 +1,11 @@
-import type { AuthUser, LoginRequest, RegisterRequest } from '@barakah/shared';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { type AuthUser, AuthUserSchema } from '@barakah/shared';
+import { Inject, Injectable } from '@nestjs/common';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
-import { createPersonalLedger } from '../ledgers/personal-ledger.js';
+import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { hashPassword, verifyPassword } from './password.js';
-import { hashSessionToken, newSessionToken } from './session-token.js';
+import { hashToken, newToken } from './session-token.js';
 
-const USER_FIELDS = { id: true, email: true, name: true } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface IssuedSession {
@@ -19,81 +17,44 @@ export interface IssuedSession {
 
 @Injectable()
 export class AuthService {
-  private dummyHash?: Promise<string>;
-
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
-  async register(input: RegisterRequest, userAgent?: string): Promise<IssuedSession> {
-    const passwordHash = await hashPassword(input.password);
-    let user: AuthUser;
-    try {
-      // User and their personal ledger are created together or not at all.
-      user = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.user.create({
-          data: { email: input.email, name: input.name, passwordHash },
-          select: USER_FIELDS,
-        });
-        await createPersonalLedger(tx, created.id);
-        return created;
-      });
-    } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') {
-        throw new ConflictException('An account with this email already exists');
-      }
-      throw e;
-    }
-    return this.startSession(user, userAgent);
-  }
-
-  /** A new session for valid credentials; null otherwise (same timing for unknown emails). */
-  async login(input: LoginRequest, userAgent?: string): Promise<IssuedSession | null> {
-    const found = await this.prisma.user.findUnique({ where: { email: input.email } });
-    if (!found) {
-      await verifyPassword(await this.getDummyHash(), input.password);
-      return null;
-    }
-    if (!(await verifyPassword(found.passwordHash, input.password))) return null;
-    return this.startSession({ id: found.id, email: found.email, name: found.name }, userAgent);
-  }
-
   async logout(token: string): Promise<void> {
-    await this.prisma.session.deleteMany({ where: { id: hashSessionToken(token) } });
+    await this.prisma.session.deleteMany({ where: { id: hashToken(token) } });
   }
 
   /** The user behind a live session token, or null. Expired sessions are deleted on sight. */
   async userForToken(token: string): Promise<AuthUser | null> {
-    const id = hashSessionToken(token);
+    const id = hashToken(token);
     const session = await this.prisma.session.findUnique({
       where: { id },
-      select: { expiresAt: true, user: { select: USER_FIELDS } },
+      select: { expiresAt: true, user: true },
     });
     if (!session) return null;
     if (session.expiresAt.getTime() <= Date.now()) {
       await this.prisma.session.deleteMany({ where: { id } });
       return null;
     }
-    return session.user;
+    return AuthUserSchema.parse(session.user);
   }
 
-  private async startSession(user: AuthUser, userAgent?: string): Promise<IssuedSession> {
-    const token = newSessionToken();
+  /** Signs a person in on this browser, whichever way they proved who they are. */
+  async startSession(user: User, userAgent?: string): Promise<IssuedSession> {
+    const token = newToken();
     const maxAgeMs = this.env.SESSION_TTL_DAYS * DAY_MS;
+    // Most people never come back with an expired cookie, so nobody else would clear these away.
+    await this.prisma.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     await this.prisma.session.create({
       data: {
-        id: hashSessionToken(token),
+        id: hashToken(token),
         userId: user.id,
         userAgent: userAgent?.slice(0, 512) ?? null,
         expiresAt: new Date(Date.now() + maxAgeMs),
       },
     });
-    return { user, token, maxAgeMs };
-  }
-
-  private getDummyHash(): Promise<string> {
-    this.dummyHash ??= hashPassword(newSessionToken());
-    return this.dummyHash;
+    return { user: AuthUserSchema.parse(user), token, maxAgeMs };
   }
 }

@@ -52,6 +52,16 @@ describe('apiRequest', () => {
     });
   });
 
+  test('passes on the code that says what went wrong', async () => {
+    mockFetch(400, { message: 'This link no longer works.', code: 'link_invalid' });
+    expect(await apiRequest('http://api', '/x', Schema)).toEqual({
+      ok: false,
+      status: 400,
+      message: 'This link no longer works.',
+      code: 'link_invalid',
+    });
+  });
+
   test('a network failure is a friendly error, not a throw', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
     const r = await apiRequest('http://api', '/x', Schema);

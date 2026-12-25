@@ -1,4 +1,4 @@
-import type { Dictionary } from '../i18n/en';
+import type { Dictionary } from '@barakah/ui/i18n/dictionaries';
 import { translateApiMessage } from '../i18n/translate';
 import type { ApiError } from './api-client';
 

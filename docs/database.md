@@ -1,3 +1,7 @@
+---
+title: 'Database'
+---
+
 # Database
 
 PostgreSQL 17 with Prisma. **Only the API (`apps/api`) talks to the database**; the web app goes through the API.
@@ -40,10 +44,12 @@ The PR template asks about this for every migration.
 
 ## Seeds
 
-|                                                       | Runs in                                                       | Command                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| Base (`seed/base.ts`): currencies, default categories | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
-| Demo (`seed/demo.ts`)                                 | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
+|                                                    | Runs in                                                       | Command                                   |
+| -------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
+| Base (`seed/base.ts`): reference data, none so far | every environment, after migrate                              | `pnpm --filter @barakah/api db:seed:base` |
+| Demo (`seed/demo.ts`)                              | development, staging, test only — refuses any other `APP_ENV` | `pnpm db:seed` (base + demo)              |
+
+The demo seed creates `demo@example.com`, `partner@example.com` and `viewer@example.com` with a shared household; sign in with a link: in development it arrives in Mailpit (http://localhost:8025). Never keep real data in these accounts.
 
 ## Tests
 

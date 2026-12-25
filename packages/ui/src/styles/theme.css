@@ -1,0 +1,113 @@
+/* Theme for the new screens, from the design canvas. All variables are `--ui-*`, so they never
+   touch the ones today's pages use (tokens.css).
+   Values: docs/superpowers/design/mobile-ui/README.md, and for the names it does not list
+   docs/superpowers/specs/2026-12-22-ui-foundation-design.md. `inset` (tiles and the chosen row
+   inside a card) and `nav` (the bottom tabs) come from Plan.html and PlanLight.html. */
+:root {
+  --ui-background: #090f0d;
+  --ui-card: #111b17;
+  --ui-foreground: #eee8da;
+  --ui-heading: #f4ecda;
+  --ui-primary: #4cc495;
+  --ui-primary-foreground: #090f0d;
+  --ui-muted: #1b2b25;
+  --ui-inset: #15221d;
+  --ui-nav: #0d1512;
+  --ui-muted-foreground: #a9ae9f;
+  --ui-placeholder: #8f9689;
+  --ui-border: #213530;
+  --ui-border-strong: #2d463e;
+  --ui-savings: #d9ad5b;
+  --ui-spending: #e8866b;
+  --ui-skeleton: #16241f;
+  --ui-skeleton-bright: #1f322b;
+  --ui-radius: 0.75rem;
+}
+
+/* Light is the option: a `light` class on <html>. */
+html.light {
+  color-scheme: light;
+  --ui-background: #f6f1e6;
+  --ui-card: #fffdf8;
+  --ui-foreground: #14231d;
+  --ui-heading: #14231d;
+  --ui-primary: #177a54;
+  --ui-primary-foreground: #f4ecda;
+  --ui-muted: #e9e2d2;
+  --ui-inset: #efe8d8;
+  --ui-nav: #fffdf8;
+  --ui-muted-foreground: #5b6458;
+  --ui-placeholder: #5b6458;
+  --ui-border: #dcd3c0;
+  --ui-border-strong: #dcd3c0;
+  --ui-savings: #9a6d1e;
+  --ui-spending: #b4532f;
+  --ui-skeleton: #e9e2d2;
+  --ui-skeleton-bright: #f6f1e6;
+}
+
+/* The page behind the new screens, seen when scrolling past an edge; base.css paints it dark. */
+html:has([data-slot='app']) {
+  background: var(--ui-background);
+}
+
+@theme inline {
+  --color-background: var(--ui-background);
+  --color-card: var(--ui-card);
+  --color-foreground: var(--ui-foreground);
+  --color-heading: var(--ui-heading);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-muted: var(--ui-muted);
+  --color-inset: var(--ui-inset);
+  --color-nav: var(--ui-nav);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-placeholder: var(--ui-placeholder);
+  --color-border: var(--ui-border);
+  --color-border-strong: var(--ui-border-strong);
+  --color-savings: var(--ui-savings);
+  --color-spending: var(--ui-spending);
+  --color-destructive: var(--ui-spending);
+  --color-skeleton: var(--ui-skeleton);
+  --color-skeleton-bright: var(--ui-skeleton-bright);
+  --radius-sm: 0.25rem; /* Tailwind's own; tokens.css has another --radius-sm for today's pages */
+  --radius-lg: var(--ui-radius);
+  --animate-skeleton: skeleton-sweep 1.4s ease-in-out infinite;
+
+  @keyframes skeleton-sweep {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/* Apps load Tailwind without preflight, so the browser's own button and field look is reset here,
+   for these controls only. In the base layer: any Tailwind class still wins. */
+@layer base {
+  [data-slot='button'],
+  [data-slot='input'] {
+    box-sizing: border-box;
+    margin: 0;
+    border: 0 solid;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  [data-slot='input']::placeholder {
+    opacity: 1;
+  }
+  [data-slot='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Focus follows the control's own classes, not the gold ring of today's pages (base.css). */
+[data-slot='button']:focus-visible,
+[data-slot='input']:focus-visible {
+  outline: revert-layer;
+  box-shadow: revert-layer;
+  border-radius: revert-layer;
+}

@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+@import '@barakah/ui/styles/theme.css';
+
+@theme inline {
+  --color-fd-background: var(--ui-background);
+  --color-fd-foreground: var(--ui-foreground);
+  --color-fd-primary: var(--ui-primary);
+  --color-fd-primary-foreground: var(--ui-primary-foreground);
+  --color-fd-muted: var(--ui-muted);
+  --color-fd-muted-foreground: var(--ui-muted-foreground);
+  --color-fd-border: var(--ui-border);
+  --color-fd-card: var(--ui-card);
+  --color-fd-card-foreground: var(--ui-foreground);
+  --color-fd-popover: var(--ui-card);
+  --color-fd-popover-foreground: var(--ui-foreground);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-ui), sans-serif;
+  }
+}
+
+@source '../../node_modules/fumadocs-ui/dist/**/*.js';
+@source '../../../../packages/ui/src/**/*.tsx';

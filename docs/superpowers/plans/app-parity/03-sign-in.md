@@ -66,7 +66,7 @@
 **Interfaces:**
 
 - `Mailer` token with `send(msg: { to: string; subject: string; text: string; html: string }): Promise<void>`; the real one uses `nodemailer.createTransport(SMTP_URL)`; e2e overrides it with an in-memory fake exposing `last()`.
-- `POST /auth/email-link` body `{ email: EmailSchema, next: z.string().max(500).default('/'), locale: z.enum(['bn','en']).default('bn') }` → 204. Stores `LoginToken` (raw token: 32 random bytes base64url; id = its sha256), valid 1 hour; mails `${APP_URL}/auth/callback?token=<raw>`. Throttled like today's login.
+- `POST /auth/email-link` body `{ email: EmailSchema, next: z.string().max(500).default('/'), locale: z.enum(['bn','en']).default('bn') }` → 204. Stores `LoginToken` (raw token: 32 random bytes base64url; id = its sha256), valid 1 hour; mails `${APP_URL}/auth/callback?token=<raw>`. Throttled like today's login; an address with 5 unused links gets 429 `too_many_links` (not in dev-taki).
 - `POST /auth/email-link/verify` body `{ token: z.string().min(1).max(200) }` → 200 `{ user: AuthUser, next: string }` and the session cookie; marks `usedAt`. Unknown, used or expired → 400 `{ code: 'link_invalid' }`.
 - Email copy, `emails.ts` `signInEmail(locale, link)`: bn subject `বারাকাহ বাজেটে সাইন ইন`, body `সাইন ইন করতে এই লিংকে ট্যাপ করুন। লিংকটি ১ ঘণ্টা চলবে।`; en subject `Sign in to Barakah Budget`, body `Tap this link to sign in. It works for 1 hour.` Both with the link and a line that the mail can be ignored if they did not ask for it.
 - Remove `POST /auth/register`, `POST /auth/login`, `password.ts` (+ test) and `RegisterRequestSchema`/`LoginRequestSchema`.

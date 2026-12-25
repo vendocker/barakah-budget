@@ -47,7 +47,7 @@
   - `Ledger { id uuid, kind LedgerKind, householdId String? @unique → Household (cascade), ownerId String? @unique → User (cascade), createdAt }`.
 - Removes: `Currency`, `DefaultCategory`, `LedgerMember`, `Account`, `Category`, `Transaction`, enums `LedgerRole`, `AccountType`, `CategoryKind`.
 
-- [ ] **Step 1: Write the failing e2e test** `apps/api/test/schema.e2e-spec.ts`:
+- [x] **Step 1: Write the failing e2e test** `apps/api/test/schema.e2e-spec.ts`:
 
 ```ts
 it('allows one partner household per user', async () => {
@@ -77,8 +77,8 @@ it('rejects a locale other than bn or en', async () => {
 
 (`makeUser`/`makeHousehold` are small helpers in the spec file.)
 
-- [ ] **Step 2: Run, see it fail:** `pnpm test:e2e -- schema`. Expected: FAIL (models missing).
-- [ ] **Step 3: Change the schema and generate the migration** named `parity_core`. Append to its `migration.sql`:
+- [x] **Step 2: Run, see it fail:** `pnpm test:e2e -- schema`. Expected: FAIL (models missing).
+- [x] **Step 3: Change the schema and generate the migration** named `parity_core`. Append to its `migration.sql`:
 
 ```sql
 -- From dev-taki 0001_core.sql: a user is a partner in at most one household.
@@ -90,9 +90,9 @@ alter table ledger add constraint ledger_kind_matches_owner check (
 alter table "user" add constraint user_locale_check check (locale in ('bn', 'en'));
 ```
 
-- [ ] **Step 4: Rewrite the seeds.** Base seed has no reference data left (keep the file and its guard, with an empty body and a comment). Demo seed creates: `demo@example.com` ("Demo", personal ledger), `partner@example.com` ("Partner", personal ledger), `viewer@example.com` ("Viewer", personal ledger), and a household "ডেমো সংসার" owned by demo with demo and partner as `PARTNER`, viewer as `VIEWER`, and its household ledger. Keep today's demo password handling.
-- [ ] **Step 5: Run:** `pnpm db:migrate && pnpm db:seed && pnpm test:e2e -- schema seed`. Expected: PASS (update `seed.e2e-spec.ts` to the new demo data).
-- [ ] **Step 6: Commit:** `feat(api): parity core schema with households and ledger kinds`
+- [x] **Step 4: Rewrite the seeds.** Base seed has no reference data left (keep the file and its guard, with an empty body and a comment). Demo seed creates: `demo@example.com` ("Demo", personal ledger), `partner@example.com` ("Partner", personal ledger), `viewer@example.com` ("Viewer", personal ledger), and a household "ডেমো সংসার" owned by demo with demo and partner as `PARTNER`, viewer as `VIEWER`, and its household ledger. Keep today's demo password handling.
+- [x] **Step 5: Run:** `pnpm db:migrate && pnpm db:seed && pnpm test:e2e -- schema seed`. Expected: PASS (update `seed.e2e-spec.ts` to the new demo data).
+- [x] **Step 6: Commit:** `feat(api): parity core schema with households and ledger kinds`
 
 ### Task 2: `LedgerAccessService`, guard and write decorator
 
@@ -111,7 +111,7 @@ alter table "user" add constraint user_locale_check check (locale in ('bn', 'en'
 - `@LedgerWrite()`: `SetMetadata('ledgerWrite', true)`. The guard reads it with `Reflector`; a ledger with `canWrite: false` → `ForbiddenException({ message: 'You can only view this ledger', code: 'read_only' })`.
 - `createPersonalLedger(tx, userId): Promise<{ id: string }>` in `personal-ledger.ts`, called by register inside its transaction.
 
-- [ ] **Step 1: Failing unit tests** (`ledger-access.service.test.ts`, Prisma faked as in today's guard test):
+- [x] **Step 1: Failing unit tests** (`ledger-access.service.test.ts`, Prisma faked as in today's guard test):
 
 ```ts
 it.each([
@@ -128,10 +128,10 @@ it.each([
 
 Guard test: unknown or non-UUID id → `NotFoundException`; readable ledger on a `@LedgerWrite()` handler with `canWrite: false` → `ForbiddenException` with `code: 'read_only'`; readable ledger on a read handler → passes and sets `req.ledger`.
 
-- [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/api test -- ledger-access`. Expected: FAIL.
-- [ ] **Step 3: Implement**, delete the old ledger resource files, and remove them from `ledgers.module.ts`.
-- [ ] **Step 4: Run:** `pnpm --filter @barakah/api test && pnpm --filter @barakah/api typecheck`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(api): ledger access rules for personal and household ledgers`
+- [x] **Step 2: Run, see them fail:** `pnpm --filter @barakah/api test -- ledger-access`. Expected: FAIL.
+- [x] **Step 3: Implement**, delete the old ledger resource files, and remove them from `ledgers.module.ts`.
+- [x] **Step 4: Run:** `pnpm --filter @barakah/api test && pnpm --filter @barakah/api typecheck`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(api): ledger access rules for personal and household ledgers`
 
 ### Task 3: Ledger and profile endpoints
 
@@ -150,7 +150,7 @@ Guard test: unknown or non-UUID id → `NotFoundException`; readable ledger on a
 - `AuthUserSchema` becomes `{ id, email: z.string().nullable(), displayName, locale: z.enum(['bn','en']), timezone }`. `GET /auth/me` returns it.
 - `PATCH /me` body `z.object({ locale: z.enum(['bn','en']) })` → `AuthUser` (dev-taki `useSetLocale`).
 
-- [ ] **Step 1: Failing e2e** (`ledger.e2e-spec.ts`), using the demo-style fixtures:
+- [x] **Step 1: Failing e2e** (`ledger.e2e-spec.ts`), using the demo-style fixtures:
 
 ```ts
 it('lists personal then households', async () => {
@@ -172,10 +172,10 @@ it('new users get a personal ledger', async () => {
 
 `profile.e2e-spec.ts`: `PATCH /me {locale:'en'}` → 200 and `GET /auth/me` shows `en`; `{locale:'fr'}` → 400.
 
-- [ ] **Step 2: Run, see them fail:** `pnpm test:e2e -- ledger profile`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Register takes `name` in the body still (03 changes sign-up) and stores it as `displayName`.
-- [ ] **Step 4: Run:** `pnpm test:e2e && pnpm --filter @barakah/shared test`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(api): ledger list and profile language endpoints`
+- [x] **Step 2: Run, see them fail:** `pnpm test:e2e -- ledger profile`. Expected: FAIL.
+- [x] **Step 3: Implement.** Register takes `name` in the body still (03 changes sign-up) and stores it as `displayName`.
+- [x] **Step 4: Run:** `pnpm test:e2e && pnpm --filter @barakah/shared test`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(api): ledger list and profile language endpoints`
 
 ### Task 4: Month helpers in `@barakah/shared`
 
@@ -188,11 +188,11 @@ it('new users get a personal ledger', async () => {
 
 - `monthKey(at: Date, timeZone: string): string`, `localDate(at: Date, timeZone: string): string`, `shiftMonth(key: string, delta: number): string`, `resolveMonth(requested: string | null, bounds: { min: string; max: string }, fallback: string): string`: same behaviour as dev-taki.
 
-- [ ] **Step 1: Port the tests** from dev-taki `src/domain/month.test.ts` and `src/features/ledger/month.test.ts`, plus `expect(monthKey(new Date('2026-01-31T18:30:00Z'), 'Asia/Dhaka')).toBe('2026-02-01')`.
-- [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/shared test -- month`. Expected: FAIL.
-- [ ] **Step 3: Port the functions.**
-- [ ] **Step 4: Run:** same command. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(shared): month helpers from the live app`
+- [x] **Step 1: Port the tests** from dev-taki `src/domain/month.test.ts` and `src/features/ledger/month.test.ts`, plus `expect(monthKey(new Date('2026-01-31T18:30:00Z'), 'Asia/Dhaka')).toBe('2026-02-01')`.
+- [x] **Step 2: Run, see them fail:** `pnpm --filter @barakah/shared test -- month`. Expected: FAIL.
+- [x] **Step 3: Port the functions.**
+- [x] **Step 4: Run:** same command. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(shared): month helpers from the live app`
 
 ### Task 5: Web shell: ledger routes, top bar, month bar, bottom nav
 
@@ -216,7 +216,7 @@ it('new users get a personal ledger', async () => {
 - `BottomNav` (client): four links `plan`, `expenses`, `savings`, `income` under the current kind, keeping `?m`; `aria-current="page"` on the active one; icons lucide `ClipboardList`, `Receipt`, `Wallet`, `Banknote` as in `Plan.html`.
 - Proxy matcher: `/ledger/:path*`, `/settings/:path*`, `/onboarding`, `/invite/:path*`.
 
-- [ ] **Step 1: Failing unit tests** `lib/ledgers.test.ts`:
+- [x] **Step 1: Failing unit tests** `lib/ledgers.test.ts`:
 
 ```ts
 const personal = { id: 'p', kind: 'personal', household: null, canWrite: true };
@@ -233,10 +233,10 @@ it('sends everyone else to the personal ledger', () =>
   expect(homeTarget([personal], null)).toBe('/ledger/personal'));
 ```
 
-- [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- ledgers`. Expected: FAIL.
-- [ ] **Step 3: Implement** the files above. Placeholder pages show the tab name as `<h1>` and nothing else. The top bar follows `Plan.html`: menu button (opens Task 6's menu), ledger switch (`সংসার` / `আমার হিসাব` with `House` and `Lock` icons; the household half is hidden when there is no household).
-- [ ] **Step 4: Run:** `pnpm --filter @barakah/web test && pnpm typecheck`, then `pnpm dev`, sign in as demo, and check at 390×844: switch, month prev/next, tabs keep `?m`, viewer sees the household.
-- [ ] **Step 5: Commit:** `feat(web): mobile shell with ledger switch, month bar and bottom tabs`
+- [x] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- ledgers`. Expected: FAIL.
+- [x] **Step 3: Implement** the files above. Placeholder pages show the tab name as `<h1>` and nothing else. The top bar follows `Plan.html`: menu button (opens Task 6's menu), ledger switch (`সংসার` / `আমার হিসাব` with `House` and `Lock` icons; the household half is hidden when there is no household).
+- [x] **Step 4: Run:** `pnpm --filter @barakah/web test && pnpm typecheck`, then `pnpm dev`, sign in as demo, and check at 390×844: switch, month prev/next, tabs keep `?m`, viewer sees the household.
+- [x] **Step 5: Commit:** `feat(web): mobile shell with ledger switch, month bar and bottom tabs`
 
 ### Task 6: Side menu with language and theme
 
@@ -251,9 +251,9 @@ it('sends everyone else to the personal ledger', () =>
 - `AppMenu` (client) is a left drawer (`role="dialog"`, `aria-modal`, focus trapped, Esc and backdrop close) following `Menu.html`: name and email; ledger list (personal + each household, selecting one calls `selectHousehold` and navigates); language segmented control (`EN | বাংলা`, calls `PATCH /me` then sets the cookie, dev-taki `useSetLocale`); theme segmented control (`Moon` / `Sun`); sign out. 03 adds the privacy link, 04 household settings, 10 reminders, 11 install.
 - On sign-in the saved profile locale wins over the cookie (dev-taki `LedgerLayout` effect): the `(app)` layout sets the locale cookie from `me.locale` when they differ.
 
-- [ ] **Step 1: Failing tests:** `parseTheme('light') === 'light'`, `parseTheme('dark') === 'dark'`, `parseTheme(undefined) === 'dark'`, `parseTheme('LIGHT') === 'dark'`.
-- [ ] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- theme`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Verify:** tests pass; in `pnpm dev` the menu opens and closes by keyboard, the theme switch flips every screen to the parchment palette and survives a reload, the language survives signing out and in.
-- [ ] **Step 5: Commit:** `feat(web): side menu with ledger list, language and theme`
-- [ ] **Step 6:** Update `docs/architecture.md` (data model section) and open the PR.
+- [x] **Step 1: Failing tests:** `parseTheme('light') === 'light'`, `parseTheme('dark') === 'dark'`, `parseTheme(undefined) === 'dark'`, `parseTheme('LIGHT') === 'dark'`.
+- [x] **Step 2: Run, see them fail:** `pnpm --filter @barakah/web test -- theme`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Verify:** tests pass; in `pnpm dev` the menu opens and closes by keyboard, the theme switch flips every screen to the parchment palette and survives a reload, the language survives signing out and in.
+- [x] **Step 5: Commit:** `feat(web): side menu with ledger list, language and theme`
+- [x] **Step 6:** Update `docs/architecture.md` (data model section) and open the PR.

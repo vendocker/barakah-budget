@@ -1,4 +1,5 @@
 import { type AppEnv, SESSION_COOKIE_NAME } from '@barakah/shared';
+import type { CookieResponse } from './auth-request.js';
 
 export const SESSION_COOKIE = SESSION_COOKIE_NAME;
 
@@ -36,4 +37,13 @@ export function sessionCookieOptions(env: AppEnv, maxAgeMs: number): SessionCook
     path: '/',
     maxAge: maxAgeMs,
   };
+}
+
+/** Hands the browser the token of a new session. */
+export function setSessionCookie(
+  res: CookieResponse,
+  env: AppEnv,
+  session: { token: string; maxAgeMs: number },
+): void {
+  res.cookie(SESSION_COOKIE, session.token, sessionCookieOptions(env, session.maxAgeMs));
 }

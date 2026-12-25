@@ -1,3 +1,7 @@
+---
+title: 'Development and release workflow'
+---
+
 # Development and release workflow
 
 ```
@@ -43,7 +47,9 @@ If behaviour, setup, configuration or operations change, update `docs/` in the s
 
 - Title in conventional-commit form: `feat: add budget export`, `fix(api): …`, `chore!: …` for breaking changes. It becomes the squash commit message and the changelog line.
 - Fill in the PR template (checks run, manual verification, docs, migration safety, Islamic-principles section when relevant).
-- Wait for CI (lint, typecheck, unit, full e2e, migration drift, builds, Docker images) to pass, then **squash merge**.
+- Review your own change (superpowers code review in Claude Code) and fix what it finds. Nobody else has to approve.
+- Wait for CI (lint, typecheck, unit, full e2e, migration drift, design rules, builds, Docker images) to pass, then **squash merge** it yourself. GitHub only allows it when the branch is up to date with `develop`: if someone merged meanwhile, update the branch (`gh pr update-branch`) and let CI run again.
+- After the merge, close the issue by hand (`gh issue close <n>`): `Closes #<n>` only works for merges into the default branch, `main`. Then check that the run on `develop` is green; if your merge broke it, fix that first.
 
 ## 6. Staging → production
 
@@ -65,7 +71,7 @@ Versioning: `feat` → minor, `fix`/others → patch, `!`/`BREAKING CHANGE` → 
 1. `git switch -c hotfix/<name> origin/main`, fix, open a PR to `main` (CI builds images for it).
 2. Put it on staging for a check: Actions → **Deploy staging** → _Run workflow_ with `ref` = `hotfix/<name>`.
 3. Merge with a merge commit, then tag the next **SemVer patch** version (e.g. `v1.4.0` → `v1.4.1`) with `pnpm release:tag`.
-4. Open a PR from `main` to `develop` so the fix isn't lost; staging returns to `develop` on the next merge.
+4. Open a PR from `main` to `develop` so the fix isn't lost; staging returns to `develop` on the next merge. Merge this one with a **merge commit**, or the next release PR can conflict: the `develop` ruleset allows only squash, so the owner allows merge commits there for this PR and takes it back afterwards.
 
 ## Git worktrees
 
@@ -87,7 +93,7 @@ E:\barakah-budget.worktrees\fix-login\
 git fetch origin
 git worktree add ../barakah-budget.worktrees/feat-budgets -b feat/budgets origin/develop
 cd ../barakah-budget.worktrees/feat-budgets
-pnpm setup
+pnpm run setup
 pnpm dev
 ```
 
@@ -110,7 +116,7 @@ pnpm worktree:clean      # lists databases of removed worktrees and asks before 
 | Web / API ports    | 3000 / 4000                                     | 3010 / 4010 (next free pair: +10 each)                                                                                           |
 | Postgres / Mailpit | shared container (`barakah-dev`) on 5432 / 8025 | same                                                                                                                             |
 
-- `pnpm setup` derives all of this and writes it into that worktree's `apps/api/.env` and `apps/web/.env.local`. Rerunning keeps the same ports.
+- `pnpm run setup` derives all of this and writes it into that worktree's `apps/api/.env` and `apps/web/.env.local`. Rerunning keeps the same ports.
 - pnpm's store is shared machine-wide, so installing in a new worktree is fast and light on disk.
 - E2E runs (`pnpm test:e2e:changed`) in a worktree use that worktree's own test database, so parallel worktrees never wipe each other's data.
 

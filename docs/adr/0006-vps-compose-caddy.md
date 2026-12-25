@@ -1,3 +1,7 @@
+---
+title: '0006 — VPS + Docker Compose + Caddy'
+---
+
 # 0006 — VPS + Docker Compose + Caddy
 
 **Status:** Accepted (2026-12-18)

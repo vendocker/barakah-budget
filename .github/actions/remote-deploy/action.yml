@@ -35,8 +35,8 @@ runs:
         HOST: ${{ inputs.host }}
       run: |
         scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
-          deploy/compose.selfhost.yml deploy/compose.server.yml deploy/Caddyfile \
-          deploy/server/remote-deploy.sh deploy/server/backup-cron.sh "deploy@${HOST}:/opt/barakah/"
+          deploy/compose.selfhost.yml deploy/compose.server.yml deploy/Caddyfile deploy/Caddyfile.server \
+          deploy/server/remote-deploy.sh deploy/server/backup-cron.sh deploy/restore.sh "deploy@${HOST}:/opt/barakah/"
     - shell: bash
       env:
         HOST: ${{ inputs.host }}

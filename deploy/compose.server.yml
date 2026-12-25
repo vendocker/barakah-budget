@@ -11,13 +11,44 @@ x-logging: &logging
 services:
   caddy:
     logging: *logging
+    environment:
+      BARAKAH_DOMAIN: ${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+      BARAKAH_SITE_DOMAIN: ${BARAKAH_SITE_DOMAIN:?set BARAKAH_SITE_DOMAIN}
+      BARAKAH_DOCS_DOMAIN: ${BARAKAH_DOCS_DOMAIN:?set BARAKAH_DOCS_DOMAIN}
+    volumes:
+      - !override ./Caddyfile.server:/etc/caddy/Caddyfile:ro
   web:
     logging: *logging
+    environment:
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
   api:
     logging: *logging
   migrate:
     logging: *logging
   db:
+    logging: *logging
+
+  site:
+    image: ghcr.io/${BARAKAH_OWNER:?set BARAKAH_OWNER}/barakah-site:${BARAKAH_VERSION:?set BARAKAH_VERSION}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      API_INTERNAL_URL: http://api:4000/api
+      APP_URL: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
+      SITE_URL: https://${BARAKAH_SITE_DOMAIN:?set BARAKAH_SITE_DOMAIN}
+      DOCS_URL: https://${BARAKAH_DOCS_DOMAIN:?set BARAKAH_DOCS_DOMAIN}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+    depends_on:
+      - api
+    logging: *logging
+
+  docs:
+    image: ghcr.io/${BARAKAH_OWNER:?set BARAKAH_OWNER}/barakah-docs:${BARAKAH_VERSION:?set BARAKAH_VERSION}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SITE_URL: https://${BARAKAH_SITE_DOMAIN:?set BARAKAH_SITE_DOMAIN}
+      APP_URL: https://${BARAKAH_DOMAIN:?set BARAKAH_DOMAIN}
     logging: *logging
 
   backup:

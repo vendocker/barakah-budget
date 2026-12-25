@@ -3,6 +3,15 @@ import { z } from 'zod';
 export const AppEnvSchema = z.enum(['development', 'staging', 'production', 'test']);
 export type AppEnv = z.infer<typeof AppEnvSchema>;
 
+/** Optional cookie domain. Empty means unset. Catches a missing dot, a URL or a single label. */
+export const CookieDomainSchema = z.preprocess(
+  (v) => (v === '' ? undefined : v),
+  z
+    .string()
+    .regex(/^\.[a-z0-9-]+(\.[a-z0-9-]+)+$/i, 'Use a leading dot, e.g. .example.com')
+    .optional(),
+);
+
 export interface EnvIssue {
   key: string;
   message: string;

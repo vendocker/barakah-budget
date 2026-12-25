@@ -8,43 +8,28 @@ datasource db {
   provider = "postgresql"
 }
 
-/// ISO 4217 currencies the app supports (reference data, filled by the base seed).
-model Currency {
-  code       String   @id @db.Char(3)
-  name       String
-  minorUnits Int
-  ledgers    Ledger[]
-
-  @@map("currency")
-}
-
-enum CategoryKind {
-  INCOME
-  EXPENSE
-}
-
-/// Starter categories offered to new budgets (reference data, filled by the base seed).
-model DefaultCategory {
-  id        String       @id @default(uuid())
-  slug      String       @unique
-  name      String
-  kind      CategoryKind
-  sortOrder Int
-
-  @@map("default_category")
-}
-
-/// A person who can sign in. Email is stored lowercased and trimmed.
+/// A person who can sign in, by email, phone or both. Email is stored lowercased and trimmed.
 model User {
-  id           String         @id @default(uuid())
-  email        String         @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  sessions     Session[]
-  memberships  LedgerMember[]
-  transactions Transaction[]
+  id              String            @id @default(uuid()) @db.Uuid
+  email           String?           @unique
+  /// E.164, e.g. +8801712345678.
+  phone           String?           @unique
+  displayName     String
+  /// No longer used: sign-in has no passwords. Dropped by plan 12 (expand/contract).
+  passwordHash    String?
+  /// UI language, 'bn' or 'en' (checked by the database).
+  locale          String            @default("bn")
+  /// IANA zone that decides which month and day it is for this person.
+  timezone        String            @default("Asia/Dhaka")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  sessions        Session[]
+  oauthAccounts   OAuthAccount[]
+  ownedHouseholds Household[]
+  memberships     HouseholdMember[]
+  acceptedInvites HouseholdInvite[]
+  personalLedger  Ledger?
+  planItems       PlanItem[]
 
   @@map("user")
 }
@@ -52,7 +37,7 @@ model User {
 /// A signed-in browser. `id` is the SHA-256 (hex) of the cookie token; the raw token is never stored.
 model Session {
   id        String   @id @db.Char(64)
-  userId    String
+  userId    String   @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userAgent String?
   createdAt DateTime @default(now())
@@ -63,106 +48,202 @@ model Session {
   @@map("session")
 }
 
-enum LedgerRole {
-  OWNER
-  MEMBER
+/// An emailed sign-in link. `id` is the SHA-256 (hex) of the token in the link.
+model LoginToken {
+  id        String    @id @db.Char(64)
+  email     String
+  /// Where to go after signing in; made safe before it is stored.
+  nextPath  String    @map("next_path")
+  /// The language on screen when the link was asked for: a new profile starts with it.
+  locale    String    @default("bn")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+
+  @@index([expiresAt])
+  @@map("login_token")
 }
 
-/// A budget: everything financial belongs to exactly one ledger. All amounts are in its currency.
+/// A code sent by SMS. `codeHash` is the SHA-256 (hex) of `phone:code`.
+model PhoneCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at")
+
+  @@index([phone])
+  @@index([expiresAt])
+  @@map("phone_code")
+}
+
+/// An account at another provider that signs in as this user. `subject` is the provider's own id.
+model OAuthAccount {
+  provider String
+  subject  String
+  userId   String @map("user_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@index([userId])
+  @@map("oauth_account")
+}
+
+/// A family that shares one ledger.
+model Household {
+  id        String            @id @default(uuid()) @db.Uuid
+  name      String
+  ownerId   String            @map("owner_id") @db.Uuid
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt DateTime          @default(now()) @map("created_at")
+  members   HouseholdMember[]
+  invites   HouseholdInvite[]
+  ledger    Ledger?
+
+  @@map("household")
+}
+
+enum HouseholdRole {
+  PARTNER
+  VIEWER
+}
+
+/// Who belongs to a household. Partners write, viewers only read.
+/// A user is a partner in at most one household (partial unique index `one_partner_household`).
+model HouseholdMember {
+  householdId String        @map("household_id") @db.Uuid
+  household   Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        HouseholdRole
+  joinedAt    DateTime      @default(now()) @map("joined_at")
+
+  @@id([householdId, userId])
+  @@index([userId])
+  @@map("household_member")
+}
+
+/// A link that lets one person join a household, once and until it expires.
+model HouseholdInvite {
+  id           String        @id @default(uuid()) @db.Uuid
+  householdId  String        @map("household_id") @db.Uuid
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  role         HouseholdRole
+  token        String        @unique
+  expiresAt    DateTime      @map("expires_at")
+  /// Set when it is used. Deleting that user deletes the invite, so it cannot be used again.
+  acceptedById String?       @map("accepted_by") @db.Uuid
+  acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@index([acceptedById])
+  @@map("household_invite")
+}
+
+enum LedgerKind {
+  PERSONAL
+  HOUSEHOLD
+}
+
+/// A budget in taka: one per user (PERSONAL, has an owner) and one per household (HOUSEHOLD).
+/// The check `ledger_kind_matches_owner` keeps the kind and the two ids in step.
 model Ledger {
-  id           String         @id @default(uuid())
-  name         String
-  currencyCode String         @db.Char(3)
-  currency     Currency       @relation(fields: [currencyCode], references: [code])
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  members      LedgerMember[]
-  accounts     Account[]
-  categories   Category[]
-  transactions Transaction[]
+  id          String       @id @default(uuid()) @db.Uuid
+  kind        LedgerKind
+  householdId String?      @unique @map("household_id") @db.Uuid
+  household   Household?   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  ownerId     String?      @unique @map("owner_id") @db.Uuid
+  owner       User?        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  months      Month[]
+  incomeLines IncomeLine[]
+  verdicts    Verdict[]
+  planItems   PlanItem[]
 
   @@map("ledger")
 }
 
-/// Who can use a ledger. Non-members never see that it exists.
-model LedgerMember {
-  ledgerId  String
-  ledger    Ledger     @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role      LedgerRole
-  createdAt DateTime   @default(now())
+/// A month someone who may write opened in a ledger; it starts as a copy of the latest one before it.
+/// Checks: `month_first_day`, `month_saving_goal`.
+model Month {
+  ledgerId        String   @map("ledger_id") @db.Uuid
+  ledger          Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month           DateTime @db.Date
+  /// Paisa.
+  savingGoalMinor BigInt   @default(0) @map("saving_goal_minor")
 
-  @@id([ledgerId, userId])
-  @@index([userId])
-  @@map("ledger_member")
+  @@id([ledgerId, month])
+  @@map("month")
 }
 
-enum AccountType {
-  CASH
-  BANK
-  MOBILE_WALLET
-  CARD
+enum IncomeKind {
+  EXACT
+  AVERAGE
 }
 
-/// Where money is kept. Archived instead of deleted so history stays intact.
-model Account {
-  id                  String        @id @default(uuid())
-  ledgerId            String
-  ledger              Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  name                String
-  type                AccountType
-  /// Minor units (e.g. paisa). May be negative (card debt).
-  openingBalanceMinor BigInt        @default(0)
-  archivedAt          DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  transactions        Transaction[]
+/// One source of income in a month. Checks: `income_line_first_day`, `income_line_amount`.
+model IncomeLine {
+  id          String     @id @default(uuid()) @db.Uuid
+  ledgerId    String     @map("ledger_id") @db.Uuid
+  ledger      Ledger     @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month       DateTime   @db.Date
+  label       String
+  /// Paisa.
+  amountMinor BigInt     @map("amount_minor")
+  kind        IncomeKind
 
+  @@index([ledgerId, month])
+  @@map("income_line")
+}
+
+enum Tier {
+  NECESSITY
+  NEED
+  WANT
+}
+
+/// What the think-before-buying questions said about an item, so that a ledger asks only once.
+model Verdict {
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  ledger         Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The name after `normalizeItemKey`.
+  itemKey        String   @map("item_key")
+  tier           Tier
+  answers        Json
+  /// Why someone chose another tier than the answers give.
+  overrideReason String?  @map("override_reason")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@id([ledgerId, itemKey])
+  @@map("verdict")
+}
+
+/// Something to buy in a month. Checks: `plan_item_first_day`, `plan_item_quantity`,
+/// `plan_item_unit_price`.
+model PlanItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  ledgerId       String   @map("ledger_id") @db.Uuid
+  ledger         Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  /// The first day of the month.
+  month          DateTime @db.Date
+  name           String
+  itemKey        String   @map("item_key")
+  quantity       Decimal
+  /// Paisa.
+  unitPriceMinor BigInt   @map("unit_price_minor")
+  tier           Tier
+  /// They said that the amount or price is more than usual for their means.
+  excess         Boolean  @default(false)
+  /// Who added it. Set once, never changed.
+  createdById    String?  @map("created_by") @db.Uuid
+  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  /// For the expenses that link to an item of the same ledger.
   @@unique([id, ledgerId])
-  @@unique([ledgerId, name])
-  @@map("account")
-}
-
-/// A ledger's own categories, copied from DefaultCategory when the ledger is created.
-model Category {
-  id           String        @id @default(uuid())
-  ledgerId     String
-  ledger       Ledger        @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  name         String
-  kind         CategoryKind
-  sortOrder    Int           @default(0)
-  archivedAt   DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  transactions Transaction[]
-
-  @@unique([id, ledgerId])
-  @@unique([ledgerId, name])
-  @@map("category")
-}
-
-/// Money in (INCOME) or out (EXPENSE) of one account. Amount is positive, in minor units.
-/// Composite foreign keys keep the account and category in the transaction's own ledger.
-model Transaction {
-  id          String       @id @default(uuid())
-  ledgerId    String
-  ledger      Ledger       @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  accountId   String
-  account     Account      @relation(fields: [accountId, ledgerId], references: [id, ledgerId], onDelete: NoAction)
-  categoryId  String?
-  category    Category?    @relation(fields: [categoryId, ledgerId], references: [id, ledgerId], onDelete: NoAction)
-  kind        CategoryKind
-  amountMinor BigInt
-  occurredOn  DateTime     @db.Date
-  note        String?
-  createdById String
-  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: NoAction)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  @@index([ledgerId, occurredOn(sort: Desc), createdAt(sort: Desc)])
-  @@index([accountId])
-  @@index([categoryId])
-  @@map("transaction")
+  @@index([ledgerId, month])
+  @@index([createdById])
+  @@map("plan_item")
 }

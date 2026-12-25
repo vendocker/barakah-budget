@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `pnpm setup` (or `node scripts/setup.mjs`): fresh clone or worktree -> running local system.
+// `pnpm run setup` (or `node scripts/setup.mjs`): fresh clone or worktree -> running local system.
 // Safe to rerun. Flags: --reset-db (recreate this worktree's databases), --skip-docker.
 // Only Node builtins are imported up front: dependencies are not installed yet on first run.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -64,6 +64,8 @@ async function main() {
   const isMain = slug === 'main';
   const apiEnvPath = at('apps/api/.env');
   const webEnvPath = at('apps/web/.env.local');
+  const siteEnvPath = at('apps/site/.env.local');
+  const docsEnvPath = at('apps/docs/.env.local');
   const ownPort = Number(parseEnvFile(read(apiEnvPath) ?? '').get('PORT'));
   let offset = 0;
   if (!isMain) {
@@ -76,7 +78,7 @@ async function main() {
   const ports = portsFor(offset);
   const names = dbNames(slug);
   log.ok(
-    `${isMain ? 'main checkout' : `worktree "${slug}"`} · web :${ports.web} · api :${ports.api}`,
+    `${isMain ? 'main checkout' : `worktree "${slug}"`} · web :${ports.web} · site :${ports.site} · docs :${ports.docs} · api :${ports.api}`,
   );
 
   // 4. Env files (existing values are never changed)
@@ -91,6 +93,8 @@ async function main() {
         DATABASE_URL: dbUrl(names.dev),
         DATABASE_URL_TEST: dbUrl(names.test),
         CORS_ORIGIN: `http://localhost:${ports.web}`,
+        APP_URL: `http://localhost:${ports.web}`,
+        API_PUBLIC_URL: `http://localhost:${ports.api}/api`,
       },
     },
     {
@@ -100,6 +104,26 @@ async function main() {
         PORT: String(ports.web),
         API_INTERNAL_URL: `http://localhost:${ports.api}/api`,
         API_PUBLIC_URL: `http://localhost:${ports.api}/api`,
+      },
+    },
+    {
+      target: siteEnvPath,
+      example: at('apps/site/.env.example'),
+      overrides: {
+        PORT: String(ports.site),
+        API_INTERNAL_URL: `http://localhost:${ports.api}/api`,
+        APP_URL: `http://localhost:${ports.web}`,
+        SITE_URL: `http://localhost:${ports.site}`,
+        DOCS_URL: `http://localhost:${ports.docs}`,
+      },
+    },
+    {
+      target: docsEnvPath,
+      example: at('apps/docs/.env.example'),
+      overrides: {
+        PORT: String(ports.docs),
+        SITE_URL: `http://localhost:${ports.site}`,
+        APP_URL: `http://localhost:${ports.web}`,
       },
     },
   ];
@@ -145,6 +169,8 @@ async function main() {
   // 7. Summary
   log.step('Ready');
   log.ok(`Web  http://localhost:${ports.web}`);
+  log.ok(`Site http://localhost:${ports.site}`);
+  log.ok(`Docs http://localhost:${ports.docs}`);
   log.ok(`API  http://localhost:${ports.api}/api/health`);
   log.ok(`DBs  ${wanted.join(', ')}`);
   log.ok('Mail http://localhost:8025 (Mailpit)');

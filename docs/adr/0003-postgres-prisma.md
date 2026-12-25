@@ -1,3 +1,7 @@
+---
+title: '0003 — PostgreSQL + Prisma; the API owns the database'
+---
+
 # 0003 — PostgreSQL + Prisma; the API owns the database
 
 **Status:** Accepted (2026-12-18)

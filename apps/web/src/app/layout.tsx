@@ -1,11 +1,18 @@
+import { SESSION_COOKIE_NAME } from '@barakah/shared';
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
-import { LanguageModal } from '../components/i18n/language-modal';
+import { LanguageModal } from '@barakah/ui/language-modal';
 import { RuntimeConfigScript } from '../config/runtime-config-script';
-import { I18nProvider } from '../i18n/client';
-import { getI18n, hasLocaleChoice } from '../i18n/server';
-import { banglaFont, displayFont, uiFont } from './fonts';
+import { parseTheme, THEME_COOKIE } from '../lib/theme';
+import { I18nProvider } from '@barakah/ui/i18n/client';
+import { loadWebEnv } from '../config/env';
+import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
+import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
+import '@barakah/ui/styles/tokens.css';
+import '@barakah/ui/styles/base.css';
 import './globals.css';
+import './tailwind.css';
 
 /** Public site origin, derived at request time from API_PUBLIC_URL (https://<domain>/api). */
 function siteOrigin(): URL | undefined {
@@ -42,19 +49,22 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#090f0d', colorScheme: 'dark' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [{ locale }, chosen] = await Promise.all([getI18n(), hasLocaleChoice()]);
+  const [{ locale }, chosen, jar] = await Promise.all([getI18n(), hasLocaleChoice(), cookies()]);
+  const light = parseTheme(jar.get(THEME_COOKIE)?.value) === 'light';
+  // Signed-in people have a language on their profile (see SavedLocale), so they are not asked.
+  const askLanguage = !chosen && !jar.has(SESSION_COOKIE_NAME);
   return (
     <html
       lang={locale}
-      className={`${displayFont.variable} ${uiFont.variable} ${banglaFont.variable}`}
+      className={`${displayFont.variable} ${uiFont.variable} ${banglaFont.variable}${light ? ' light' : ''}`}
     >
       <head>
         <RuntimeConfigScript />
       </head>
       <body>
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} cookieDomain={loadWebEnv().COOKIE_DOMAIN}>
           {children}
-          <LanguageModal initialOpen={!chosen} />
+          <LanguageModal initialOpen={askLanguage} />
         </I18nProvider>
       </body>
     </html>

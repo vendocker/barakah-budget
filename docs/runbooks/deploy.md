@@ -1,3 +1,7 @@
+---
+title: 'Deploys'
+---
+
 # Deploys
 
 |          | Staging                                                                    | Production                                                 |
@@ -7,13 +11,15 @@
 | Approval | none                                                                       | a maintainer approves the `production` environment         |
 | Image    | built by CI: `sha-<commit>`                                                | the staging-tested `sha-<commit>` image, retagged `vX.Y.Z` |
 
-Each deploy copies the compose files and scripts to `/opt/barakah`, then `deploy/server/remote-deploy.sh` on the server:
+Each deploy copies both Caddyfiles, the compose files and scripts to `/opt/barakah`, then `deploy/server/remote-deploy.sh` on the server. Server deployments run four images (`api`, `web`, `site`, `docs`); self-host releases use only `api` and `web`:
+
+The server needs Docker Compose v2.24.4 or newer for the overlay's `!override` mount.
 
 1. writes `.env` from the environment secret (setting `BARAKAH_VERSION` and `APP_ENV`);
 2. starts the database and takes a `predeploy-<tag>` backup;
 3. pulls the images and runs `migrate` (migrations + base seed);
 4. staging only: loads demo data;
-5. starts everything and waits up to 2 minutes for `/api/health` to report the new version.
+5. starts everything and waits up to 2 minutes for `/api/health`, app, landing site and docs to answer.
 
 ## When a deploy fails
 

@@ -1,3 +1,7 @@
+---
+title: 'Getting started'
+---
+
 # Getting started
 
 ## 1. Install the prerequisites
@@ -14,13 +18,13 @@
 ## 2. Clone and set up
 
 ```bash
-git clone https://github.com/OWNER/barakah-budget.git
+git clone https://github.com/vendocker/barakah-budget.git
 cd barakah-budget
 git switch develop
-pnpm setup            # or: node scripts/setup.mjs
+pnpm run setup        # or: node scripts/setup.mjs
 ```
 
-`pnpm setup`:
+`pnpm run setup`:
 
 1. checks Node, pnpm and Docker, and says how to fix anything missing;
 2. installs dependencies (`pnpm install --frozen-lockfile`);
@@ -38,17 +42,19 @@ pnpm dev
 ```
 
 - Web: http://localhost:3000
+- Landing site: http://localhost:3001
+- Documentation: http://localhost:3002
 - API health: http://localhost:4000/api/health
 - Mailpit (captured emails): http://localhost:8025
 
-In a [worktree](workflow.md#git-worktrees) the ports differ (3010/4010, 3020/4020, …); `pnpm setup` prints them.
+In a [worktree](workflow.md#git-worktrees) the ports differ (3010/4010, 3020/4020, …); `pnpm run setup` prints them.
 
 ## Troubleshooting
 
-| Symptom                                        | Fix                                                                  |
-| ---------------------------------------------- | -------------------------------------------------------------------- |
-| `Node 22.x is required`                        | Install/switch Node as the message says, then rerun `pnpm setup`.    |
-| `Cannot connect to Postgres at localhost:5432` | Start Docker Desktop, then `pnpm infra:up` (or rerun `pnpm setup`).  |
-| `pnpm: command not found`                      | `corepack enable` (administrator terminal on Windows).               |
-| Port 5432 already used                         | Stop your other Postgres, or use it with `pnpm setup --skip-docker`. |
-| Broken local data                              | `pnpm setup --reset-db`                                              |
+| Symptom                                        | Fix                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------ |
+| `Node 22.x is required`                        | Install/switch Node as the message says, then rerun `pnpm run setup`.    |
+| `Cannot connect to Postgres at localhost:5432` | Start Docker Desktop, then `pnpm infra:up` (or rerun `pnpm run setup`).  |
+| `pnpm: command not found`                      | `corepack enable` (administrator terminal on Windows).                   |
+| Port 5432 already used                         | Stop your other Postgres, or use it with `pnpm run setup --skip-docker`. |
+| Broken local data                              | `pnpm run setup --reset-db`                                              |

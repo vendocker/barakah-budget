@@ -34,3 +34,20 @@ test.each(files.map((f) => [path.relative(root, f), f]))(
     expect(broken).toEqual([]);
   },
 );
+
+test.each(
+  files
+    .filter((f) => f.includes(`${path.sep}docs${path.sep}`))
+    .map((f) => [path.relative(root, f), f]),
+)('published doc %s does not link into docs/superpowers', (_name, file) => {
+  const links = [...readFileSync(file, 'utf8').matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+  expect(
+    links.filter(
+      (link) =>
+        !/^(https?:|mailto:|#)/.test(link) &&
+        path
+          .resolve(path.dirname(file), link.split('#')[0])
+          .includes(`${path.sep}docs${path.sep}superpowers`),
+    ),
+  ).toEqual([]);
+});

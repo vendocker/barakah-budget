@@ -97,8 +97,26 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || '' }}
-      - run: shellcheck deploy/server/*.sh apps/api/docker-entrypoint.sh
+      - run: shellcheck deploy/*.sh deploy/server/*.sh apps/api/docker-entrypoint.sh
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  design:
+    name: Design rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || '' }}
+          # The merge commit and its parents, to see which files the pull request changes.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Screens must follow the approved design (docs/design-rules.md)
+        env:
+          PR_AUTHOR: ${{ github.base_ref == 'develop' && github.event.pull_request.user.login || '' }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: node scripts/check-design.mjs
 
   pr-title:
     name: Conventional PR title
@@ -107,7 +125,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -154,15 +172,15 @@ jobs:
             echo "push=$PUSH"
             echo "develop=${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}"
           } >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - if: steps.meta.outputs.push == 'true'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build barakah-api
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: apps/api/Dockerfile
@@ -177,7 +195,7 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Build barakah-web
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: apps/web/Dockerfile
@@ -191,3 +209,33 @@ jobs:
             SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+      - name: Build barakah-site
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-site:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-site:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=site
+          cache-to: type=gha,mode=max,scope=site
+      - name: Build barakah-docs
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: apps/docs/Dockerfile
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/barakah-docs:sha-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.develop == 'true' && format('{0}/barakah-docs:develop', steps.meta.outputs.registry) || '' }}
+          build-args: |
+            APP_VERSION=sha-${{ steps.meta.outputs.sha }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=docs
+          cache-to: type=gha,mode=max,scope=docs

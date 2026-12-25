@@ -7,6 +7,8 @@ const env = loadApiEnv({
   APP_ENV: 'staging',
   APP_VERSION: 'v1.2.3',
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+  APP_URL: 'https://b.example',
+  SMTP_URL: 'smtp://mail.example',
 });
 
 describe('HealthController', () => {

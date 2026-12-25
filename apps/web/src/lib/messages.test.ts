@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { bn } from '../i18n/bn';
-import { en } from '../i18n/en';
+import { bn, en } from '@barakah/ui/i18n/dictionaries';
 import { describeFailure } from './messages';
 
 const fail = (status: number, extra: object = {}) => ({
@@ -34,7 +33,7 @@ test('rate limits, field errors and server errors get friendly text', () => {
 
 test('other API messages pass through, translated when known', () => {
   expect(describeFailure(fail(401), en)).toBe('Server said no');
-  expect(
-    describeFailure({ ok: false, status: 401, message: 'Invalid email or password' }, bn),
-  ).toBe('ইমেইল বা পাসওয়ার্ড সঠিক নয়');
+  expect(describeFailure({ ok: false, status: 404, message: 'Ledger not found' }, bn)).toBe(
+    'বাজেটটি পাওয়া যায়নি',
+  );
 });

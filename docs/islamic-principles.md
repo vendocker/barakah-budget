@@ -1,3 +1,7 @@
+---
+title: "Islamic Principles \u0026 Content Policy"
+---
+
 # Islamic Principles & Content Policy
 
 Barakah Budget helps people manage money in line with Islamic values. This policy sets the boundaries for product features, content and copy. Every contributor follows it. PRs that touch the areas below are reviewed against it.

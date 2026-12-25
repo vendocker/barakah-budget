@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "README",
+    "deploy",
+    "github-settings",
+    "provision-server",
+    "restore",
+    "rollback",
+    "rotate-secrets"
+  ]
+}
