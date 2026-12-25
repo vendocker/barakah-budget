@@ -73,12 +73,13 @@ They must have accepted the GitHub invitation first
 ```bash
 git clone https://github.com/vendocker/barakah-budget.git
 cd barakah-budget
+git switch develop
 pnpm run setup
 git clone https://github.com/dev-taki/barakah-budget ../dev-taki-ref
 git -C ../dev-taki-ref checkout 4b1ed85
 ```
 
-Explain: `pnpm run setup` installs packages, writes the local `.env` files, starts Postgres in
+Explain: all work starts from `develop`; `main` holds only what was released. `pnpm run setup` installs packages, writes the local `.env` files, starts Postgres in
 Docker, runs the database migrations and adds demo data. Note it is `pnpm run setup`, not
 `pnpm setup` (that is a different, built-in pnpm command). `../dev-taki-ref` is the old live app
 (React + Supabase); the plans copy its behaviour and tests from there. It is read-only: nothing is

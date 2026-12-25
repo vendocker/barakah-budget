@@ -54,6 +54,7 @@ describe('compose.selfhost.yml', () => {
       ...referencedVars(read('compose.selfhost.yml')),
       ...referencedVars(read('compose.server.yml')),
       ...referencedVars(read('Caddyfile')),
+      ...referencedVars(read('Caddyfile.server')),
     ]);
     expect([...used].filter((v) => !documented.has(v))).toEqual([]);
   });
@@ -98,3 +99,13 @@ test('server Caddyfile routes the three public domains to their app services', (
 test('backup fails when pg_dump fails (pipefail)', () => {
   expect(server.services.backup.command.join(' ')).toMatch(/-o pipefail/);
 });
+
+test.each(['Caddyfile', 'Caddyfile.server'])(
+  '%s sends the security headers on every host',
+  (file) => {
+    const caddy = read(file);
+    const hosts = caddy.match(/^\{\$\w+\} \{\n\timport security\n/gm);
+    expect(hosts).toHaveLength(caddy.match(/^\{\$/gm).length);
+    expect(caddy).toContain('Strict-Transport-Security');
+  },
+);
