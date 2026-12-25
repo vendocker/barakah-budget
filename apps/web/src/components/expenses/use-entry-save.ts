@@ -4,10 +4,12 @@ import { useRef, useState, useTransition } from 'react';
 import { useI18n } from '@barakah/ui/i18n/client';
 import type { EntryResult } from '../../lib/expense-actions';
 
-// A lost response must not turn a retry into another expense or transfer.
+const newIds = () => ({ entryId: crypto.randomUUID(), pairId: crypto.randomUUID() });
+
+// A lost response must not turn a retry into another entry. `pairId` is for a change that writes two.
 export function useEntrySave(fallback: string) {
   const { t } = useI18n();
-  const [entryId, setEntryId] = useState(() => crypto.randomUUID());
+  const [ids, setIds] = useState(newIds);
   const [busy, startTransition] = useTransition();
   const sending = useRef(false);
   const [error, setError] = useState<string>();
@@ -20,7 +22,7 @@ export function useEntrySave(fallback: string) {
       try {
         const result = await action().catch((): EntryResult => ({ ok: false }));
         if (result.ok || result.code === 'id_taken') {
-          setEntryId(crypto.randomUUID());
+          setIds(newIds());
           if (result.ok) onSaved();
           else setError(t.expenses.idTaken);
         } else if (result.code === 'plan_item_not_found') {
@@ -33,5 +35,5 @@ export function useEntrySave(fallback: string) {
       }
     });
   }
-  return { entryId, busy, error, save };
+  return { ...ids, busy, error, save };
 }

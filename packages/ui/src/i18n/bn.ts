@@ -260,6 +260,9 @@ export const bn: Dictionary = {
     progress: (percent: string) => `লক্ষ্যের ${percent} জমেছে`,
     split: (percent: string, label: string) => `ভাগ ${percent} · ${label}`,
     noSplit: 'মাসিক ভাগে নেই',
+    emergencyHint: (min: string, max: string) =>
+      `পরামর্শ: ৩ থেকে ৬ মাসের খরচ, অর্থাৎ ${min} থেকে ${max}। এটি শরয়ি বিধান নয়।`,
+    emergencySource: 'জরুরি তহবিলের উৎস',
     unallocatedNote:
       'এখানে সেই টাকা থাকে যার খাত এখনো ঠিক করা হয়নি। কিছুই হারায় না, চাইলে অন্য খাতে সরিয়ে নিন।',
     /** The edit button of one sector, for screen readers. */
@@ -311,6 +314,8 @@ export const bn: Dictionary = {
     source: {
       sunnahThird:
         'সহিহ মুসলিম ২৯৮৪-এর হাদিসে সম্পদকে তিন ভাগ করার যে দৃষ্টান্ত আছে, এটি তার ওপর ভিত্তি করা। আপনার জন্য কী উপযুক্ত, তা কোনো আলেমের সঙ্গে আলোচনা করে নিন।',
+      emergencyFund:
+        'মালয়েশিয়ার মুসলিম পরিবারের পরিকল্পনা নিয়ে একটি গবেষণা (UiTM) জরুরি তহবিলের জন্য ৩ থেকে ৬ মাসের খরচের কথা বলেছে।',
     },
     splitFixed: (amount: string) => `নির্দিষ্ট ভাগ ${amount}`,
     splitModePercent: 'শতাংশ (%)',

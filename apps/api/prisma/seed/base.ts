@@ -12,5 +12,5 @@ export async function seedBase(prisma: PrismaClient): Promise<void> {
     where: { sectors: { none: {} } },
     select: { id: true },
   });
-  for (const { id } of ledgers) await seedSectors(prisma, id);
+  for (const { id } of ledgers) await prisma.$transaction((tx) => seedSectors(tx, id));
 }

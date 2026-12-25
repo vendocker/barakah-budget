@@ -1,7 +1,9 @@
 import {
   type AuthUser,
+  type AverageSpent,
   type CreateSectorRequest,
   CreateSectorRequestSchema,
+  MonthKeySchema,
   type MoveRequest,
   MoveRequestSchema,
   type Sector,
@@ -24,6 +26,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -43,8 +46,16 @@ export class SectorsController {
   constructor(@Inject(SectorsService) private readonly sectors: SectorsService) {}
 
   @Get('sectors')
-  list(@CurrentLedger() { id: ledgerId }: RequestLedger): Promise<Sector[]> {
-    return this.sectors.list(ledgerId);
+  list(@CurrentLedger() ledger: RequestLedger): Promise<Sector[]> {
+    return this.sectors.list(ledger);
+  }
+
+  @Get('average-spent')
+  averageSpent(
+    @CurrentLedger() { id: ledgerId }: RequestLedger,
+    @Query('month', new ZodValidationPipe(MonthKeySchema)) month: string,
+  ): Promise<AverageSpent> {
+    return this.sectors.averageSpent(ledgerId, month);
   }
 
   @Post('sectors')

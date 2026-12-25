@@ -24,6 +24,8 @@ interface SavingsProps {
   ledgerId: string;
   month: string;
   sectors: Sector[];
+  /** What the ledger spends in a month, when known. */
+  averageMinor: number | null;
   canWrite: boolean;
 }
 
@@ -35,7 +37,7 @@ export function SectorList(props: SavingsProps) {
   return <Savings key={`${props.ledgerId}:${props.month}`} {...props} />;
 }
 
-function Savings({ ledgerId, month, sectors, canWrite }: SavingsProps) {
+function Savings({ ledgerId, month, sectors, averageMinor, canWrite }: SavingsProps) {
   const { t, locale } = useI18n();
   const heading = useListHeading(sectors.length);
   const [sheet, setSheet] = useState<'add' | 'withdraw' | 'move' | 'split' | 'sunnah'>();
@@ -113,7 +115,13 @@ function Savings({ ledgerId, month, sectors, canWrite }: SavingsProps) {
         </p>
         <ul className="m-0 list-none p-0">
           {sectors.map((s) => (
-            <SectorRow key={s.id} ledgerId={ledgerId} sector={s} canWrite={canWrite} />
+            <SectorRow
+              key={s.id}
+              ledgerId={ledgerId}
+              sector={s}
+              averageMinor={averageMinor}
+              canWrite={canWrite}
+            />
           ))}
         </ul>
       </section>

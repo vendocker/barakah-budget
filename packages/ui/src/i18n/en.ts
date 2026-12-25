@@ -252,6 +252,9 @@ export const en = {
     progress: (percent: string) => `${percent} of the target saved`,
     split: (percent: string, label: string) => `Split ${percent} · ${label}`,
     noSplit: 'Not in the monthly split',
+    emergencyHint: (min: string, max: string) =>
+      `Suggestion: 3 to 6 months of spending, that is ${min} to ${max}. This is not a religious ruling.`,
+    emergencySource: 'Source for the emergency fund',
     unallocatedNote:
       'Money whose sector is not decided yet waits here. Nothing is lost; move it to another sector whenever you like.',
     /** The edit button of one sector, for screen readers. */
@@ -304,6 +307,8 @@ export const en = {
     source: {
       sunnahThird:
         "Based on the example of dividing one's wealth in three in Sahih Muslim 2984. Talk to a scholar about what suits you.",
+      emergencyFund:
+        'A UiTM study of Malaysian Muslim household planning points to 3 to 6 months of spending for an emergency fund.',
     },
     splitFixed: (amount: string) => `Fixed split ${amount}`,
     splitModePercent: 'Percent (%)',

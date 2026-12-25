@@ -57,7 +57,7 @@ export function SunnahTemplate({
   const { t } = useI18n();
   const id = useId();
   const [confirming, setConfirming] = useState(false);
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
   const { citation, url } = SAVINGS_SOURCES.sunnahThird;
 
   const apply = () =>
@@ -65,7 +65,7 @@ export function SunnahTemplate({
       const result = await applySunnah(sectors, {
         addFamily: () => addFamilySector(ledgerId),
         setSplits: (splits) => setSplits(ledgerId, splits),
-      }).catch(() => ({ ok: false }));
+      }).catch((): SaveResult => ({ ok: false }));
       if (!result.ok) setConfirming(false);
       return result;
     }, onClose);
@@ -102,7 +102,7 @@ export function SunnahTemplate({
           {url}
         </a>
       </div>
-      {failed && <FormError>{t.savings.saveFailed}</FormError>}
+      {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.savings.saveFailed}</FormError>}
       <div className="flex flex-col gap-2.5">
         {canWrite && <Button onClick={() => setConfirming(true)}>{t.savings.sunnah.apply}</Button>}
         <Button variant="outline" onClick={onClose}>

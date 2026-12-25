@@ -1,22 +1,27 @@
 import {
+  type AverageSpent,
   type CreateSectorRequest,
   type MoveRequest,
   type Sector,
   type SectorKind,
   type SectorSplitsRequest,
   SEEDED_SECTOR_NAMES,
+  shiftMonth,
   type UpdateSectorRequest,
   type WithdrawRequest,
 } from '@barakah/shared';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
-import { fromDateOnly } from '../common/dates.js';
+import { fromDateOnly, toDateOnly } from '../common/dates.js';
 import { toMinorNumber } from '../common/money.js';
+import { idTaken, lockEntry } from '../expenses/entry.js';
 import type {
   Prisma,
   SavingsSector as SectorRow,
   SectorKind as SectorKindRow,
 } from '../generated/prisma/client.js';
+import type { RequestLedger } from '../ledgers/ledger-request.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { seedSectors } from './seed-sectors.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -63,7 +68,32 @@ const toSector = (row: SectorRow, balance: bigint): Sector => ({
 export class SectorsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async list(ledgerId: string): Promise<Sector[]> {
+  async list({ id, canWrite }: RequestLedger): Promise<Sector[]> {
+    const sectors = await this.read(id);
+    if (sectors.length > 0 || !canWrite) return sectors;
+    // Made by the version before the sectors, which still runs while the migration does.
+    await this.prisma.$transaction((tx) => seedSectors(tx, id));
+    return this.read(id);
+  }
+
+  /**
+   * The average of the months with spending among the three before `month`. That month may not be
+   * over, so it counts only when there is nothing before it.
+   */
+  async averageSpent(ledgerId: string, month: string): Promise<AverageSpent> {
+    const rows = await this.prisma.$queryRaw<{ earlier: boolean; months: bigint; spent: bigint }[]>`
+      SELECT spent_on < ${month}::date AS earlier,
+        count(DISTINCT date_trunc('month', spent_on)) AS months,
+        sum(amount_minor)::bigint AS spent
+      FROM expense
+      WHERE ledger_id = ${ledgerId}::uuid
+        AND spent_on >= ${shiftMonth(month, -3)}::date AND spent_on < ${shiftMonth(month, 1)}::date
+      GROUP BY earlier`;
+    const used = rows.find((row) => row.earlier) ?? rows[0];
+    return { averageMinor: used ? Math.round(Number(used.spent) / Number(used.months)) : null };
+  }
+
+  private async read(ledgerId: string): Promise<Sector[]> {
     const [rows, sums] = await Promise.all([
       this.prisma.savingsSector.findMany({
         where: { ledgerId },
@@ -143,30 +173,55 @@ export class SectorsService {
   async withdraw(
     ledgerId: string,
     userId: string,
-    { sectorId, amountMinor, ...entry }: WithdrawRequest,
+    { id, sectorId, amountMinor, ...entry }: WithdrawRequest,
   ): Promise<void> {
-    await this.write(ledgerId, userId, entry, [{ sectorId, amountMinor: -amountMinor }]);
+    await this.write(ledgerId, userId, entry, [{ id, sectorId, amountMinor: -amountMinor }]);
   }
 
   async move(
     ledgerId: string,
     userId: string,
-    { fromId, toId, amountMinor, ...entry }: MoveRequest,
+    { outId, inId, fromId, toId, amountMinor, ...entry }: MoveRequest,
   ): Promise<void> {
     await this.write(ledgerId, userId, entry, [
-      { sectorId: fromId, amountMinor: -amountMinor },
-      { sectorId: toId, amountMinor },
+      { id: outId, sectorId: fromId, amountMinor: -amountMinor },
+      { id: inId, sectorId: toId, amountMinor },
     ]);
   }
 
-  /** Writes all the entries or none; each must be for a sector of this ledger. */
+  /**
+   * Writes all the entries or none; each must be for a sector of this ledger. The same request again
+   * from the same person changes nothing; ids used for anything else are refused.
+   */
   private async write(
     ledgerId: string,
     userId: string,
     { month, note }: { month: string; note?: string },
-    entries: { sectorId: string; amountMinor: number }[],
+    entries: { id: string; sectorId: string; amountMinor: number }[],
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // In one order, so that two requests with the same ids cannot wait for each other for ever.
+      for (const id of entries.map((e) => e.id.toLowerCase()).sort()) await lockEntry(tx, id);
+      const prior = await tx.sectorEntry.findMany({
+        where: { id: { in: entries.map((e) => e.id) } },
+        include: { sector: { select: { ledgerId: true } } },
+      });
+      if (prior.length > 0) {
+        const same = entries.every((e) =>
+          prior.some(
+            (p) =>
+              p.id === e.id.toLowerCase() &&
+              p.sectorId === e.sectorId.toLowerCase() &&
+              p.sector.ledgerId === ledgerId &&
+              p.amountMinor === BigInt(e.amountMinor) &&
+              toDateOnly(p.month) === month &&
+              p.note === (note || null) &&
+              p.createdById === userId,
+          ),
+        );
+        if (!same) idTaken();
+        return;
+      }
       const ids = entries.map((e) => e.sectorId);
       // Locked in one order, so that they cannot be deleted before the entries are in.
       const found = await tx.$queryRaw<unknown[]>`

@@ -11,6 +11,7 @@ import { Input } from '@barakah/ui/components/ui/input';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { useState } from 'react';
 import { addCustomSector, moveMoney, withdrawMoney } from '../../lib/savings-actions';
+import { useEntrySave } from '../expenses/use-entry-save';
 import { AmountInput } from '../ledger/amount-input';
 import { useSave } from '../ledger/use-save';
 import { Field, FormSheet, SectorSelect } from './parts';
@@ -45,15 +46,22 @@ export function WithdrawForm({ ledgerId, month, sectors, onClose }: MoneyProps) 
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string>();
   const amount = useAmount();
-  const { busy, failed, save } = useSave();
+  const { entryId, busy, error, save } = useEntrySave(t.savings.saveFailed);
+  // The chosen one may be gone; the list then shows the first.
+  const sector = sectors.find((s) => s.id === sectorId) ?? sectors[0];
 
   function submit() {
-    const sector = sectors.find((s) => s.id === sectorId);
     if (!sector) return setProblem(t.savings.saveFailed);
     const read = amount.read(sector);
     if ('problem' in read) return setProblem(read.problem);
     setProblem(undefined);
-    const body = { sectorId: sector.id, month, ...read, note: note.trim() || undefined };
+    const body = {
+      id: entryId,
+      sectorId: sector.id,
+      month,
+      ...read,
+      note: note.trim() || undefined,
+    };
     save(() => withdrawMoney(ledgerId, body), onClose);
   }
 
@@ -61,7 +69,7 @@ export function WithdrawForm({ ledgerId, month, sectors, onClose }: MoneyProps) 
     <FormSheet
       title={t.savings.withdrawTitle}
       submitLabel={t.savings.withdrawButton}
-      error={problem ?? (failed ? t.savings.saveFailed : undefined)}
+      error={problem ?? error}
       busy={busy}
       onSubmit={submit}
       onClose={onClose}
@@ -69,7 +77,7 @@ export function WithdrawForm({ ledgerId, month, sectors, onClose }: MoneyProps) 
       <SectorSelect
         label={t.savings.sectorField}
         sectors={sectors}
-        value={sectorId}
+        value={sector?.id}
         onChange={setSectorId}
       />
       <Field label={t.savings.amountField}>
@@ -103,16 +111,24 @@ export function MoveForm({ ledgerId, month, sectors, onClose }: MoneyProps) {
   const [toId, setToId] = useState(() => sectors.find((s) => s.id !== fromId)?.id);
   const [problem, setProblem] = useState<string>();
   const amount = useAmount();
-  const { busy, failed, save } = useSave();
+  const { entryId, pairId, busy, error, save } = useEntrySave(t.savings.saveFailed);
+  // A chosen one may be gone; its list then shows the first.
+  const from = sectors.find((s) => s.id === fromId) ?? sectors[0];
+  const to = sectors.find((s) => s.id === toId) ?? sectors[0];
 
   function submit() {
-    const from = sectors.find((s) => s.id === fromId);
-    const to = sectors.find((s) => s.id === toId);
     if (!from || !to || from === to) return setProblem(t.savings.sameSector);
     const read = amount.read(from);
     if ('problem' in read) return setProblem(read.problem);
     setProblem(undefined);
-    const body = { fromId: from.id, toId: to.id, month, ...read };
+    const body = {
+      outId: entryId,
+      inId: pairId,
+      fromId: from.id,
+      toId: to.id,
+      month,
+      ...read,
+    };
     save(() => moveMoney(ledgerId, body), onClose);
   }
 
@@ -120,7 +136,7 @@ export function MoveForm({ ledgerId, month, sectors, onClose }: MoneyProps) {
     <FormSheet
       title={t.savings.moveTitle}
       submitLabel={t.savings.moveButton}
-      error={problem ?? (failed ? t.savings.saveFailed : undefined)}
+      error={problem ?? error}
       busy={busy}
       onSubmit={submit}
       onClose={onClose}
@@ -128,10 +144,10 @@ export function MoveForm({ ledgerId, month, sectors, onClose }: MoneyProps) {
       <SectorSelect
         label={t.savings.fromField}
         sectors={sectors}
-        value={fromId}
+        value={from?.id}
         onChange={setFromId}
       />
-      <SectorSelect label={t.savings.toField} sectors={sectors} value={toId} onChange={setToId} />
+      <SectorSelect label={t.savings.toField} sectors={sectors} value={to?.id} onChange={setToId} />
       <Field label={t.savings.amountField}>
         {(id) => (
           <AmountInput id={id} readOnly={busy} value={amount.text} onValueChange={amount.setText} />
@@ -146,7 +162,7 @@ export function AddSectorForm({ ledgerId, onClose }: Pick<MoneyProps, 'ledgerId'
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [noName, setNoName] = useState(false);
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
 
   function submit() {
     const trimmed = name.trim();
@@ -158,7 +174,15 @@ export function AddSectorForm({ ledgerId, onClose }: Pick<MoneyProps, 'ledgerId'
     <FormSheet
       title={t.savings.addTitle}
       submitLabel={t.savings.addButton}
-      error={noName ? t.savings.needName : failed ? t.savings.saveFailed : undefined}
+      error={
+        noName
+          ? t.savings.needName
+          : failed
+            ? denied
+              ? t.errors.noLongerAllowed
+              : t.savings.saveFailed
+            : undefined
+      }
       busy={busy}
       onSubmit={submit}
       onClose={onClose}

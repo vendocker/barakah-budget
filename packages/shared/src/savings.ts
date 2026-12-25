@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SectorKind } from './domain/savings.js';
-import { AmountMinorSchema, MonthKeySchema } from './months.js';
+import { AmountMinorSchema, OpenMonthSchema } from './months.js';
+import { TextSchema } from './text.js';
 
 export const SECTOR_NAME_MAX = 60;
 export const ENTRY_NOTE_MAX = 500;
@@ -42,7 +43,7 @@ export const SectorSchema = z.object({
 });
 export type Sector = z.infer<typeof SectorSchema>;
 
-const SectorNameSchema = z.string().trim().min(1).max(SECTOR_NAME_MAX);
+const SectorNameSchema = TextSchema.trim().min(1).max(SECTOR_NAME_MAX);
 
 /** The family sector always starts under its seeded name. */
 export const CreateSectorRequestSchema = z.discriminatedUnion('kind', [
@@ -79,15 +80,27 @@ export const SectorSplitsRequestSchema = z
   .max(500);
 export type SectorSplitsRequest = z.infer<typeof SectorSplitsRequestSchema>;
 
+/** The form makes the ids of its entries, so that sending it again writes nothing twice. */
 const entry = {
-  month: MonthKeySchema,
+  month: OpenMonthSchema,
   amountMinor: AmountMinorSchema.min(1),
-  note: z.string().trim().max(ENTRY_NOTE_MAX).optional(),
+  note: TextSchema.trim().max(ENTRY_NOTE_MAX).optional(),
 };
-export const WithdrawRequestSchema = z.object({ sectorId: z.uuid(), ...entry });
+export const WithdrawRequestSchema = z.object({ id: z.uuid(), sectorId: z.uuid(), ...entry });
 export type WithdrawRequest = z.infer<typeof WithdrawRequestSchema>;
 
 export const MoveRequestSchema = z
-  .object({ fromId: z.uuid(), toId: z.uuid(), ...entry })
-  .refine(({ fromId, toId }) => fromId !== toId);
+  .object({
+    /** Of the entry that takes the money out, and of the one that puts it in. */
+    outId: z.uuid(),
+    inId: z.uuid(),
+    fromId: z.uuid(),
+    toId: z.uuid(),
+    ...entry,
+  })
+  .refine(({ fromId, toId, outId, inId }) => fromId !== toId && outId !== inId);
 export type MoveRequest = z.infer<typeof MoveRequestSchema>;
+
+/** What a ledger spends in a month, for the emergency fund range; null when nothing is known. */
+export const AverageSpentSchema = z.object({ averageMinor: z.number().int().nullable() });
+export type AverageSpent = z.infer<typeof AverageSpentSchema>;

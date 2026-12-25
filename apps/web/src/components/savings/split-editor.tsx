@@ -47,7 +47,7 @@ export function SplitEditor({
   const { t, locale } = useI18n();
   const editable = sectors.filter((s) => s.kind !== 'unallocated');
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
 
   const rows = editable.map((sector) => {
     const draft = drafts[sector.id] ?? startOf(sector);
@@ -78,7 +78,7 @@ export function SplitEditor({
     <FormSheet
       title={t.savings.splitsTitle}
       submitLabel={t.savings.save}
-      error={failed ? t.savings.saveFailed : undefined}
+      error={failed ? (denied ? t.errors.noLongerAllowed : t.savings.saveFailed) : undefined}
       busy={busy}
       blocked={over || invalid}
       onSubmit={submit}

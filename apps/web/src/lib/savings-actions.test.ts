@@ -65,17 +65,19 @@ test('each change goes to the ledger and shows on the page', async () => {
   expect(await setSplits('L', splits)).toEqual({ ok: true });
   expect(lastCall()).toEqual(['PUT', 'http://api/ledgers/L/sector-splits', splits]);
   const entry = { month: '2026-11-01', amountMinor: 5 };
-  expect(await withdrawMoney('L', { sectorId: 's', ...entry })).toEqual({ ok: true });
+  expect(await withdrawMoney('L', { id: 'e', sectorId: 's', ...entry })).toEqual({ ok: true });
   expect(lastCall()).toEqual([
     'POST',
     'http://api/ledgers/L/sector-entries/withdraw',
-    { sectorId: 's', ...entry },
+    { id: 'e', sectorId: 's', ...entry },
   ]);
-  expect(await moveMoney('L', { fromId: 's', toId: 't', ...entry })).toEqual({ ok: true });
+  expect(await moveMoney('L', { outId: 'o', inId: 'i', fromId: 's', toId: 't', ...entry })).toEqual(
+    { ok: true },
+  );
   expect(lastCall()).toEqual([
     'POST',
     'http://api/ledgers/L/sector-entries/move',
-    { fromId: 's', toId: 't', ...entry },
+    { outId: 'o', inId: 'i', fromId: 's', toId: 't', ...entry },
   ]);
   expect(revalidatePath).toHaveBeenCalledTimes(7);
 });
@@ -97,9 +99,16 @@ test('a change refused because the screen is out of date shows the ledger afresh
   expect(revalidatePath).toHaveBeenCalledTimes(3);
 });
 
+test('an entry whose id is taken shows the ledger afresh, with the first one in it', async () => {
+  answer({ message: 'x', code: 'id_taken' }, 409);
+  const entry = { id: 'e', sectorId: 's', month: '2026-11-01', amountMinor: 5 };
+  expect(await withdrawMoney('L', entry)).toEqual({ ok: false, code: 'id_taken' });
+  expect(revalidatePath).toHaveBeenCalledTimes(1);
+});
+
 test('any other failure says so and leaves the page', async () => {
   answer({ message: 'x', code: 'read_only' }, 403);
-  expect(await deleteSector('L', 's')).toEqual({ ok: false });
+  expect(await deleteSector('L', 's')).toEqual({ ok: false, denied: true });
   expect(revalidatePath).not.toHaveBeenCalled();
 });
 

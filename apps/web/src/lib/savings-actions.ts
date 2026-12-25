@@ -10,6 +10,7 @@ import {
   type WithdrawRequest,
 } from '@barakah/shared';
 import type { ApiResult } from './api-client';
+import type { EntryResult } from './expense-actions';
 import { ledgerChange, type SaveResult } from './ledger-change';
 import { serverRequest } from './server-api';
 
@@ -24,11 +25,16 @@ const OUT_OF_DATE = [
   'sector_has_money',
   'sector_cannot_split',
   'split_over_100',
+  'id_taken',
 ];
 
 function change(res: ApiResult<unknown>): SaveResult {
   const code = OUT_OF_DATE.find((c) => !res.ok && res.code === c) ?? 'sector_not_found';
   return ledgerChange(res, code).result;
+}
+
+function entryChange(res: ApiResult<unknown>): EntryResult {
+  return { ...change(res), ...(!res.ok && res.code && { code: res.code }) };
 }
 
 const add = (ledgerId: string, body: CreateSectorRequest): Promise<ApiResult<Sector>> =>
@@ -57,8 +63,8 @@ export async function updateSector(
 
 export async function deleteSector(ledgerId: string, id: string): Promise<SaveResult> {
   const res = await serverRequest(sector(ledgerId, id), null, { method: 'DELETE' });
-  const { ok } = change(res);
-  return { ok: ok || (!res.ok && res.code === 'sector_not_found') };
+  const result = change(res);
+  return !res.ok && res.code === 'sector_not_found' ? { ok: true } : result;
 }
 
 export async function setSplits(
@@ -70,8 +76,8 @@ export async function setSplits(
   );
 }
 
-export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Promise<SaveResult> {
-  return change(
+export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Promise<EntryResult> {
+  return entryChange(
     await serverRequest(`${ledger(ledgerId)}/sector-entries/withdraw`, null, {
       method: 'POST',
       body,
@@ -79,8 +85,8 @@ export async function withdrawMoney(ledgerId: string, body: WithdrawRequest): Pr
   );
 }
 
-export async function moveMoney(ledgerId: string, body: MoveRequest): Promise<SaveResult> {
-  return change(
+export async function moveMoney(ledgerId: string, body: MoveRequest): Promise<EntryResult> {
+  return entryChange(
     await serverRequest(`${ledger(ledgerId)}/sector-entries/move`, null, { method: 'POST', body }),
   );
 }

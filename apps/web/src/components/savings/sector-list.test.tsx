@@ -16,8 +16,7 @@ import {
 import { mockDialogs } from '../../test/dialogs';
 import { SectorList } from './sector-list';
 
-// Ports dev-taki's SavingsPage.test.tsx. Its case about the emergency range comes with plan 07's
-// expenses.
+// Ports dev-taki's SavingsPage.test.tsx.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('../../lib/savings-actions', () => ({
   addCustomSector: vi.fn(),
@@ -58,11 +57,19 @@ interface Props {
   canWrite?: boolean;
   sectors?: Sector[];
   locale?: 'bn' | 'en';
+  averageMinor?: number | null;
 }
 function setup(props: Props = {}) {
   const page = ({ locale = 'bn', ...p }: Props) => (
     <I18nProvider locale={locale}>
-      <SectorList ledgerId="L" month="2026-11-01" canWrite sectors={defaults} {...p} />
+      <SectorList
+        ledgerId="L"
+        month="2026-11-01"
+        canWrite
+        sectors={defaults}
+        averageMinor={null}
+        {...p}
+      />
     </I18nProvider>
   );
   const { rerender } = render(page(props));
@@ -72,6 +79,7 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 const press = (name: string) => userEvent.click(button(name));
 const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
 const select = (name: string | RegExp) => screen.getByRole<HTMLSelectElement>('combobox', { name });
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const alertText = () => screen.getByRole('alert').textContent;
 /** Neither a sheet nor a question is open. */
 const noDialog = () => waitFor(() => expect(document.querySelector('dialog')).toBeNull());
@@ -143,6 +151,29 @@ describe('the sectors', () => {
   });
 });
 
+describe('the emergency range', () => {
+  const HINT = 'পরামর্শ: ৩ থেকে ৬ মাসের খরচ, অর্থাৎ ৳৬০,০০০ থেকে ৳১,২০,০০০। এটি শরয়ি বিধান নয়।';
+
+  it('is three to six months of spending, with its source on request', async () => {
+    setup({ averageMinor: 2_000_000, canWrite: false });
+    expect(screen.getAllByText(HINT)).toHaveLength(1);
+    const source = button('জরুরি তহবিলের উৎস');
+    expect(source.getAttribute('aria-expanded')).toBe('false');
+    const { citation, url } = SAVINGS_SOURCES.emergencyFund;
+    expect(screen.queryByText(citation)).toBeNull();
+    await userEvent.click(source);
+    expect(source.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(citation)).toBeTruthy();
+    expect(screen.getByRole('link', { name: url }).getAttribute('href')).toBe(url);
+  });
+
+  it.each([null, 0])('is not shown without spending (%s)', (averageMinor) => {
+    setup({ averageMinor });
+    expect(screen.queryByText(/মাসের খরচ/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'জরুরি তহবিলের উৎস' })).toBeNull();
+  });
+});
+
 describe('the Sunnah template', () => {
   const apply = async () => {
     await press('সুন্নাহ টেমপ্লেট');
@@ -188,6 +219,22 @@ describe('the Sunnah template', () => {
     await apply();
     await waitFor(() => expect(alertText()).toBe('সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'));
     expect(setSplits).not.toHaveBeenCalled();
+  });
+
+  it('goes on where it stopped: the family is there, the split is not', async () => {
+    vi.mocked(setSplits).mockResolvedValueOnce({ ok: false });
+    const { show } = setup();
+    await apply();
+    await waitFor(() => expect(alertText()).toBe('সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'));
+    show({ sectors: [...defaults, s('fam', 'family', 'পরিবার')] });
+    await press('আমার ভাগে প্রয়োগ করুন');
+    await press('হ্যাঁ, বদলান');
+    await noDialog();
+    expect(addFamilySector).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(setSplits).mock.calls).toEqual([
+      ['L', thirds('fam')],
+      ['L', thirds('fam')],
+    ]);
   });
 });
 
@@ -258,6 +305,7 @@ describe('money', () => {
     await userEvent.type(field('নোট'), ' ওষুধ ');
     await record();
     expect(withdrawMoney).toHaveBeenCalledWith('L', {
+      id: expect.stringMatching(UUID),
       sectorId: 'em',
       month: '2026-11-01',
       amountMinor: 50_000,
@@ -279,9 +327,61 @@ describe('money', () => {
     await userEvent.selectOptions(select('যে খাতে'), 'go');
     await submit();
     expect(vi.mocked(moveMoney).mock.calls).toEqual([
-      ['L', { fromId: 'un', toId: 'go', month: '2026-11-01', amountMinor: 50_000 }],
+      [
+        'L',
+        {
+          outId: expect.stringMatching(UUID),
+          inId: expect.stringMatching(UUID),
+          fromId: 'un',
+          toId: 'go',
+          month: '2026-11-01',
+          amountMinor: 50_000,
+        },
+      ],
     ]);
     await noDialog();
+  });
+
+  it('is sent with the same ids again when the answer was lost, and says when it was saved', async () => {
+    vi.mocked(moveMoney).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(moveMoney).mockResolvedValueOnce({ ok: false, code: 'id_taken' });
+    setup();
+    await press('সরান');
+    const submit = () =>
+      userEvent.click(screen.getAllByRole('button', { name: 'সরান' }).at(-1) as HTMLElement);
+    await fill('পরিমাণ', '500');
+    await submit();
+    await waitFor(() => expect(alertText()).toBe('সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'));
+    await fill('পরিমাণ', '400');
+    await submit();
+    await waitFor(() => expect(alertText()).toBe('আগের এন্ট্রি সংরক্ষিত হয়েছে। তালিকা আবার দেখুন।'));
+    await submit();
+    await noDialog();
+    const [first, again, next] = vi.mocked(moveMoney).mock.calls.map(([, b]) => [b.outId, b.inId]);
+    expect(new Set(first).size).toBe(2);
+    expect(again).toEqual(first);
+    expect(next).not.toContain(first?.[0]);
+    expect(next).not.toContain(first?.[1]);
+  });
+
+  it('comes from the sector on screen when the chosen one is gone', async () => {
+    const { show } = setup();
+    await press('টাকা তুলুন');
+    await userEvent.selectOptions(select('খাত'), 'un');
+    show({ sectors: defaults.filter((x) => x.id !== 'un') });
+    expect(select('খাত').value).toBe('em');
+    await fill('পরিমাণ', '5');
+    await press('তোলা লিখে রাখুন');
+    expect(vi.mocked(withdrawMoney).mock.calls[0]?.[1].sectorId).toBe('em');
+  });
+
+  it('says when they may not change this ledger any more', async () => {
+    vi.mocked(withdrawMoney).mockResolvedValue({ ok: false, denied: true });
+    setup();
+    await press('টাকা তুলুন');
+    await fill('পরিমাণ', '5');
+    await press('তোলা লিখে রাখুন');
+    await waitFor(() => expect(alertText()).toMatch(/আর বদলাতে পারবেন না/));
   });
 });
 

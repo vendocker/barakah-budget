@@ -479,8 +479,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
                   </span>
                   <h3>{title}</h3>
                   <p>{body}</p>
-                  {/* Savings sectors come with plan 08. */}
-                  {index === 2 && <Soon bn={bn} />}
                 </article>
               ))}
             </div>

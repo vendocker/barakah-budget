@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  emergencyTarget,
   formatTaka,
   parseAmount,
+  SAVINGS_SOURCES,
   type Sector,
   SECTOR_NAME_MAX,
   type SectorKind,
@@ -25,6 +27,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { formatPercent } from '../../lib/format-percent';
+import type { SaveResult } from '../../lib/ledger-change';
 import { deleteSector, updateSector } from '../../lib/savings-actions';
 import { sectorDisplayName } from '../../lib/sector-name';
 import { FormError } from '../auth/parts';
@@ -49,10 +52,12 @@ const ICONS: Record<SectorKind, [LucideIcon, string]> = {
 export function SectorRow({
   ledgerId,
   sector,
+  averageMinor,
   canWrite,
 }: {
   ledgerId: string;
   sector: Sector;
+  averageMinor: number | null;
   canWrite: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -106,6 +111,9 @@ export function SectorRow({
                 </p>
               )}
               <Split sector={sector} />
+              {sector.kind === 'emergency' && !!averageMinor && (
+                <EmergencyRange averageMinor={averageMinor} />
+              )}
             </div>
           </div>
           {canWrite && sector.kind !== 'unallocated' && (
@@ -139,6 +147,45 @@ function Split({ sector: { kind, splitPercent, splitAmountMinor } }: { sector: S
   return <p>{t.savings.split(formatPercent(splitPercent, locale), t.savings.suggestionLabel)}</p>;
 }
 
+/** How much an emergency fund usually is, and where that comes from. A suggestion only. */
+function EmergencyRange({ averageMinor }: { averageMinor: number }) {
+  const { t, locale } = useI18n();
+  const [showSource, setShowSource] = useState(false);
+  const { min, max } = emergencyTarget(averageMinor);
+  const { citation, url } = SAVINGS_SOURCES.emergencyFund;
+  return (
+    <>
+      <p className="mt-1">
+        {t.savings.emergencyHint(formatTaka(min, locale), formatTaka(max, locale))}
+      </p>
+      <button
+        type="button"
+        data-slot="button"
+        aria-expanded={showSource}
+        onClick={() => setShowSource(!showSource)}
+        className={cn(control, 'flex min-h-11 items-center text-start text-primary underline')}
+      >
+        {t.savings.emergencySource}
+      </button>
+      {showSource && (
+        <div className="flex flex-col gap-1">
+          <p>{t.savings.source.emergencyFund}</p>
+          <p lang="en">{citation}</p>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            data-slot="button"
+            className={cn(control, 'flex min-h-11 items-center break-all text-primary underline')}
+          >
+            {url}
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
 function EditSector({
   ledgerId,
   sector,
@@ -158,7 +205,7 @@ function EditSector({
   const [target, setTarget] = useState(saved.target);
   const [problem, setProblem] = useState<string>();
   const [deleting, setDeleting] = useState(false);
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
   const hasMoney = sector.balanceMinor !== 0;
 
   function submit(e: FormEvent) {
@@ -180,13 +227,16 @@ function EditSector({
 
   function remove() {
     save(async () => {
-      const result = await deleteSector(ledgerId, sector.id).catch(() => ({ ok: false }));
+      const result = await deleteSector(ledgerId, sector.id).catch((): SaveResult => ({
+        ok: false,
+      }));
       setDeleting(false);
       return result;
     });
   }
 
-  const error = problem ?? (failed ? t.savings.saveFailed : undefined);
+  const error =
+    problem ?? (failed ? (denied ? t.errors.noLongerAllowed : t.savings.saveFailed) : undefined);
   return (
     <>
       <form
