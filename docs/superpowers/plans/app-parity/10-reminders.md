@@ -18,6 +18,8 @@
 - Defaults (dev-taki `profiles`): enabled, `21:00`, email on, push off, timezone `Asia/Dhaka`. Times are `HH:MM` in five-minute steps up to `23:50`; the timezone must be a real IANA zone.
 - Push is optional: without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` the push switch is hidden and the job skips push. Email needs `SMTP_URL` (already required since 03).
 - Only one replica sends to a user per local day: the claim row is inserted before sending and released only if every attempted channel failed (dev-taki `shouldRelease`).
+- The landing page marks what this plan builds as "Coming soon". Take that away in this pull request, in
+  `apps/site/src/components/landing/landing-page.tsx`: reminders (the FAQ answer about the evening reminder).
 
 ## Review Focus
 

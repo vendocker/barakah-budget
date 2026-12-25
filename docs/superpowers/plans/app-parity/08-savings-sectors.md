@@ -18,6 +18,8 @@
 - Percentages are suggestions, never rulings: the page shows dev-taki's `savings.*` disclaimer. The app records numbers only and moves no real money.
 - What clients may change on a sector: name, target, sort. Kind and ledger never change; splits only through the splits route. A sector holding money and the unallocated sector cannot be deleted. Clients create only `custom` and `family` sectors, with no split.
 - Religious content (Sunnah template text and source) is verbatim from dev-taki; tick the Islamic principles box.
+- The landing page marks what this plan builds as "Coming soon". Take that away in this pull request, in
+  `apps/site/src/components/landing/landing-page.tsx`: savings sectors (the Sadaqah card).
 
 ## Review Focus
 
