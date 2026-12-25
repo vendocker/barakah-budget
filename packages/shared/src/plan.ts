@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { QUANTITY_DECIMALS } from './domain/amount.js';
 import { type Answers, classify, type Tier } from './domain/classify.js';
 import { isItemName, normalizeItemKey } from './domain/itemKey.js';
-import { AmountMinorSchema, MonthKeySchema } from './months.js';
+import { AmountMinorSchema, MonthKeySchema, OpenMonthSchema } from './months.js';
+import { TextSchema } from './text.js';
 
 export const ITEM_NAME_MAX = 60;
 export const OVERRIDE_REASON_MAX = 500;
@@ -17,10 +18,9 @@ export const AnswersSchema = z.object({
 }) satisfies z.ZodType<Answers>;
 
 /** An item's name as the verdicts know it, whatever the spelling it was typed in. */
-export const ItemKeySchema = z
-  .string()
-  .transform(normalizeItemKey)
-  .pipe(z.string().min(1).max(200));
+export const ItemKeySchema = TextSchema.transform(normalizeItemKey).pipe(
+  z.string().min(1).max(200),
+);
 
 export const VerdictSchema = z.object({
   itemKey: z.string(),
@@ -39,7 +39,7 @@ export const SaveVerdictRequestSchema = z
   .object({
     tier: TierSchema,
     answers: AnswersSchema.extend({ halal: z.literal(true) }),
-    overrideReason: z.string().trim().min(1).max(OVERRIDE_REASON_MAX).optional(),
+    overrideReason: TextSchema.trim().min(1).max(OVERRIDE_REASON_MAX).optional(),
   })
   .refine(({ tier, answers, overrideReason }) => {
     const result = classify(answers);
@@ -72,8 +72,8 @@ const amounts = {
   unitPriceMinor: AmountMinorSchema,
 };
 export const CreatePlanItemRequestSchema = z.object({
-  month: MonthKeySchema,
-  name: z.string().trim().max(ITEM_NAME_MAX).refine(isItemName),
+  month: OpenMonthSchema,
+  name: TextSchema.trim().max(ITEM_NAME_MAX).refine(isItemName),
   ...amounts,
   tier: TierSchema,
   excess: z.boolean(),

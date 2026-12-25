@@ -5,6 +5,10 @@ import { createPersonalLedger } from '../ledgers/personal-ledger.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 type Locale = AuthUser['locale'];
+type Identity = { email: string } | { phone: string };
+type Profile = Pick<Prisma.UserCreateInput, 'displayName' | 'locale'>;
+
+const isTaken = (e: unknown) => (e as { code?: string }).code === 'P2002';
 
 /** What to call a new person: their name, else their email's first part, else 'User'. */
 export function displayNameFor({
@@ -27,28 +31,39 @@ export class UsersService {
     return this.findOrCreate({ email }, { displayName: displayNameFor({ name, email }), locale });
   }
 
+  /** Null when the address has an account already. */
+  async createByEmail(email: string, name?: string, locale?: Locale): Promise<User | null> {
+    try {
+      return await this.create({ email }, { displayName: displayNameFor({ name, email }), locale });
+    } catch (e) {
+      if (isTaken(e)) return null;
+      throw e;
+    }
+  }
+
   /** `phone` in E.164. */
   findOrCreateByPhone(phone: string, locale?: Locale): Promise<User> {
     return this.findOrCreate({ phone }, { displayName: displayNameFor({}), locale });
   }
 
-  private async findOrCreate(
-    where: { email: string } | { phone: string },
-    profile: Pick<Prisma.UserCreateInput, 'displayName' | 'locale'>,
-  ): Promise<User> {
+  private async findOrCreate(where: Identity, profile: Profile): Promise<User> {
     const found = await this.prisma.user.findUnique({ where });
     if (found) return found;
     try {
-      // The user and their personal ledger are created together or not at all.
-      return await this.prisma.$transaction(async (tx) => {
-        const created = await tx.user.create({ data: { ...where, ...profile } });
-        await createPersonalLedger(tx, created.id);
-        return created;
-      });
+      return await this.create(where, profile);
     } catch (e) {
       // Two first sign-ins at once: the other one created the user.
-      if ((e as { code?: string }).code !== 'P2002') throw e;
+      if (!isTaken(e)) throw e;
       return this.prisma.user.findUniqueOrThrow({ where });
     }
+  }
+
+  /** The user and their personal ledger are created together or not at all. */
+  private create(where: Identity, profile: Profile): Promise<User> {
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({ data: { ...where, ...profile } });
+      await createPersonalLedger(tx, created.id);
+      return created;
+    });
   }
 }

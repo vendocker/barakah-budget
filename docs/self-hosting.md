@@ -45,7 +45,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 ## Sign in with a phone number (optional)
 
-Sign-in by email link and Google is free. To use a Bangladeshi mobile number and an SMS code instead of the email link, you need a [Twilio](https://www.twilio.com) account, and **every SMS costs money**. Set `AUTH_MODE=phone`, `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (your Twilio number or approved sender) in `.env`. A number gets at most 5 codes in 10 minutes. Google keeps working, if it is set up.
+Sign-in by email link and Google is free. To use a Bangladeshi mobile number and an SMS code instead of the email link, you need a [Twilio](https://www.twilio.com) account, and **every SMS costs money**. Set `AUTH_MODE=phone`, `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (your Twilio number or approved sender) in `.env`. A number gets at most one code a minute and 5 in 10 minutes, and the server sends at most `SMS_DAILY_LIMIT` codes a day (500 unless you set it). Google keeps working, if it is set up.
 
 ## Upgrade
 

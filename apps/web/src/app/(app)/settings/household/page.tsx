@@ -1,4 +1,4 @@
-import { MemberSchema } from '@barakah/shared';
+import { MemberSchema, PendingInviteSchema } from '@barakah/shared';
 import type { Metadata } from 'next';
 import { getI18n } from '@barakah/ui/i18n/server';
 import { HouseholdSettings } from '../../../../components/household/household-settings';
@@ -20,9 +20,12 @@ export default async function HouseholdPage() {
     getSelectedHousehold(),
   ]);
   const household = pickHousehold(ledgers, selected)?.household ?? null;
-  const members = household
-    ? await serverGet(`/households/${household.id}/members`, MemberSchema.array())
-    : [];
+  const [members, invites] = await Promise.all([
+    household ? serverGet(`/households/${household.id}/members`, MemberSchema.array()) : [],
+    household?.ownerId === me.id
+      ? serverGet(`/households/${household.id}/invites`, PendingInviteSchema.array())
+      : [],
+  ]);
   return (
     <>
       <SavedLocale saved={me.locale} />
@@ -31,6 +34,8 @@ export default async function HouseholdPage() {
         me={me.id}
         household={household}
         members={members}
+        invites={invites}
+        timezone={me.timezone}
         runsHousehold={ledgers.some((l) => l.household?.role === 'partner')}
       />
     </>

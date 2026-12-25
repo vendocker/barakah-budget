@@ -1,6 +1,6 @@
 'use client';
 
-import type { LedgerSummary, Member } from '@barakah/shared';
+import type { LedgerSummary, Member, PendingInvite } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { ChevronLeft, Link as LinkIcon } from 'lucide-react';
@@ -19,6 +19,8 @@ export function HouseholdSettings({
   me,
   household,
   members,
+  invites,
+  timezone,
   runsHousehold,
 }: {
   /** The signed-in user's id. */
@@ -26,6 +28,10 @@ export function HouseholdSettings({
   /** The household on screen; null without one. */
   household: LedgerSummary['household'];
   members: Member[];
+  /** Those nobody has used yet; empty for anyone but the owner. */
+  invites: PendingInvite[];
+  /** Of the signed-in user. */
+  timezone: string;
   /** They are a partner somewhere, so they cannot start another one. */
   runsHousehold: boolean;
 }) {
@@ -60,7 +66,12 @@ export function HouseholdSettings({
             />
             {household.ownerId === me && (
               // Starts again after a removal: the link it shows may be cancelled.
-              <InvitePanel key={`${household.id}:${removals}`} householdId={household.id} />
+              <InvitePanel
+                key={`${household.id}:${removals}`}
+                householdId={household.id}
+                pending={invites}
+                timezone={timezone}
+              />
             )}
             {!runsHousehold && <StartOwnHousehold />}
             <LeaveButton

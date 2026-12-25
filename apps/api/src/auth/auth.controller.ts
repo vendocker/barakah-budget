@@ -12,12 +12,12 @@ import {
   VerifyEmailLinkRequestSchema,
 } from '@barakah/shared';
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
 import type { User } from '../generated/prisma/client.js';
 import type { AuthRequest, CookieResponse } from './auth-request.js';
+import { AuthThrottlerGuard } from './auth-throttler.guard.js';
 import { AuthService } from './auth.service.js';
 import { readCookie, SESSION_COOKIE, sessionCookieOptions, setSessionCookie } from './cookies.js';
 import { CurrentUser } from './current-user.decorator.js';
@@ -37,7 +37,7 @@ export class AuthController {
 
   /** The same answer whether or not the address has an account. */
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthThrottlerGuard)
   @Post('email-link')
   @HttpCode(204)
   async sendEmailLink(
@@ -47,7 +47,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthThrottlerGuard)
   @Post('email-link/verify')
   @HttpCode(200)
   async verifyEmailLink(
@@ -60,7 +60,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(PhoneModeGuard, ThrottlerGuard)
+  @UseGuards(PhoneModeGuard, AuthThrottlerGuard)
   @Post('phone/send')
   @HttpCode(204)
   async sendPhoneCode(
@@ -70,7 +70,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(PhoneModeGuard, ThrottlerGuard)
+  @UseGuards(PhoneModeGuard, AuthThrottlerGuard)
   @Post('phone/verify')
   @HttpCode(200)
   async verifyPhoneCode(

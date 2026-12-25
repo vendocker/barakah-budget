@@ -11,6 +11,7 @@ import {
   type LeaveHouseholdRequest,
   LeaveHouseholdRequestSchema,
   type Member,
+  type PendingInvite,
 } from '@barakah/shared';
 import {
   Body,
@@ -23,6 +24,7 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { householdError } from './household-errors.js';
@@ -50,6 +52,27 @@ export class HouseholdsController {
     @Body(new ZodValidationPipe(CreateInviteRequestSchema)) body: CreateInviteRequest,
   ): Promise<CreatedInvite> {
     return this.households.createInvite(user.id, id, body.role);
+  }
+
+  @Get('households/:id/invites')
+  invites(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+  ): Promise<PendingInvite[]> {
+    return this.households.invites(user.id, id);
+  }
+
+  @Delete('households/:id/invites/:inviteId')
+  @HttpCode(204)
+  async cancelInvite(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+    @Param('inviteId') inviteId: string,
+  ): Promise<void> {
+    // A malformed id is no invite, so there is nothing to cancel.
+    if (z.uuid().safeParse(inviteId).success) {
+      await this.households.cancelInvite(user.id, id, inviteId);
+    }
   }
 
   @Post('invites/:token/accept')

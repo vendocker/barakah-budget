@@ -206,6 +206,16 @@ describe('session', () => {
     await http().post('/api/auth/logout').expect(204);
   });
 
+  it('signing in clears away the expired sessions of everyone', async () => {
+    const { user } = await signIn();
+    await db.session.updateMany({
+      where: { userId: user.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await signIn();
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
   it('an expired session is rejected and removed', async () => {
     const { user, cookie } = await signIn();
     await db.session.updateMany({
@@ -226,15 +236,47 @@ it('health stays public', async () => {
   await http().get('/api/health').expect(200);
 });
 
-it('asking for links is rate limited per IP', async () => {
-  const limited = await createTestApp({ AUTH_THROTTLE_LIMIT: '2' });
+it.each(['email-link', 'email-link/verify', 'phone/send', 'phone/verify'])(
+  '%s is rate limited per IP',
+  async (path) => {
+    const limited = await createTestApp({ AUTH_THROTTLE_LIMIT: '2', AUTH_MODE: 'phone' });
+    try {
+      const attempt = () => request(limited.getHttpServer()).post(`/api/auth/${path}`).send({});
+      expect([(await attempt()).status, (await attempt()).status]).toEqual([400, 400]);
+      const res = await attempt();
+      expect([res.status, res.body.code]).toEqual([429, 'rate_limited']);
+    } finally {
+      await limited.close();
+    }
+  },
+);
+
+it('every refusal has a code, also one that no route gave', async () => {
+  const post = (body: string) =>
+    http().post('/api/auth/email-link').set('Content-Type', 'application/json').send(body);
+  const codes = await Promise.all([
+    http().get('/api/nowhere'),
+    http().get('/api/auth/me'),
+    http().post('/api/auth/email-link').send({ email: 'nope' }),
+    post('{'),
+    post(JSON.stringify({ email: 'a'.repeat(200_000) })),
+  ]);
+  expect(codes.map((r) => [r.status, r.body.statusCode, r.body.code])).toEqual([
+    [404, 404, 'not_found'],
+    [401, 401, 'signed_out'],
+    [400, 400, 'validation_failed'],
+    [400, 400, 'bad_request'],
+    [413, 413, 'too_large'],
+  ]);
+  const down = vi.spyOn(mailer, 'send').mockRejectedValue(new Error('secret detail'));
   try {
-    const attempt = () =>
-      request(limited.getHttpServer()).post('/api/auth/email-link').send({ email: newEmail() });
-    expect((await attempt()).status).toBe(204);
-    expect((await attempt()).status).toBe(204);
-    expect((await attempt()).status).toBe(429);
+    const res = await http().post('/api/auth/email-link').send({ email: newEmail() }).expect(500);
+    expect(res.body).toEqual({
+      statusCode: 500,
+      message: 'Internal server error',
+      code: 'internal',
+    });
   } finally {
-    await limited.close();
+    down.mockRestore();
   }
 });
