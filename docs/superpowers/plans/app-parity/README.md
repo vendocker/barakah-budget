@@ -62,7 +62,7 @@ parity rule.
 Things people will miss that dev-taki does not have either, so no plan builds them. They need a
 design first, because `docs/superpowers/design/mobile-ui/` has no screen for them.
 
-- **Deleting one's own expense or transfer,** for a typing mistake (07, decision 2). The first one to do.
+- **Deleting one's own expense or transfer,** for a typing mistake (07, decision 2). Do this one first.
 - **Changing one's name.** People who sign in by phone are all called "User" to their household.
   `PATCH /me` already takes `displayName`; only the screen is missing.
 

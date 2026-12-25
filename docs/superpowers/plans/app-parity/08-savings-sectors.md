@@ -36,10 +36,10 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 - [ ] **A sector is deleted while money comes in.** The delete checks the balance, a deposit lands, and the cascade takes it along. Lock the sector row (`FOR UPDATE`) both when deleting it and when writing an entry. Test: Task 2 e2e, both at once.
 - [ ] **Percents added as floats.** Three parts of 33.33, 33.33 and 33.34 must be exactly 100, and 100.01 must be refused. Add hundredths as whole numbers. Test: Task 1 unit test and Task 2 e2e.
 - [ ] **Two partners save a split at the same moment.** Each is at most 100, together they are not. Lock the ledger's sectors first, then add up. Test: Task 2 e2e, both at once.
-- [ ] **A ledger without sectors.** The version before this one still runs while the migration does, and a household made then gets none. `seedSectors` does nothing when the ledger has an unallocated sector, and listing the sectors calls it for a writer when there are none. Test: Task 2 e2e.
-- [ ] **Withdrawing is sent twice,** when only the answer was lost. Send an `id` made by the form, as 07 does (its decision 1). Test: Task 2 e2e.
+- [ ] **A ledger without sectors.** The version before this one still runs while the migration does, and a household made then gets none. `seedSectors` does nothing when the ledger has an unallocated sector, and listing the sectors calls it for a writer when there are none. Two pages may do that at once, so it locks the ledger row (`FOR UPDATE`) before it looks. Test: Task 2 e2e, two requests at once give five sectors.
+- [ ] **Withdrawing or moving is sent twice,** when only the answer was lost. The form sends ids it made, by the rules of 07's decision 1: one for a withdrawal, two for a move, which writes two entries. Test: Task 2 e2e.
 - [ ] **The Sunnah template stops halfway:** the family sector is there, the split is not. Applying it again finds the sector and goes on. Test: Task 3 component test, the second call fails once.
-- [ ] **Withdrawing more than a sector holds.** dev-taki allows it. The balance then shows as `−৳`, and the sector cannot be deleted until it is zero. Test: Task 2 e2e.
+- [ ] **Withdrawing or moving more than a sector holds.** The forms refuse it with `savings.overBalance`, as in dev-taki. The API does not check, as in dev-taki, so two partners at once can still go below zero; it then shows as `−৳`, and the sector cannot be deleted until it is zero. Test: Task 3 component test and Task 2 e2e.
 - [ ] **An entry in a month far away.** Use `OpenMonthSchema`, as the other tabs do. Test: Task 2 e2e, 400.
 
 ---
@@ -83,8 +83,8 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
   - `PATCH /ledgers/:ledgerId/sectors/:id` `{ name?, targetMinor?: int ≥ 0 | null, sort? }`.
   - `DELETE /ledgers/:ledgerId/sectors/:id` → 204; balance ≠ 0 → 409 `sector_has_money`; unallocated → 400 `sector_required`.
   - `PUT /ledgers/:ledgerId/sector-splits` `[{ sectorId, percent?: number | null, amountMinor?: number | null }]` → 204 (dev-taki `set_sector_splits`: both set → 400; sector of another ledger or a split on unallocated → 403; sum > 100 → 400 `split_over_100`; all in one transaction).
-  - `POST /ledgers/:ledgerId/sector-entries/withdraw` `{ sectorId, month, amountMinor > 0, note? }` (stores −amount).
-  - `POST /ledgers/:ledgerId/sector-entries/move` `{ fromId, toId, month, amountMinor > 0, note? }` (two entries, one transaction; both sectors must be this ledger's).
+  - `POST /ledgers/:ledgerId/sector-entries/withdraw` `{ id: uuid, sectorId, month, amountMinor > 0, note? }` (stores −amount).
+  - `POST /ledgers/:ledgerId/sector-entries/move` `{ outId: uuid, inId: uuid, fromId, toId, month, amountMinor > 0, note? }` (two entries, one transaction; both sectors must be this ledger's).
   - `GET /ledgers/:ledgerId/average-spent?month=` → `{ averageMinor: number | null }` (dev-taki `useAverageSpent`: up to three earlier months, the viewed month only when nothing earlier exists).
 
 - [ ] **Step 1: Failing e2e**, porting every case of `0004_savings.test.sql` except month close, plus Review Focus 1–4 (API side) and: a new user's personal ledger has the five default sectors; a viewer gets 403 on each write route.
