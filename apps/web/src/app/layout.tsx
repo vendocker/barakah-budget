@@ -30,6 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: 'Barakah Budget', template: '%s · Barakah Budget' },
     description: t.meta.description,
     applicationName: 'Barakah Budget',
+    appleWebApp: {
+      capable: true,
+      title: 'বারাকাহ বাজেট',
+      statusBarStyle: 'default',
+    },
+    icons: { apple: '/icons/apple-touch-icon.png' },
     openGraph: {
       type: 'website',
       siteName: 'Barakah Budget',
