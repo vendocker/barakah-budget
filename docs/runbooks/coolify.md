@@ -58,6 +58,8 @@ Under **Environment Variables**:
 | `AUTH_MODE`                                                                                 | `email` (the default) or `phone`                                                                                                     |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                  | optional, both or neither: [Sign in with Google](../self-hosting.md#sign-in-with-google-optional)                                    |
 | `SMS_PROVIDER`, `SMS_DAILY_LIMIT`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | only for `phone`, with `SMS_PROVIDER=twilio`: [Sign in with a phone number](../self-hosting.md#sign-in-with-a-phone-number-optional) |
+| `REMINDERS_ENABLED`                                                                         | `true` sends the daily reminders; leave it out while the server has a copy of real accounts                                          |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                    | optional, all three or none: [Daily reminders](../self-hosting.md#daily-reminders)                                                   |
 
 Coolify hands all of these to every container of the service, the mail password too. Do not add a service of someone else to this file.
 
