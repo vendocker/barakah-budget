@@ -18,6 +18,8 @@
 - dev-taki has no in-app install button, so none is added (the mockup `Menu.html` shows one; parity wins). The browser's own install prompt is enough.
 - Never cache responses from the API origin or any request with credentials to it; never cache `/auth/*`. Only same-origin `GET`.
 - A deploy must reach users without a manual refresh loop: a new worker calls `skipWaiting()` and `clients.claim()`; old caches are deleted on activate (dev-taki `cleanupOutdatedCaches`).
+- The landing page marks what this plan builds as "Coming soon". Take that away in this pull request, in
+  `apps/site/src/components/landing/landing-page.tsx`: installing the app (`copy.phone`: say again that it installs without the Play Store).
 
 ## Review Focus
 
