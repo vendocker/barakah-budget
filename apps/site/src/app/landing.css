@@ -733,7 +733,7 @@ html.light .landing-page {
   color: var(--ui-primary);
   font-size: 20px;
 }
-.landing-onboarding span {
+.landing-onboarding li > span:not(.landing-soon) {
   color: var(--ui-muted-foreground);
   font-size: 11px;
 }
@@ -987,12 +987,15 @@ html.light .landing-page {
     padding: 24px;
   }
 }
-@media (max-width: 360px) {
+/* The name, the language switch and the button need about 400px at full size. */
+@media (max-width: 420px) {
   .landing-header {
+    flex-wrap: wrap;
     gap: 5px;
     padding-inline: 12px;
   }
   .landing-brand {
+    min-width: max-content;
     gap: 6px;
     font-size: 14px;
   }
@@ -1000,13 +1003,14 @@ html.light .landing-page {
     gap: 4px;
   }
   .landing-nav .lang-switch button {
-    min-width: 44px;
     padding-inline: 4px;
   }
   .landing-header-cta {
     padding-inline: 8px;
     font-size: 12px;
   }
+}
+@media (max-width: 360px) {
   .landing-section {
     padding-inline: 16px;
   }
@@ -1033,15 +1037,6 @@ html.light .landing-page {
     contain-intrinsic-block-size: auto 720px;
   }
 }
-@media (max-width: 360px) {
-  .landing-header {
-    flex-wrap: wrap;
-  }
-  .landing-brand {
-    min-width: max-content;
-  }
-}
-
 html[lang='en'] .landing-brand {
   font-family: var(--font-ui), var(--font-bn), sans-serif;
 }

@@ -14,7 +14,6 @@ export interface LandingRunwayResult {
   shortfallMinor: number;
   monthlySurplusMinor: number;
   monthsToFill: number | null;
-  savingsCoverPlan: boolean;
 }
 
 /**
@@ -43,6 +42,5 @@ export function calculateLandingRunway(input: LandingRunwayInput): LandingRunway
         : monthlySurplusMinor > 0
           ? Math.ceil(shortfallMinor / monthlySurplusMinor)
           : null,
-    savingsCoverPlan: expense === 0 || (runwayDays !== null && runwayDays >= planDays),
   };
 }

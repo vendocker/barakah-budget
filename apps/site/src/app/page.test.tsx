@@ -40,7 +40,23 @@ describe('landing page', () => {
     expect(html).not.toMatch(/bKash|Nagad/);
     expect(html).not.toMatch(/৳(200|1,000|2,000|২০০|১,০০০|২,০০০)(?![\d০-৯,])/);
     expect(html).not.toMatch(/one command|এক কমান্ডে/i);
-    expect(html).toContain(locale === 'bn' ? 'শিগগিরই আসছে' : 'Coming soon');
+  });
+
+  it.each([
+    ['bn', 'সাদাকা', 'প্রতিদিন খরচ লিখুন', 'নিজের সার্ভারে, আমরা বসিয়ে দেব'],
+    ['en', 'Sadaqah', 'Record spending daily', 'We can set it up on your server'],
+  ] as const)('marks each part that is not built yet (%s)', async (locale, ...parts) => {
+    const html = await page(locale);
+    const marked = html.split('class="landing-soon"').slice(0, -1);
+    expect(marked).toHaveLength(parts.length);
+    // Nothing else starts between the part and its mark.
+    parts.forEach((part, i) =>
+      expect(
+        marked[i]
+          ?.split(/<(?:article|li)[ >]/)
+          .findLast((x) => x.includes('<h3>') || x.includes('<strong>')),
+      ).toContain(part),
+    );
   });
 
   it('says who can read the records, as the privacy page does', async () => {

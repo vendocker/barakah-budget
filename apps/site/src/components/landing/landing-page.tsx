@@ -337,20 +337,18 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     saved: bn ? 'জমা' : 'Saved',
     categories: bn ? 'জরুরি ৬৮% · প্রয়োজনীয় ২৪% · শখের ৮%' : 'Essential 68% · Needed 24% · Wants 8%',
     phone: bn
-      ? 'ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, ইনস্টল করতে হয় না'
-      : 'Works in the browser of your phone, tablet or computer. Nothing to install.',
+      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, ইনস্টল করতে হয় না'
+      : 'Sample view. Works in the browser of your phone, tablet or computer. Nothing to install.',
     openSource: bn ? 'ওপেন সোর্স, নিজের সার্ভারে ফ্রি' : 'Open source, free to self-host',
     openSourceBody: bn
       ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, তথ্য থাকে শুধু আপনার কাছে।'
       : 'The code is public. Run it on your own server and keep your data there.',
     cloud: bn ? 'অথবা আমাদের ক্লাউডে' : 'Or use our cloud',
-    cloudBody: bn
-      ? 'সার্ভারের ঝামেলা নেই, আমরা চালাব।'
-      : 'No server to manage; we will run it for you.',
+    cloudBody: bn ? 'সার্ভারের ঝামেলা নেই, আমরা চালাই।' : 'No server to manage; we run it for you.',
     journeyEyebrow: bn ? 'লাভ কী?' : 'What can it lead to?',
     journeyTitle: bn ? 'সঞ্চয় থেকে শেখা, শেখা থেকে স্বাধীনতা' : 'Save, learn and build independence',
     journeyLead: bn
-      ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় রাখবেন, কীভাবে বাড়াবেন, তা শিখুন বিনা পয়সায়।'
+      ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় নিরাপদ, কীভাবে বাড়ে, তা শেখার শুরু এখান থেকেই।'
       : 'Savings can be a starting point. Learn how to keep money safe and grow your skills.',
     biniyog: bn ? 'ব্যবসায় হালাল বিনিয়োগ শিখতে' : 'Learn about halal investing in business',
     biniyogBy: bn
@@ -370,7 +368,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
       ? 'অ্যাপটা এখন ফ্রি। কিছুর জন্য টাকা নিলে তার আগেই দাম এখানে লেখা থাকবে, লুকানো খরচ ছাড়া।'
       : 'The app is free today. If anything costs money later, the price will be here first, with nothing hidden.',
     cloudPlan: bn ? 'ক্লাউড' : 'Cloud',
-    cloudDesc: bn ? 'আমরা চালাব, আপনি শুধু ব্যবহার করবেন' : 'We will run it; you will just use it',
+    cloudDesc: bn ? 'আমরা চালাই, আপনি শুধু ব্যবহার করেন' : 'We run it; you just use it',
     cloudChecks: bn
       ? ['সংসারের সবাই একসাথে', 'নিয়মিত ব্যাকআপ আর আপডেট']
       : ['Your whole household together', 'Regular backups and updates'],
@@ -382,6 +380,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     selfHost: bn ? 'নিজে বসান' : 'Self-host it',
     selfHostBody: bn ? 'যাঁরা সার্ভার চালাতে জানেন' : 'For people comfortable running a server',
     selfHostCheck: bn ? 'কোড আর বসানোর নির্দেশিকা খোলা' : 'Public code and a setup guide',
+    today: bn ? 'এখন' : 'today',
     forever: bn ? 'চিরকাল' : 'forever',
     github: bn ? 'GitHub-এ দেখুন' : 'View on GitHub',
     finalTitle: bn ? (
@@ -546,7 +545,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               <div>
                 <h3>{copy.cloud}</h3>
                 <p>{copy.cloudBody}</p>
-                <Soon bn={bn} />
               </div>
             </article>
           </div>
@@ -607,11 +605,17 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
           <h2 id="landing-price-title">{copy.priceTitle}</h2>
           <p className="landing-lead">{copy.priceLead}</p>
           <div className="landing-plans">
-            <article className="landing-card landing-plan">
+            <article className="landing-card landing-plan landing-plan-ready">
               <h3>{copy.cloudPlan}</h3>
               <p>{copy.cloudDesc}</p>
+              <div className="landing-price">
+                <strong>{bn ? 'ফ্রি' : 'Free'}</strong>
+                <span>{copy.today}</span>
+              </div>
               <Checks items={copy.cloudChecks} />
-              <Soon bn={bn} />
+              <Link href={startUrl} className="landing-button">
+                {copy.freeStart}
+              </Link>
             </article>
             <article className="landing-card landing-plan">
               <h3>{copy.setupTitle}</h3>
@@ -619,7 +623,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               <Checks items={copy.setupChecks} />
               <Soon bn={bn} />
             </article>
-            <article className="landing-card landing-plan landing-plan-ready">
+            <article className="landing-card landing-plan">
               <h3>{copy.selfHost}</h3>
               <p>{copy.selfHostBody}</p>
               <div className="landing-price">

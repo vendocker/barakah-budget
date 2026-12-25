@@ -18,7 +18,6 @@ describe('calculateLandingRunway', () => {
       shortfallMinor: BDT(150_000),
       monthlySurplusMinor: BDT(10_000),
       monthsToFill: 15,
-      savingsCoverPlan: false,
     });
   });
 
@@ -43,13 +42,11 @@ describe('calculateLandingRunway', () => {
       uncoveredDays: 0,
       shortfallMinor: 0,
       monthsToFill: 0,
-      savingsCoverPlan: true,
     });
     expect(calculateLandingRunway({ ...input, savingsMinor: BDT(270_000) })).toMatchObject({
       uncoveredDays: 0,
       shortfallMinor: 0,
       monthsToFill: 0,
-      savingsCoverPlan: true,
     });
   });
 });

@@ -59,10 +59,12 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
     income: toPaisa(text('income')),
   };
 
+  const messageId = `${id}-message`;
   let result: ReactNode;
+  let short = false;
   if (paisa.savings === null || paisa.expense === null || paisa.income === null) {
     result = (
-      <p className="landing-result-empty">
+      <p id={messageId} className="landing-result-empty">
         {bn ? 'সঠিক অঙ্ক লিখুন' : 'Enter valid amounts to see your estimate.'}
       </p>
     );
@@ -75,19 +77,14 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
       </p>
     );
   } else {
-    result = (
-      <Estimate
-        locale={locale}
-        term={term}
-        startUrl={startUrl}
-        result={calculateLandingRunway({
-          savingsMinor: paisa.savings,
-          expenseMinor: paisa.expense,
-          incomeMinor: paisa.income,
-          monthsUntilIncome: term,
-        })}
-      />
-    );
+    const estimate = calculateLandingRunway({
+      savingsMinor: paisa.savings,
+      expenseMinor: paisa.expense,
+      incomeMinor: paisa.income,
+      monthsUntilIncome: term,
+    });
+    short = estimate.shortfallMinor > 0;
+    result = <Estimate locale={locale} term={term} result={estimate} />;
   }
 
   return (
@@ -105,6 +102,7 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
                 value={text(field)}
                 onChange={(event) => setTyped({ ...typed, [field]: event.target.value })}
                 aria-invalid={paisa[field] === null || undefined}
+                aria-describedby={paisa[field] === null ? messageId : undefined}
               />
             </span>
           </label>
@@ -135,13 +133,20 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
             : 'Your numbers stay on this device and are never sent anywhere'}
         </p>
       </div>
-      <section
-        className="landing-result"
-        aria-live="polite"
-        aria-atomic="true"
-        aria-label={bn ? 'হিসাবের ফল' : 'Calculation result'}
-      >
-        {result}
+      <section className="landing-result" aria-label={bn ? 'হিসাবের ফল' : 'Calculation result'}>
+        <div aria-live="polite" aria-atomic="true">
+          {result}
+        </div>
+        {short && (
+          <>
+            <a href={startUrl} className="landing-button">
+              {bn ? 'ঘাটতি কমানো আজই শুরু করুন' : 'Start closing the gap today'}
+            </a>
+            <p className="landing-result-note">
+              {bn ? 'ফ্রি · কার্ড লাগে না' : 'Free · no card needed'}
+            </p>
+          </>
+        )}
       </section>
     </div>
   );
@@ -150,12 +155,10 @@ export function LandingCalculator({ startUrl }: { startUrl: string }) {
 function Estimate({
   locale,
   term,
-  startUrl,
   result,
 }: {
   locale: Locale;
   term: Term;
-  startUrl: string;
   result: ReturnType<typeof calculateLandingRunway>;
 }) {
   const bn = locale === 'bn';
@@ -226,16 +229,6 @@ function Estimate({
           </>
         )}
       </div>
-      {!covered && (
-        <>
-          <a href={startUrl} className="landing-button">
-            {bn ? 'ঘাটতি কমানো আজই শুরু করুন' : 'Start closing the gap today'}
-          </a>
-          <p className="landing-result-note">
-            {bn ? 'ফ্রি · কার্ড লাগে না' : 'Free · no card needed'}
-          </p>
-        </>
-      )}
     </div>
   );
 }
