@@ -15,8 +15,9 @@ model User {
   /// E.164, e.g. +8801712345678.
   phone             String?            @unique
   displayName       String
-  /// No longer used: sign-in has no passwords. Dropped by plan 12 (expand/contract).
-  passwordHash      String?
+  /// No longer used: sign-in has no passwords. Ignored first, so that the released version stops
+  /// asking for the column; plan 12 drops it in the release after that (expand/contract).
+  passwordHash      String?            @ignore
   /// UI language, 'bn' or 'en' (checked by the database).
   locale            String             @default("bn")
   /// IANA zone that decides which month and day it is for this person.
