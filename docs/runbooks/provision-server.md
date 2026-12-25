@@ -4,7 +4,7 @@ title: 'Provision a server'
 
 # Provision a server
 
-For a fresh **Ubuntu 24.04 LTS** VPS (staging or production — use separate servers).
+For a fresh **Ubuntu 24.04 LTS** VPS, amd64 or arm64 (staging or production — use separate servers).
 
 1. Point the environment's three domains at the server's IP: the app (`BARAKAH_DOMAIN`, e.g. `app.staging.example.com`), the landing page (`BARAKAH_SITE_DOMAIN`) and the documentation (`BARAKAH_DOCS_DOMAIN`). The deploy checks all three.
 2. Create a deploy key pair on your machine (no passphrase; it goes into GitHub secrets):
