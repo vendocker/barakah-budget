@@ -27,7 +27,7 @@ export function SavingGoal({
   /** What was typed; null while it is the saved goal. */
   const [draft, setDraft] = useState<string | null>(null);
   const [check, setCheck] = useState(false);
-  const { busy, failed, save } = useSave();
+  const { busy, failed, denied, save } = useSave();
   const text = draft ?? amountText(savingGoalMinor);
 
   const form = useRef<HTMLFormElement>(null);
@@ -103,7 +103,7 @@ export function SavingGoal({
           {t.income.suggestion(formatTaka(suggested, locale))}
         </button>
       )}
-      {failed && <FormError>{t.income.saveFailed}</FormError>}
+      {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.income.saveFailed}</FormError>}
     </section>
   );
 }

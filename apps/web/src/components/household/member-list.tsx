@@ -130,6 +130,8 @@ export function MemberList({
             })
           }
           onCancel={() => {
+            // Too late once it is under way.
+            if (busy) return;
             asked.current = false;
             close();
           }}

@@ -214,6 +214,31 @@ describe('leaving', () => {
     expect(leaveHousehold).toHaveBeenCalledWith('h', { deleteIfLast: true });
   });
 
+  it('tells the owner, and only the owner, that unused invites stop working', async () => {
+    setup();
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(screen.getByRole('alertdialog').textContent).toContain('আমন্ত্রণ লিংক');
+    cleanup();
+    setup({ me: 'arif' });
+    await userEvent.click(button('সংসার ছেড়ে যান'));
+    expect(screen.getByRole('alertdialog').textContent).not.toContain('আমন্ত্রণ');
+  });
+
+  it.each([
+    ['সংসার ছেড়ে যান', 'হ্যাঁ, ছেড়ে যাব', leaveHousehold],
+    ['সালমা-কে সরিয়ে দিন', 'হ্যাঁ, সরিয়ে দিন', removeMember],
+  ] as const)('cannot be called off once it is under way: %s', async (open, yes, action) => {
+    let answer: (result: { ok: true }) => void = () => {};
+    vi.mocked(action).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    setup();
+    await userEvent.click(button(open));
+    await userEvent.click(button(yes));
+    await userEvent.click(button('বাদ দিন'));
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    answer({ ok: true });
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
   it('does not speak of deleting while others stay', async () => {
     setup({ members: members.slice(0, 2) });
     await userEvent.click(button('সংসার ছেড়ে যান'));

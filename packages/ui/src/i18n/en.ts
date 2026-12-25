@@ -48,6 +48,9 @@ export const en = {
     lastMember:
       'Everyone else has left, so you are now the only member. Nothing was deleted. Leaving now deletes the household and its whole budget for good.',
     notOwner: 'Only the household owner can do that.',
+    noLongerAllowed:
+      'You can no longer change this budget. Open the app again to see what has changed.',
+    screenFailed: 'Could not load this page. Check your internet and try again, nothing is lost.',
     notFoundEyebrow: '404',
     notFoundTitle: 'We couldn’t find that page',
     notFoundBody: 'The link may be old, or the page may have moved.',
@@ -246,6 +249,8 @@ export const en = {
       "They will no longer see this household's budget. Their earlier entries stay. Invite links nobody has used yet are cancelled too.",
     leaveTitle: 'Leave this household?',
     leaveBody: "You will no longer see this household's budget.",
+    leaveOwnerBody:
+      "You will no longer see this household's budget. Invite links nobody has used yet stop working.",
     leaveLastBody:
       'You are the only member. If you leave, the household and its whole budget are deleted for good. This cannot be undone.',
     confirmRemove: 'Yes, remove',
@@ -390,6 +395,7 @@ export const en = {
     sendCode: 'Send code',
     sendingCode: 'Sending…',
     codeSent: 'We sent a code to your number.',
+    codeResent: 'We sent a new code.',
     codeLabel: 'Code',
     verify: 'Verify',
     verifying: 'Verifying…',

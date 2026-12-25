@@ -9,7 +9,7 @@ import {
   VerdictSchema,
 } from '@barakah/shared';
 import type { ApiResult } from './api-client';
-import { ledgerChange, type SaveResult } from './ledger-change';
+import { ledgerChange, saveResult, type SaveResult } from './ledger-change';
 import { serverRequest } from './server-api';
 
 const items = (ledgerId: string) => `/ledgers/${encodeURIComponent(ledgerId)}/plan-items`;
@@ -63,5 +63,5 @@ export async function saveVerdict(
     method: 'PUT',
     body,
   });
-  return { ok: res.ok };
+  return saveResult(res);
 }

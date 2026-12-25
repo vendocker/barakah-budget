@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonVariants } from '@barakah/ui/components/ui/button';
+import { Button, buttonVariants } from '@barakah/ui/components/ui/button';
 import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ export function AcceptInvite({ token }: { token: string }) {
   const started = useRef(false);
 
   async function accept() {
+    setFailure(undefined);
     const res = await acceptInvite(token).catch(() => ({ ok: false as const, code: undefined }));
     if (res.ok) router.replace('/ledger/household');
     else setFailure(householdErrorKey(res.code));
@@ -37,10 +38,16 @@ export function AcceptInvite({ token }: { token: string }) {
     <main id="main" className="flex min-h-dvh flex-col justify-center gap-4 px-6">
       <h1 className="font-sans text-xl font-semibold text-heading">{t.invite.failedTitle}</h1>
       <FormError>{t.errors[failure]}</FormError>
+      {failure === 'generic' && <Button onClick={accept}>{t.common.retry}</Button>}
       <Link
         href="/"
         data-slot="button"
-        className={cn(buttonVariants(), 'no-underline hover:text-primary-foreground')}
+        className={cn(
+          failure === 'generic'
+            ? buttonVariants({ variant: 'outline' })
+            : cn(buttonVariants(), 'hover:text-primary-foreground'),
+          'no-underline',
+        )}
       >
         {t.common.goHome}
       </Link>

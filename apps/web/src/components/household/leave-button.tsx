@@ -14,9 +14,11 @@ import { useHouseholdAction } from './use-household-action';
 export function LeaveButton({
   householdId,
   isLastMember,
+  isOwner,
 }: {
   householdId: string;
   isLastMember: boolean;
+  isOwner: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -45,7 +47,13 @@ export function LeaveButton({
       {asking && (
         <ConfirmDialog
           title={t.household.leaveTitle}
-          body={isLastMember ? t.household.leaveLastBody : t.household.leaveBody}
+          body={
+            isLastMember
+              ? t.household.leaveLastBody
+              : isOwner
+                ? t.household.leaveOwnerBody
+                : t.household.leaveBody
+          }
           confirmLabel={isLastMember ? t.household.confirmLeaveLast : t.household.confirmLeave}
           busy={busy || checking}
           onConfirm={() =>
@@ -62,7 +70,8 @@ export function LeaveButton({
               },
             })
           }
-          onCancel={close}
+          // Too late once it is under way.
+          onCancel={() => !busy && close()}
         />
       )}
     </div>

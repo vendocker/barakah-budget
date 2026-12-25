@@ -76,6 +76,19 @@ describe('PhoneForm', () => {
     expect(codeInput()).toBeTruthy();
   });
 
+  it('says that a new code is on its way, and empties the field of the old one', async () => {
+    vi.mocked(verifyPhoneCode).mockResolvedValue(failed());
+    await toCodeStep();
+    await userEvent.type(codeInput(), '000000');
+    await press(/যাচাই করুন/);
+    await press(/আবার কোড পাঠান/);
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('নতুন একটি কোড পাঠিয়েছি।'),
+    );
+    expect(codeInput().value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('normalizes a code typed in Bangla digits before verifying', async () => {
     vi.mocked(verifyPhoneCode).mockResolvedValue(failed());
     await toCodeStep();

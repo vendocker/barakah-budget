@@ -22,6 +22,7 @@ import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { Check, ChevronLeft, TriangleAlert, X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import type { SaveResult } from '../../lib/ledger-change';
 import { formatQuantity } from '../../lib/plan-draft';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
 import { FormError } from '../auth/parts';
@@ -78,7 +79,7 @@ export function ClassifySheet({
   const [stored, setStored] = useState<Verdict | null>();
   const [given, setGiven] = useState<Partial<Answers>>({});
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
 
   useEffect(() => {
     let current = true;
@@ -111,20 +112,22 @@ export function ClassifySheet({
   const behind = Math.max(goalShortfall(after), kind === 'plan' ? -after.plannedLeft : 0);
 
   function goBack() {
-    setFailed(false);
+    setFailed(undefined);
     const last = ORDER.findLast((q) => given[q] !== undefined);
     if (last) setGiven({ ...given, [last]: undefined });
   }
 
   async function confirm(answered: Answers, tier: Tier, excess: boolean, overrideReason?: string) {
     setBusy(true);
-    setFailed(false);
+    setFailed(undefined);
     const reason = overrideReason === undefined ? {} : { overrideReason };
     if (!stored || overrideReason !== undefined) {
       const body = { tier, answers: { ...answered, halal: true as const }, ...reason };
-      const { ok } = await saveVerdict(ledgerId, itemKey, body).catch(() => ({ ok: false }));
-      if (!ok) {
-        setFailed(true);
+      const saved = await saveVerdict(ledgerId, itemKey, body).catch((): SaveResult => ({
+        ok: false,
+      }));
+      if (!saved.ok) {
+        setFailed(saved.denied ? t.errors.noLongerAllowed : t.classify.saveFailed);
         setBusy(false);
         return;
       }
@@ -189,10 +192,10 @@ export function ClassifySheet({
         busy={busy}
         failed={failed}
         onReask={() => {
-          setFailed(false);
+          setFailed(undefined);
           setStored(null);
         }}
-        onKeep={() => setFailed(false)}
+        onKeep={() => setFailed(undefined)}
         onConfirm={(tier, reason) => confirm(answers as Answers, tier, result.excess, reason)}
       />
     );
@@ -326,7 +329,8 @@ function VerdictStep({
   behind: string | null;
   back: ReactNode;
   busy: boolean;
-  failed: boolean;
+  /** Why it could not be saved. */
+  failed?: string;
   onReask: () => void;
   /** They keep the verdict after all. */
   onKeep: () => void;
@@ -436,7 +440,7 @@ function VerdictStep({
         </div>
       )}
 
-      {failed && <FormError>{t.classify.saveFailed}</FormError>}
+      {failed && <FormError>{failed}</FormError>}
       <Button
         // Not `disabled` while busy: the button just pressed would lose the focus.
         disabled={override !== null && !reasonText}

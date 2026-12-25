@@ -12,6 +12,8 @@ interface I18nContextValue {
   t: Dictionary;
   fmt: Formatters;
   setLocale: (next: Locale) => void;
+  /** A language was set since the page opened. */
+  picked: boolean;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -55,8 +57,14 @@ export function I18nProvider({
   );
 
   const value = useMemo(
-    () => ({ locale, t: dictionaries[locale], fmt: makeFormatters(locale), setLocale }),
-    [locale, setLocale],
+    () => ({
+      locale,
+      t: dictionaries[locale],
+      fmt: makeFormatters(locale),
+      setLocale,
+      picked: picked !== null,
+    }),
+    [locale, setLocale, picked],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
