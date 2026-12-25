@@ -10,7 +10,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 ## Requirements
 
-- A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start)
+- A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start; amd64 or arm64)
 - A domain name pointing at the server (for automatic HTTPS)
 - Ports 80 and 443 open
 - A mail server (SMTP) that may send from your address, e.g. a free [Resend](https://resend.com) account: people sign in with a link sent by mail

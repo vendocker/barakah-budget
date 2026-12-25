@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +68,9 @@ describe('GitHub workflows', () => {
 
 test('PR image builds use the PR head commit, the one release looks for', () => {
   const ci = load('workflows/ci.yml');
-  const checkout = ci.jobs.docker.steps.find((s) => String(s.uses).startsWith('actions/checkout'));
+  const checkout = ci.jobs['image-source'].steps.find((s) =>
+    String(s.uses).startsWith('actions/checkout'),
+  );
   expect(checkout.with.ref).toContain('github.event.pull_request.head.sha');
 });
 
@@ -80,9 +83,8 @@ test('release uploads the env example under a name GitHub keeps', () => {
 
 test('CI builds site and docs images and release promotes all four apps', () => {
   const ci = load('workflows/ci.yml');
-  for (const app of ['site', 'docs']) {
-    expect(ci.jobs.docker.steps.some((step) => step.name === `Build barakah-${app}`)).toBe(true);
-  }
+  expect(ci.jobs.images.strategy.matrix.app).toEqual(['api', 'web', 'site', 'docs']);
+  expect(ci.jobs.docker.env.APPS).toBe('api web site docs');
   const release = load('workflows/release.yml');
   expect(JSON.stringify(release.jobs.promote.steps)).toContain('barakah-site barakah-docs');
 });
@@ -103,4 +105,33 @@ test('a release ships the restore script the self-hosting guide uses', () => {
   const r = load('workflows/release.yml');
   const rel = r.jobs.promote.steps.find((s) => String(s.uses).startsWith('softprops/'));
   expect(rel.with.files).toContain('deploy/restore.sh');
+});
+
+describe('images for both kinds of server', () => {
+  const { images, docker, 'image-source': source } = load('workflows/ci.yml').jobs;
+
+  test('each is built on a machine of its own kind, from the same commit', () => {
+    expect(images.strategy.matrix.arch).toEqual(['amd64', 'arm64']);
+    expect(images['runs-on']).toContain("matrix.arch == 'arm64' && 'ubuntu-24.04-arm'");
+    const checkout = images.steps.find((s) => String(s.uses).startsWith('actions/checkout'));
+    expect(checkout.with.ref).toBe('${{ needs.image-source.outputs.sha }}');
+    expect(source.outputs.sha).toBeTruthy();
+  });
+
+  test('a build that failed or never ran is not green: GitHub takes a skipped check for a pass', () => {
+    expect(docker.name).toBe('Docker images');
+    expect(docker.needs).toContain('images');
+    expect(docker.if).toBe('always()');
+    expect(docker.steps[0].env.RESULT).toBe('${{ needs.images.result }}');
+    const run = (RESULT) =>
+      spawnSync('bash', ['-e', '-c', docker.steps[0].run], { env: { ...process.env, RESULT } });
+    expect(run('success').status).toBe(0);
+    for (const result of ['failure', 'cancelled', 'skipped']) expect(run(result).status).toBe(1);
+  });
+
+  test('one tag holds both, so a server gets the one that fits', () => {
+    const join = docker.steps.find((s) => String(s.run).includes('imagetools create'));
+    expect(join.if).toBe("needs.image-source.outputs.push == 'true'");
+    expect(join.run).toContain('"$image:sha-$SHA-amd64" "$image:sha-$SHA-arm64"');
+  });
 });
