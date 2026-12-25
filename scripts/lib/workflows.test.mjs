@@ -116,11 +116,15 @@ describe('images for both kinds of server', () => {
     const checkout = images.steps.find((s) => String(s.uses).startsWith('actions/checkout'));
     expect(checkout.with.ref).toBe('${{ needs.image-source.outputs.sha }}');
     expect(source.outputs.sha).toBeTruthy();
+    expect(Object.keys(images.strategy.matrix)).toEqual(['app', 'arch']);
+    const build = images.steps.find((s) => String(s.uses).startsWith('docker/build-push-action'));
+    expect(build.with.tags).toMatch(/:sha-\$\{\{ [^}]+ \}\}-\$\{\{ matrix\.arch \}\}$/);
+    expect(build['continue-on-error'] ?? images['continue-on-error']).toBeUndefined();
   });
 
   test('a build that failed or never ran is not green: GitHub takes a skipped check for a pass', () => {
     expect(docker.name).toBe('Docker images');
-    expect(docker.needs).toContain('images');
+    expect(docker.needs).toEqual(['image-source', 'images']);
     expect(docker.if).toBe('always()');
     expect(docker.steps[0].env.RESULT).toBe('${{ needs.images.result }}');
     const run = (RESULT) =>
@@ -133,5 +137,6 @@ describe('images for both kinds of server', () => {
     const join = docker.steps.find((s) => String(s.run).includes('imagetools create'));
     expect(join.if).toBe("needs.image-source.outputs.push == 'true'");
     expect(join.run).toContain('"$image:sha-$SHA-amd64" "$image:sha-$SHA-arm64"');
+    expect(join.run).toContain('"$image:develop"');
   });
 });
