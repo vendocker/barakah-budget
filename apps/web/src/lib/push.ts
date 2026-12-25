@@ -45,17 +45,21 @@ export async function subscribePush(vapidPublicKey: string): Promise<PushSubscri
       userVisibleOnly: true,
       applicationServerKey: keyBytes(vapidPublicKey),
     }));
-  const json = subscription.toJSON();
-  const { endpoint, keys } = json;
-  const res = await browserApi('/me/push-subscriptions', null, {
-    method: 'POST',
-    body: { endpoint, keys: { p256dh: keys?.p256dh, auth: keys?.auth } },
-  });
-  if (!res.ok) {
+  if (!(await saveSubscription(subscription))) {
     await subscription.unsubscribe();
     throw new Error('push-not-saved');
   }
-  return json;
+  return subscription.toJSON();
+}
+
+/** Tells the server that this browser is where the signed-in person gets their pushes. */
+async function saveSubscription(subscription: PushSubscription): Promise<boolean> {
+  const { endpoint, keys } = subscription.toJSON();
+  const { ok } = await browserApi('/me/push-subscriptions', null, {
+    method: 'POST',
+    body: { endpoint, keys: { p256dh: keys?.p256dh, auth: keys?.auth } },
+  });
+  return ok;
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
@@ -64,22 +68,27 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-/** Whether this browser is subscribed. */
-export async function hasPushSubscription(): Promise<boolean> {
-  return (await currentSubscription().catch(() => null)) !== null;
+/**
+ * Whether this browser gets the pushes of the signed-in person. Saves the subscription again to make
+ * sure: someone else may have used this browser since, or the server may have lost it.
+ */
+export async function keepPushSubscription(): Promise<boolean> {
+  try {
+    const subscription = await currentSubscription();
+    return subscription !== null && (await saveSubscription(subscription));
+  } catch {
+    return false;
+  }
 }
 
 /** Ends the pushes to this browser, on the server and in the browser. */
 export async function unsubscribePush(): Promise<void> {
   const subscription = await currentSubscription();
   if (!subscription) return;
-  try {
-    await browserApi('/me/push-subscriptions', null, {
-      method: 'DELETE',
-      body: { endpoint: subscription.endpoint },
-    });
-  } finally {
-    // Also when the server could not be told: its push service then says that it is gone.
-    await subscription.unsubscribe();
-  }
+  await browserApi('/me/push-subscriptions', null, {
+    method: 'DELETE',
+    body: { endpoint: subscription.endpoint },
+  }).catch(() => undefined);
+  // Also when the server could not be told: the push service then tells it that this one is gone.
+  await subscription.unsubscribe();
 }

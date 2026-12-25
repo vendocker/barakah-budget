@@ -31,6 +31,7 @@ const SEND_LIMIT_MS = 10_000;
 @Injectable()
 export class RemindersJob {
   private readonly logger = new Logger(RemindersJob.name);
+  private running = false;
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
@@ -42,7 +43,15 @@ export class RemindersJob {
 
   @Cron('*/5 * * * *')
   async scheduled(): Promise<void> {
-    if (this.env.APP_ENV !== 'test') await this.tick();
+    // With many people a run takes longer than five minutes: a second one beside it would send faster
+    // than the mail service allows. Whoever is due meanwhile is found by the next.
+    if (this.env.APP_ENV === 'test' || this.running) return;
+    this.running = true;
+    try {
+      await this.tick();
+    } finally {
+      this.running = false;
+    }
   }
 
   async tick(now = this.clock.now()): Promise<void> {

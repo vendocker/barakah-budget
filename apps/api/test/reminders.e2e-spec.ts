@@ -127,6 +127,20 @@ describe('push subscriptions', () => {
     expect(await ownerOf()).toBe(wife.id);
   });
 
+  // Each one is a request at every reminder.
+  it('are kept for the 20 browsers seen last', async () => {
+    const at = (n: number) => `${endpoint}-${n}`;
+    for (let n = 0; n < 20; n++) await subscribe(wife, at(n)).expect(204);
+    await subscribe(husband, `${endpoint}-his`).expect(204);
+    await subscribe(wife, at(0)).expect(204);
+    await subscribe(wife, at(20)).expect(204);
+    expect(await db.pushSubscription.count({ where: { userId: wife.id } })).toBe(20);
+    expect(await ownerOf(at(0))).toBe(wife.id);
+    expect(await ownerOf(at(1))).toBeUndefined();
+    expect(await ownerOf(at(20))).toBe(wife.id);
+    expect(await ownerOf(`${endpoint}-his`)).toBe(husband.id);
+  });
+
   it.each([
     'https://fcm.googleapis.com/fcm/send/x',
     'https://updates.push.services.mozilla.com/wpush/v2/x',

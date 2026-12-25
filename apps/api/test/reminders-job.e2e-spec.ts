@@ -100,6 +100,7 @@ describe('who is due', () => {
       reminderPush: true,
       locale: 'en',
     });
+    await subscribe(traveller);
     expect(await dueReminders(db, new Date('2026-12-01T02:01:00Z'))).toEqual([
       {
         userId: traveller.id,
@@ -195,6 +196,34 @@ describe('sending', () => {
     push.reset();
     await job.tick(new Date('2026-12-01T15:01:00Z'));
     expect(push.sent.map((p) => p.endpoint)).toEqual([current.endpoint]);
+  });
+
+  it('keeps a browser that subscribed again meanwhile', async () => {
+    const user = await person({ reminderEmail: false, reminderPush: true });
+    const { id } = await subscribe(user);
+    push.answer = async () => {
+      await db.pushSubscription.update({ where: { id }, data: { auth: 'new' } });
+      return { ok: false, status: 410 };
+    };
+    await job.tick(DUE);
+    expect(await db.pushSubscription.count({ where: { id } })).toBe(1);
+  });
+
+  // They turned it off, or signed out, in every browser: not to be tried again until midnight.
+  it('is done for the day for someone with push only and no browser left', async () => {
+    const user = await person({ reminderEmail: false, reminderPush: true });
+    await job.tick(DUE);
+    expect(push.sent).toEqual([]);
+    expect(await claimed(user)).toBe(true);
+  });
+
+  it('reaches the other browsers of someone who turned one off', async () => {
+    const user = await person({ reminderEmail: false, reminderPush: true });
+    const laptop = await subscribe(user, `${user.id}-laptop`);
+    const phone = await subscribe(user, `${user.id}-phone`);
+    await db.pushSubscription.delete({ where: { id: laptop.id } });
+    await job.tick(DUE);
+    expect(push.sent.map((p) => p.endpoint)).toEqual([phone.endpoint]);
   });
 
   it('keeps a browser whose push service has a problem of its own', async () => {

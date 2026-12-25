@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserApi } from './browser-api';
-import { hasPushSubscription, pushBlocker, subscribePush, unsubscribePush } from './push';
+import { keepPushSubscription, pushBlocker, subscribePush, unsubscribePush } from './push';
 
 vi.mock('./browser-api', () => ({ browserApi: vi.fn() }));
 
@@ -111,8 +111,14 @@ describe('unsubscribePush', () => {
   it('unsubscribes the browser even when the server could not be reached', async () => {
     pushManager.getSubscription.mockResolvedValue(subscription);
     vi.mocked(browserApi).mockRejectedValue(new Error('offline'));
-    await unsubscribePush().catch(() => undefined);
+    await unsubscribePush();
     expect(subscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('fails when the browser stays subscribed', async () => {
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    subscription.unsubscribe.mockRejectedValue(new Error('blocked'));
+    await expect(unsubscribePush()).rejects.toThrow('blocked');
   });
 
   it('has nothing to do without a subscription or without push', async () => {
@@ -126,10 +132,25 @@ describe('unsubscribePush', () => {
   });
 });
 
-it('hasPushSubscription tells whether this browser gets them', async () => {
-  expect(await hasPushSubscription()).toBe(false);
-  pushManager.getSubscription.mockResolvedValue(subscription);
-  expect(await hasPushSubscription()).toBe(true);
-  serviceWorker.getRegistration.mockRejectedValue(new Error('blocked'));
-  expect(await hasPushSubscription()).toBe(false);
+// Someone else may have used this browser, or the server forgot it.
+describe('keepPushSubscription', () => {
+  it('saves the subscription of this browser again for whoever is signed in', async () => {
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    expect(await keepPushSubscription()).toBe(true);
+    expect(browserApi).toHaveBeenCalledWith('/me/push-subscriptions', null, {
+      method: 'POST',
+      body: { endpoint, keys },
+    });
+  });
+
+  it('is false when this browser gets nothing', async () => {
+    expect(await keepPushSubscription()).toBe(false);
+    expect(browserApi).not.toHaveBeenCalled();
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    vi.mocked(browserApi).mockResolvedValue({ ok: false, status: 0, message: '' });
+    expect(await keepPushSubscription()).toBe(false);
+    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    serviceWorker.getRegistration.mockRejectedValue(new Error('blocked'));
+    expect(await keepPushSubscription()).toBe(false);
+  });
 });

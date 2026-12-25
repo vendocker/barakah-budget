@@ -4,7 +4,8 @@ import type { DueRow } from './reminder-logic.js';
 /**
  * Who to remind at `now` (dev-taki's `due_reminders`): reminders are on, the clock where they are
  * has reached their time, and they were not reminded yet on that date of theirs. Everyone has a
- * personal ledger, so someone who only views a household is reminded too.
+ * personal ledger, so someone who only views a household is reminded too. Push counts only with a
+ * browser to send it to.
  */
 export function dueReminders(
   prisma: Pick<PrismaClient, '$queryRaw'>,
@@ -29,7 +30,10 @@ export function dueReminders(
         WHERE i.created_by = u.id AND i.created_at > w.until - interval '24 hours'
           AND i.created_at <= w.until
       ) AS "loggedRecently",
-      u."reminderEmail" AS "wantEmail", u."reminderPush" AS "wantPush",
+      u."reminderEmail" AS "wantEmail",
+      u."reminderPush" AND EXISTS (
+        SELECT 1 FROM push_subscription s WHERE s.user_id = u.id
+      ) AS "wantPush",
       to_char(c.local_time, 'YYYY-MM-DD') AS "localDate"
     FROM "user" u JOIN clock c ON c.id = u.id
     WHERE c.local_time::time >= u."reminderTime"::time

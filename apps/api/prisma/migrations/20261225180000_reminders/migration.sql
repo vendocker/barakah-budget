@@ -11,6 +11,7 @@ CREATE TABLE "push_subscription" (
     "endpoint" TEXT NOT NULL,
     "p256dh" TEXT NOT NULL,
     "auth" TEXT NOT NULL,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "push_subscription_pkey" PRIMARY KEY ("id")
 );

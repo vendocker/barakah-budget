@@ -33,6 +33,28 @@ test('reminds nobody unless REMINDERS_ENABLED=true', async () => {
   expect(await looks({ REMINDERS_ENABLED: 'true' })).toBe(true);
 });
 
+test('waits for the run before, however long it takes', async () => {
+  let finish = (_: never[]) => {};
+  const $queryRaw = vi
+    .fn()
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    .mockResolvedValue([]);
+  const job = new RemindersJob(
+    { $queryRaw } as unknown as PrismaService,
+    loadApiEnv({ ...base, REMINDERS_ENABLED: 'true' }),
+    {} as Mailer,
+    {} as PushSender,
+    new Clock(),
+  );
+  const first = job.scheduled();
+  await job.scheduled();
+  expect($queryRaw).toHaveBeenCalledTimes(1);
+  finish([]);
+  await first;
+  await job.scheduled();
+  expect($queryRaw).toHaveBeenCalledTimes(2);
+});
+
 test('never runs by itself in the tests', async () => {
   expect(await looks({ REMINDERS_ENABLED: 'true', APP_ENV: 'test' })).toBe(false);
 });

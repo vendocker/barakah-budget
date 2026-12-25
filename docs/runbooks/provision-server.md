@@ -22,7 +22,7 @@ For a fresh **Ubuntu 24.04 LTS** VPS, amd64 or arm64 (staging or production — 
    It installs Docker + Compose, creates the `deploy` user with your key, opens only ports 22/80/443, enables automatic security updates, creates `/opt/barakah` (+ `backups/`) and installs the nightly backup cron (03:15, 14 days).
 
 4. Record the host key: `ssh-keyscan -t ed25519 <host>` — compare the fingerprint with the one your provider shows.
-5. Fill in the GitHub Environment (see [github-settings.md](github-settings.md)): host, private key, known-hosts line, `*_ENV_FILE` (from `deploy/.env.example`, with the three domains, a strong `POSTGRES_PASSWORD` and an `SMTP_URL` for the sign-in mails), and the domain variable.
+5. Fill in the GitHub Environment (see [github-settings.md](github-settings.md)): host, private key, known-hosts line, `*_ENV_FILE` (from `deploy/.env.example`, with the three domains, a strong `POSTGRES_PASSWORD` and an `SMTP_URL` for the sign-in mails), and the domain variable. For staging set `REMINDERS_ENABLED=false`: its data can hold real people's addresses.
 6. Deploy: staging → Actions → **Deploy staging** → Run workflow (`develop`); production → push a release tag.
 7. Check `https://<domain>/api/health` shows the expected version.
 

@@ -1,6 +1,7 @@
 import { createECDH, randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import https from 'node:https';
+import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { afterEach, expect, test, vi } from 'vitest';
 import { generateVAPIDKeys } from 'web-push';
 import { loadApiEnv } from '../config/env.schema.js';
@@ -49,6 +50,7 @@ function answers(statusCode: number | null) {
 }
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 test('sends to the push service of the browser, signed and encrypted', async () => {
@@ -57,8 +59,10 @@ test('sends to the push service of the browser, signed and encrypted', async () 
   expect(request.mock.calls[0]?.[0]).toMatchObject({
     hostname: 'fcm.googleapis.com',
     path: '/fcm/send/x',
-    timeout: 10_000,
     headers: {
+      // Of use on the same evening only, and the newest one replaces the rest.
+      TTL: 4 * 60 * 60,
+      Topic: 'reminder',
       Authorization: expect.stringContaining(`k=${keys.publicKey}`),
       'Content-Encoding': 'aes128gcm',
     },
@@ -76,6 +80,32 @@ test('has no status when the push service cannot be reached', async () => {
   answers(null);
   expect(await new WebPushSender(env()).send(target, payload)).toEqual({ ok: false });
 });
+
+// The job waits 10 s and then has to assume that it was sent. A connection that never came about
+// sent nothing, so it says so before that, and the next tick tries again.
+test('gives up on a push service that does not let it connect within 8 s', async () => {
+  const sockets: Socket[] = [];
+  const silent = createServer((socket) => sockets.push(socket));
+  await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+  try {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { port } = silent.address() as AddressInfo;
+    const endpoint = `https://127.0.0.1:${port}/x`;
+    let result: unknown;
+    const sent = new WebPushSender(env()).send({ ...target, endpoint }, payload).then((r) => {
+      result = r;
+    });
+    await vi.waitFor(() => expect(sockets).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(7_500);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(600);
+    await sent;
+    expect(result).toEqual({ ok: false });
+  } finally {
+    for (const socket of sockets) socket.destroy();
+    silent.close();
+  }
+}, 5_000);
 
 test('refuses keys that are not real ones when the API starts', () => {
   expect(() => new WebPushSender(env({ VAPID_PUBLIC_KEY: 'public' }))).toThrow(/public key/i);

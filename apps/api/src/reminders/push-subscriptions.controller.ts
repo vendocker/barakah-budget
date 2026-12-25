@@ -14,6 +14,9 @@ import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+/** Browsers one person is reminded in; more than anyone has. Each is a request at every reminder. */
+const MAX_BROWSERS = 20;
+
 @Controller()
 export class PushSubscriptionsController {
   constructor(
@@ -43,6 +46,17 @@ export class PushSubscriptionsController {
       create: { endpoint, ...row },
       update: row,
     });
+    const surplus = await this.prisma.pushSubscription.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: 'desc' },
+      skip: MAX_BROWSERS,
+      select: { id: true },
+    });
+    if (surplus.length > 0) {
+      await this.prisma.pushSubscription.deleteMany({
+        where: { id: { in: surplus.map(({ id }) => id) }, userId: user.id },
+      });
+    }
   }
 
   @Delete('me/push-subscriptions')

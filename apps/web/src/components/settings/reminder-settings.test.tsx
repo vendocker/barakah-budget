@@ -4,14 +4,14 @@ import { I18nProvider } from '@barakah/ui/i18n/client';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasPushSubscription, pushBlocker, subscribePush, unsubscribePush } from '../../lib/push';
+import { keepPushSubscription, pushBlocker, subscribePush, unsubscribePush } from '../../lib/push';
 import { saveReminderSettings } from '../../lib/reminder-actions';
 import { ReminderSettings } from './reminder-settings';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('../../lib/reminder-actions', () => ({ saveReminderSettings: vi.fn() }));
 vi.mock('../../lib/push', () => ({
-  hasPushSubscription: vi.fn(),
+  keepPushSubscription: vi.fn(),
   pushBlocker: vi.fn(),
   subscribePush: vi.fn(),
   unsubscribePush: vi.fn(),
@@ -28,7 +28,7 @@ const saved: Settings = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(pushBlocker).mockReturnValue(null);
-  vi.mocked(hasPushSubscription).mockResolvedValue(false);
+  vi.mocked(keepPushSubscription).mockResolvedValue(false);
   vi.mocked(unsubscribePush).mockResolvedValue(undefined);
   vi.mocked(saveReminderSettings).mockResolvedValue({ ok: true });
 });
@@ -52,6 +52,9 @@ function setup({
 const PUSH = 'ফোন বা ব্রাউজারে বিজ্ঞপ্তি';
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const isOn = (label: string) => field(label).getAttribute('aria-checked') === 'true';
+/** What a screen reader adds to the name. */
+const describedBy = (label: string) =>
+  document.getElementById(field(label).getAttribute('aria-describedby') ?? '')?.textContent;
 const save = () => userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ করুন' }));
 /** Once it is known whether this browser is subscribed. */
 const pushReady = () => waitFor(() => expect(field(PUSH).disabled).toBe(false));
@@ -109,6 +112,19 @@ describe('settings', () => {
     }
   });
 
+  it('does not call a change saved that was made while saving', async () => {
+    let answer = (_: { ok: boolean }) => {};
+    vi.mocked(saveReminderSettings).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    setup();
+    await save();
+    await userEvent.click(field('ইমেইলে'));
+    answer({ ok: true });
+    const button = screen.getByRole('button', { name: 'সংরক্ষণ করুন' });
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+    expect(screen.queryByText('সংরক্ষণ হয়েছে।')).toBeNull();
+    expect(isOn('ইমেইলে')).toBe(false);
+  });
+
   it('says when saving failed', async () => {
     vi.mocked(saveReminderSettings).mockResolvedValue({ ok: false });
     setup();
@@ -121,7 +137,7 @@ describe('settings', () => {
 describe('email', () => {
   it('shows the address it goes to', () => {
     setup();
-    expect(screen.getByText('nadia@example.com')).toBeTruthy();
+    expect(describedBy('ইমেইলে')).toBe('nadia@example.com');
   });
 
   it('is not offered to someone who signed in by phone', () => {
@@ -137,6 +153,7 @@ describe('push', () => {
     setup();
     expect(await screen.findByText(/Home Screen-এ যোগ করুন/)).toBeTruthy();
     expect(field(PUSH).disabled).toBe(true);
+    expect(describedBy(PUSH)).toMatch(/Home Screen-এ যোগ করুন/);
   });
 
   it('turns on only after the subscription succeeds', async () => {
@@ -159,14 +176,31 @@ describe('push', () => {
     expect(saveReminderSettings).toHaveBeenCalledWith({ reminderPush: true });
   });
 
-  it('turns off here and on the profile', async () => {
-    vi.mocked(hasPushSubscription).mockResolvedValue(true);
+  // Their other phone keeps its reminders: each browser has a subscription of its own.
+  it('turns off in this browser only', async () => {
+    vi.mocked(keepPushSubscription).mockResolvedValue(true);
     setup({ reminderPush: true });
     await waitFor(() => expect(isOn(PUSH)).toBe(true));
     await userEvent.click(field(PUSH));
     await waitFor(() => expect(isOn(PUSH)).toBe(false));
     expect(unsubscribePush).toHaveBeenCalled();
-    expect(saveReminderSettings).toHaveBeenCalledWith({ reminderPush: false });
+    expect(saveReminderSettings).not.toHaveBeenCalled();
+  });
+
+  it('stays on when it could not be turned off', async () => {
+    vi.mocked(keepPushSubscription).mockResolvedValue(true);
+    vi.mocked(unsubscribePush).mockRejectedValue(new Error('blocked'));
+    setup({ reminderPush: true });
+    await waitFor(() => expect(isOn(PUSH)).toBe(true));
+    await userEvent.click(field(PUSH));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(isOn(PUSH)).toBe(true);
+  });
+
+  it('is not saved again for someone who never turned it on', async () => {
+    setup();
+    await pushReady();
+    expect(keepPushSubscription).not.toHaveBeenCalled();
   });
 
   // They signed out here, which removed it, or turned push on on another phone.

@@ -17,8 +17,8 @@ import {
   Smartphone,
 } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useId, useState, useTransition } from 'react';
-import { hasPushSubscription, pushBlocker, subscribePush, unsubscribePush } from '../../lib/push';
+import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react';
+import { keepPushSubscription, pushBlocker, subscribePush, unsubscribePush } from '../../lib/push';
 import { saveReminderSettings } from '../../lib/reminder-actions';
 import { snapReminderTime, timezoneOptions } from '../../lib/reminders';
 import { FormError } from '../auth/parts';
@@ -45,26 +45,29 @@ export function ReminderSettings({
   const [form, setForm] = useState(initial);
   const [device, setDevice] = useState<Device | null>(null);
   const [busy, startTransition] = useTransition();
+  const changes = useRef(0);
   const [notice, setNotice] = useState<'saved' | 'failed' | 'pushFailed'>();
 
   useEffect(() => {
     let left = false;
-    void hasPushSubscription().then((subscribed) => {
+    const subscribed = initial.reminderPush ? keepPushSubscription() : Promise.resolve(false);
+    void subscribed.then((subscribed) => {
       if (left) return;
       setDevice({ blocker: pushBlocker(), subscribed, zones: timezoneOptions(initial.timezone) });
     });
     return () => {
       left = true;
     };
-  }, [initial.timezone]);
+  }, [initial.timezone, initial.reminderPush]);
 
   const off = !form.remindersEnabled;
   // Another phone may have it on while this one was never asked, or signed out since.
   const pushOn = form.reminderPush && device?.subscribed === true;
 
-  function change(changes: Partial<Settings>) {
+  function change(changed: Partial<Settings>) {
+    changes.current++;
     setNotice(undefined);
-    setForm((f) => ({ ...f, ...changes }));
+    setForm((f) => ({ ...f, ...changed }));
   }
 
   /** Runs one at a time; `busy` meanwhile. */
@@ -83,10 +86,18 @@ export function ReminderSettings({
       reminderTime: snapReminderTime(form.reminderTime),
     };
     setForm((f) => ({ ...f, reminderTime: rest.reminderTime }));
-    run(async () => ((await saveReminderSettings(rest)).ok ? 'saved' : 'failed'));
+    const saving = changes.current;
+    run(async () => {
+      if (!(await saveReminderSettings(rest)).ok) return 'failed';
+      // What they changed meanwhile is not saved yet.
+      return changes.current === saving ? 'saved' : undefined;
+    });
   }
 
-  /** Saved at once: it goes together with what this browser allowed. */
+  /**
+   * Saved at once: it goes together with what this browser allowed. Off is off for this browser only,
+   * so the profile keeps `reminderPush` for the others; without any, no push is sent.
+   */
   function togglePush(on: boolean) {
     run(async () => {
       if (on) {
@@ -95,14 +106,12 @@ export function ReminderSettings({
         } catch {
           return 'pushFailed';
         }
+        if (!(await saveReminderSettings({ reminderPush: true })).ok) return 'failed';
+        setForm((f) => ({ ...f, reminderPush: true }));
       } else {
-        // Turned off on the profile all the same; the server forgets a browser that is gone.
-        await unsubscribePush().catch(() => undefined);
+        await unsubscribePush();
       }
       setDevice((d) => d && { ...d, subscribed: on });
-      const { ok } = await saveReminderSettings({ reminderPush: on });
-      if (!ok) return 'failed';
-      setForm((f) => ({ ...f, reminderPush: on }));
       return undefined;
     });
   }
@@ -180,6 +189,7 @@ export function ReminderSettings({
                     checked={pushOn}
                     disabled={off || !device || device.blocker !== null}
                     aria-disabled={busy}
+                    aria-describedby={device?.blocker ? `${id}-blocker` : undefined}
                     onCheckedChange={togglePush}
                   />
                 </Row>
@@ -190,6 +200,7 @@ export function ReminderSettings({
                     id={`${id}-email`}
                     checked={form.reminderEmail}
                     disabled={off}
+                    aria-describedby={`${id}-email-detail`}
                     onCheckedChange={(reminderEmail) => change({ reminderEmail })}
                   />
                 </Row>
@@ -215,7 +226,10 @@ export function ReminderSettings({
         )}
 
         {vapidPublicKey && device?.blocker && (
-          <p className="flex gap-2.5 rounded-[14px] border border-solid border-border p-3.5 text-sm leading-[1.6]! text-muted-foreground">
+          <p
+            id={`${id}-blocker`}
+            className="flex gap-2.5 rounded-[14px] border border-solid border-border p-3.5 text-sm leading-[1.6]! text-muted-foreground"
+          >
             <Info aria-hidden="true" className="size-5 shrink-0 text-savings" />
             {t.reminders.blocker[device.blocker]}
           </p>
@@ -257,7 +271,11 @@ function Row({
       />
       <div className="min-w-0 flex-1">
         <label htmlFor={htmlFor}>{label}</label>
-        {detail && <p className="truncate text-[13px] text-muted-foreground">{detail}</p>}
+        {detail && (
+          <p id={`${htmlFor}-detail`} className="truncate text-[13px] text-muted-foreground">
+            {detail}
+          </p>
+        )}
       </div>
       {children}
     </div>
