@@ -317,6 +317,25 @@ export const bn: Dictionary = {
       emergencyFund:
         'মালয়েশিয়ার মুসলিম পরিবারের পরিকল্পনা নিয়ে একটি গবেষণা (UiTM) জরুরি তহবিলের জন্য ৩ থেকে ৬ মাসের খরচের কথা বলেছে।',
     },
+    close: {
+      title: (month: string) => `${month} মাসের সঞ্চয় ভাগ করুন`,
+      intro: (saved: string, label: string) =>
+        `এই মাসে আপনি জমিয়েছেন ${saved}। কোন খাতে কত যাবে ঠিক করুন। শতাংশগুলো ${label}।`,
+      nothingSaved:
+        'এই মাসে আলাদা করে জমানো হয়নি। কোনো ব্যাপার নেই, চাইলে মাসটি এমনিই বন্ধ করতে পারেন।',
+      allocated: (amount: string, saved: string) => `ভাগ করা হয়েছে ${amount} / ${saved}`,
+      rest: (amount: string) => `বাকি ${amount} অবণ্টিত খাতে থাকবে, কিছু হারাবে না।`,
+      tooMuch: (amount: string) => `জমানোর চেয়ে ${amount} বেশি ভাগ হয়েছে।`,
+      confirm: 'মাস বন্ধ করুন',
+      later: 'পরে করব',
+      failed: 'মাস বন্ধ করা যায়নি। আবার চেষ্টা করুন।',
+      notEnded: 'এই মাস এখনো শেষ হয়নি। মাস শেষ হলে আবার চেষ্টা করুন।',
+      sectorGone:
+        'একটি খাত মুছে ফেলা হয়েছে, তাই মাসটি এখনো বন্ধ হয়নি। পরিমাণগুলো দেখে আবার চেষ্টা করুন।',
+      alreadyTitle: (month: string) => `${month} মাস আগেই বন্ধ হয়েছে`,
+      alreadyBody: 'আর কিছু করতে হবে না। কোন খাতে কত আছে, সঞ্চয় ট্যাবে দেখুন।',
+      ok: 'ঠিক আছে',
+    },
     splitFixed: (amount: string) => `নির্দিষ্ট ভাগ ${amount}`,
     splitModePercent: 'শতাংশ (%)',
     splitModeAmount: 'নির্দিষ্ট টাকা (৳)',

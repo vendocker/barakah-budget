@@ -310,6 +310,25 @@ export const en = {
       emergencyFund:
         'A UiTM study of Malaysian Muslim household planning points to 3 to 6 months of spending for an emergency fund.',
     },
+    close: {
+      title: (month: string) => `Allocate ${month} savings`,
+      intro: (saved: string, label: string) =>
+        `You saved ${saved} this month. Decide how much goes to each sector. The percentages are ${label}.`,
+      nothingSaved:
+        'Nothing was set aside this month, and that is fine. You can simply close the month.',
+      allocated: (amount: string, saved: string) => `Allocated ${amount} of ${saved}`,
+      rest: (amount: string) => `The remaining ${amount} stays in Unallocated; nothing is lost.`,
+      tooMuch: (amount: string) => `${amount} more than you saved is allocated.`,
+      confirm: 'Close the month',
+      later: 'Later',
+      failed: 'Could not close the month. Please try again.',
+      notEnded: 'This month has not ended yet. Try again once it has.',
+      sectorGone:
+        'A sector was deleted, so the month is not closed yet. Check the amounts and try again.',
+      alreadyTitle: (month: string) => `${month} is already closed`,
+      alreadyBody: 'There is nothing more to do. The Savings tab shows what each sector holds.',
+      ok: 'OK',
+    },
     splitFixed: (amount: string) => `Fixed split ${amount}`,
     splitModePercent: 'Percent (%)',
     splitModeAmount: 'Fixed amount (৳)',

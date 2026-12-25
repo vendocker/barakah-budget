@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   addCustomSector,
   addFamilySector,
+  closeMonth,
   deleteSector,
   moveMoney,
   setSplits,
@@ -116,4 +117,26 @@ test('a family sector someone else just added is shown, so that trying again fin
   answer({ message: 'x', code: 'family_exists' }, 409);
   expect(await addFamilySector('L')).toBeNull();
   expect(revalidatePath).toHaveBeenCalledTimes(1);
+});
+
+test('closing a month shows the money in the sectors', async () => {
+  answer(null, 204);
+  const entries = [{ sectorId: 's', amountMinor: 5 }];
+  expect(await closeMonth('L', '2026-10-01', entries)).toEqual({ ok: true });
+  expect(lastCall()).toEqual(['POST', 'http://api/ledgers/L/months/2026-10-01/close', { entries }]);
+  expect(revalidatePath).toHaveBeenCalledTimes(1);
+});
+
+test('a month already closed, or a sector that is gone, shows the ledger afresh', async () => {
+  for (const [status, code] of [
+    [409, 'month_already_closed'],
+    [403, 'sector_not_in_ledger'],
+  ] as const) {
+    answer({ message: 'x', code }, status);
+    expect(await closeMonth('L', '2026-10-01', [])).toEqual({ ok: false, code });
+  }
+  expect(revalidatePath).toHaveBeenCalledTimes(2);
+  answer({ message: 'x', code: 'month_not_ended' }, 400);
+  expect(await closeMonth('L', '2026-10-01', [])).toEqual({ ok: false, code: 'month_not_ended' });
+  expect(revalidatePath).toHaveBeenCalledTimes(2);
 });

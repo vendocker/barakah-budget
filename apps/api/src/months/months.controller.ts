@@ -19,6 +19,12 @@ const MonthPipe = new ZodValidationPipe(OpenMonthSchema);
 export class MonthsController {
   constructor(@Inject(MonthsService) private readonly months: MonthsService) {}
 
+  /** The months that were opened, oldest first. */
+  @Get()
+  list(@CurrentLedger() { id: ledgerId }: RequestLedger): Promise<string[]> {
+    return this.months.list(ledgerId);
+  }
+
   @Get(':month')
   get(
     @CurrentLedger() ledger: RequestLedger,
