@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { MAX_AMOUNT_MINOR } from './domain/amount.js';
+import { monthKey, shiftMonth } from './domain/month.js';
+import { TextSchema } from './text.js';
 
 export const INCOME_LABEL_MAX = 60;
 
@@ -7,6 +9,19 @@ export const INCOME_LABEL_MAX = 60;
 export const MonthKeySchema = z
   .string()
   .regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])-01$/, 'Use the first day of a month, YYYY-MM-01');
+
+/** Older than any record that will be brought over. */
+const FIRST_MONTH = '2020-01-01';
+
+/**
+ * A month someone may open: opening one creates it, and the oldest one opened is where the arrows
+ * on screen end. Up to next month, as on screen, wherever they are.
+ */
+export const OpenMonthSchema = MonthKeySchema.refine(
+  (month) =>
+    month >= FIRST_MONTH && month <= shiftMonth(monthKey(new Date(), 'Pacific/Kiritimati'), 1),
+  { error: 'Too far from this month' },
+);
 
 /** Paisa, up to the largest amount we store. */
 export const AmountMinorSchema = z.int().min(0).max(MAX_AMOUNT_MINOR);
@@ -49,11 +64,11 @@ export const UpdateMonthRequestSchema = z.object({ savingGoalMinor: AmountMinorS
 export type UpdateMonthRequest = z.infer<typeof UpdateMonthRequestSchema>;
 
 const incomeFields = {
-  label: z.string().trim().min(1).max(INCOME_LABEL_MAX),
+  label: TextSchema.trim().min(1).max(INCOME_LABEL_MAX),
   amountMinor: AmountMinorSchema,
   kind: IncomeKindSchema,
 };
-export const CreateIncomeLineRequestSchema = z.object({ month: MonthKeySchema, ...incomeFields });
+export const CreateIncomeLineRequestSchema = z.object({ month: OpenMonthSchema, ...incomeFields });
 export type CreateIncomeLineRequest = z.infer<typeof CreateIncomeLineRequestSchema>;
 
 export const UpdateIncomeLineRequestSchema = z.object(incomeFields).partial();

@@ -45,17 +45,19 @@ export function PhoneForm({
     onStepChange?.(to);
   }
 
-  /** Sends a code; true if it is on its way. */
-  async function send(to: string): Promise<boolean> {
+  /** Sends a code. `justSent`: one is on its way from a moment ago, so no other was sent. */
+  async function send(to: string): Promise<{ ok: boolean; justSent: boolean }> {
     setSending(true);
     setError(undefined);
     const res = await sendPhoneCode(to);
     setSending(false);
     if (!res.ok) {
       if (res.code === 'too_many_codes') setError(t.auth.tooManyCodes);
+      else if (res.code === 'code_just_sent') setError(t.auth.codeJustSent);
+      else if (res.code === 'sms_limit_reached') setError(t.auth.smsLimitReached);
       else setError(res.status === 429 ? t.errors.rateLimited : t.auth.sendCodeFailed);
     }
-    return res.ok;
+    return { ok: res.ok, justSent: !res.ok && res.code === 'code_just_sent' };
   }
 
   async function submitPhone(e: FormEvent) {
@@ -65,7 +67,9 @@ export function PhoneForm({
       setError(t.auth.invalidPhone);
       return;
     }
-    if (!(await send(converted))) return;
+    const { ok, justSent } = await send(converted);
+    if (!ok && !justSent) return;
+    setError(undefined);
     setE164(converted);
     setResent(false);
     goTo('code');
@@ -73,7 +77,7 @@ export function PhoneForm({
 
   async function resend() {
     setResent(false);
-    if (!(await send(e164))) return;
+    if (!(await send(e164)).ok) return;
     setCode('');
     setResent(true);
   }

@@ -14,13 +14,25 @@ import { PhoneService } from './phone.service.js';
 import { SessionGuard } from './session.guard.js';
 import { UsersService } from './users.service.js';
 
+/** Codes one address can ask for in a day. Many people share one on mobile internet. */
+const SMS_PER_IP = 100;
+
 @Module({
   imports: [
     MailModule,
     SmsModule,
     ThrottlerModule.forRootAsync({
       inject: [API_ENV],
-      useFactory: (env: ApiEnv) => [{ ttl: 60_000, limit: env.AUTH_THROTTLE_LIMIT }],
+      useFactory: (env: ApiEnv) => [
+        { ttl: 60_000, limit: env.AUTH_THROTTLE_LIMIT },
+        {
+          name: 'sms',
+          ttl: 24 * 60 * 60_000,
+          limit: SMS_PER_IP,
+          skipIf: (context) =>
+            context.getHandler().name !== AuthController.prototype.sendPhoneCode.name,
+        },
+      ],
     }),
   ],
   controllers: [AuthController, GoogleController],

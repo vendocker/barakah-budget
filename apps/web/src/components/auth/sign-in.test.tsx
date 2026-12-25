@@ -23,14 +23,7 @@ const failed = (status: number, code?: string) =>
 function show(props: Partial<SignInProps> = {}, locale: Locale = 'bn') {
   render(
     <I18nProvider locale={locale}>
-      <SignIn
-        apiUrl="https://b.example/api"
-        authMode="email"
-        googleEnabled
-        next="/"
-        googleFailed={false}
-        {...props}
-      />
+      <SignIn apiUrl="https://b.example/api" authMode="email" googleEnabled next="/" {...props} />
     </I18nProvider>,
   );
 }
@@ -72,7 +65,7 @@ describe('SignIn', () => {
   });
 
   it('says so when Google sign-in failed', () => {
-    show({ googleFailed: true });
+    show({ googleError: 'google' });
     expect(screen.getByRole('alert').textContent).toBe('Google দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন।');
   });
 

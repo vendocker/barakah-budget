@@ -6,6 +6,7 @@ import {
   CreatedInviteSchema,
   type HouseholdRole,
   MemberSchema,
+  PendingInviteSchema,
 } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -148,7 +149,69 @@ describe('POST /households/:id/invites', () => {
   );
 });
 
+describe('the unused invites of a household', () => {
+  const list = async () =>
+    PendingInviteSchema.strict()
+      .array()
+      .parse((await wife.get(`/households/${h}/invites`).expect(200)).body);
+
+  it('are listed for the owner without the link, until they are used or expire', async () => {
+    expect(await list()).toEqual([]);
+    const res = await wife.post(`/households/${h}/invites`, { role: 'viewer' }).expect(201);
+    const { id, token, expiresAt } = CreatedInviteSchema.parse(res.body);
+    expect(await list()).toEqual([{ id, role: 'viewer', expiresAt }]);
+
+    await viewer.post(`/invites/${token}/accept`).expect(200);
+    await inviteToken('partner');
+    await db.householdInvite.updateMany({
+      where: { householdId: h, acceptedById: null },
+      data: { expiresAt: new Date(Date.now() - 1) },
+    });
+    expect(await list()).toEqual([]);
+  });
+
+  it('can be cancelled one by one', async () => {
+    const [first, second] = [await inviteToken('partner'), await inviteToken('viewer')];
+    const partner = (await list()).find((i) => i.role === 'partner')?.id as string;
+    await wife.delete(`/households/${h}/invites/${partner}`).expect(204);
+    // Gone is gone, also when it was cancelled on another device a moment ago.
+    await wife.delete(`/households/${h}/invites/${partner}`).expect(204);
+    await wife.delete(`/households/${h}/invites/x`).expect(204);
+    await husband.post(`/invites/${first}/accept`).expect(404).expect(code('invalid_invite'));
+    await viewer.post(`/invites/${second}/accept`).expect(200);
+  });
+
+  it('are nobody else’s business, and a used one stays', async () => {
+    await join(husband, 'partner');
+    const used = await db.householdInvite.findFirstOrThrow({ where: { householdId: h } });
+    await wife.delete(`/households/${h}/invites/${used.id}`).expect(204);
+    expect(await db.householdInvite.count({ where: { id: used.id } })).toBe(1);
+
+    await inviteToken('viewer');
+    const id = (await list())[0]?.id;
+    for (const other of [husband, stranger]) {
+      await other.get(`/households/${h}/invites`).expect(403).expect(code('not_owner'));
+      await other.delete(`/households/${h}/invites/${id}`).expect(403).expect(code('not_owner'));
+    }
+    const { householdId } = CreatedHouseholdSchema.parse(
+      (await stranger.post('/households', { name: 'x' }).expect(201)).body,
+    );
+    await stranger.delete(`/households/${householdId}/invites/${id}`).expect(204);
+    expect(await list()).toHaveLength(1);
+  });
+});
+
 describe('POST /invites/:token/accept', () => {
+  it('answers the person who used it the same again, unless they were removed since', async () => {
+    const token = await inviteToken('partner');
+    const first = await husband.post(`/invites/${token}/accept`).expect(200);
+    const again = await husband.post(`/invites/${token}/accept`).expect(200);
+    expect(again.body).toEqual(first.body);
+    expect(await db.householdMember.count({ where: { householdId: h } })).toBe(2);
+    await wife.delete(`/households/${h}/members/${husband.id}`).expect(204);
+    await husband.post(`/invites/${token}/accept`).expect(404).expect(code('invalid_invite'));
+  });
+
   it('joins with the role of the invite: partners write, viewers only read', async () => {
     const token = await inviteToken('partner');
     const res = await husband.post(`/invites/${token}/accept`).expect(200);

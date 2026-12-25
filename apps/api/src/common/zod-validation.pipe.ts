@@ -12,6 +12,7 @@ export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unk
     const { fieldErrors, formErrors } = z.flattenError(result.error);
     throw new BadRequestException({
       statusCode: 400,
+      code: 'validation_failed',
       message: 'Validation failed',
       errors: formErrors.length ? { ...fieldErrors, _: formErrors } : fieldErrors,
     });

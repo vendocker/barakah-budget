@@ -6,6 +6,7 @@ import { type CryptoKey, exportJWK, generateKeyPair, type JWTPayload, SignJWT } 
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../src/auth/auth.service.js';
+import { UsersService } from '../src/auth/users.service.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { registerNew, sessionCookie, testDb } from './helpers.js';
 import { createTestApp } from './setup-e2e.js';
@@ -143,9 +144,30 @@ describe('callback', () => {
   it('links someone who already signed in by email', async () => {
     const existing = await registerNew(app, 'Nadia');
     const { email } = (await existing.get('/auth/me')).body;
-    claims = person({ email: email.toUpperCase() });
+    claims = person({ email: email.toUpperCase(), hd: 'example.com' });
     const user = await userOf(await signIn());
     expect(user).toMatchObject({ id: existing.id, displayName: 'Nadia' });
+  });
+
+  it('links a Gmail address, which only Google gives out', async () => {
+    const email = `g${randomUUID().slice(0, 8)}@gmail.com`;
+    const { id } = await app.get(UsersService).findOrCreateByEmail(email);
+    claims = person({ email });
+    expect(await userOf(await signIn())).toMatchObject({ id });
+  });
+
+  it('does not open the account of an address that Google does not manage', async () => {
+    // Google checked this address once; it may belong to someone else by now.
+    const existing = await registerNew(app, 'Nadia');
+    const { email } = (await existing.get('/auth/me')).body;
+    for (const hd of [undefined, 'other.example']) {
+      claims = person({ email, hd });
+      expectRefused(
+        await signIn('?next=/invite/abc'),
+        'http://web.test/signin?error=google_email&next=%2Finvite%2Fabc',
+      );
+    }
+    expect(await db.oAuthAccount.count({ where: { userId: existing.id } })).toBe(0);
   });
 
   it('knows a returning person by their Google account, also after their email changed', async () => {

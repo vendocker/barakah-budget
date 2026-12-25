@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { AuthUserSchema } from '@barakah/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { ConsoleSms } from '../src/sms/console-sms.js';
 import { SmsSender } from '../src/sms/sms-sender.js';
@@ -33,6 +33,10 @@ async function codeFor({ local, e164 }: { local: string; e164: string }): Promis
   if (!code) throw new Error('no code in the SMS');
   return code;
 }
+
+/** Moves the codes of this number a minute into the past. */
+const aMinuteLater = ({ e164 }: { e164: string }) => db.$executeRaw`
+  UPDATE phone_code SET expires_at = expires_at - interval '61 seconds' WHERE phone = ${e164}`;
 
 const wrong = (code: string) => (code === '000000' ? '000001' : '000000');
 const CODE_INVALID = { code: 'code_invalid', message: expect.any(String) };
@@ -67,6 +71,7 @@ describe('phone code', () => {
     const phone = newPhone();
     const first = await verify(phone.local, await codeFor(phone)).expect(200);
     const bangla = phone.local.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)] as string);
+    await aMinuteLater(phone);
     const code = await codeFor({ local: bangla, e164: phone.e164 });
     const again = await verify(phone.e164, code).expect(200);
     expect(again.body.user).toEqual(first.body.user);
@@ -93,6 +98,7 @@ describe('phone code', () => {
     const code = await codeFor(phone);
     for (let i = 0; i < 5; i++) await verify(phone.local, wrong(code)).expect(400);
     expect((await verify(phone.local, code).expect(400)).body).toEqual(CODE_INVALID);
+    await aMinuteLater(phone);
     await verify(phone.local, await codeFor(phone)).expect(200);
   });
 
@@ -100,7 +106,7 @@ describe('phone code', () => {
     const phone = newPhone();
     const code = await codeFor(phone);
     await Promise.all(Array.from({ length: 8 }, () => verify(phone.local, wrong(code))));
-    await verify(phone.local, code).expect(400);
+    expect((await verify(phone.local, code).expect(400)).body).toEqual(CODE_INVALID);
   });
 
   it('works once', async () => {
@@ -110,13 +116,14 @@ describe('phone code', () => {
     expect((await verify(phone.local, code).expect(400)).body).toEqual(CODE_INVALID);
   });
 
-  it('a second code replaces the first', async () => {
+  it('an SMS that comes late still works after a second code was asked for', async () => {
     const phone = newPhone();
     const first = await codeFor(phone);
-    let second = await codeFor(phone);
-    if (second === first) second = await codeFor(phone);
-    await verify(phone.local, first).expect(400);
-    await verify(phone.local, second).expect(200);
+    await aMinuteLater(phone);
+    const second = await codeFor(phone);
+    await verify(phone.local, first).expect(200);
+    // Signed in: the other one is of no use to anyone any more.
+    await verify(phone.local, second).expect(400);
   });
 
   it('expires after ten minutes', async () => {
@@ -130,11 +137,46 @@ describe('phone code', () => {
     expect((await verify(phone.local, code).expect(400)).body).toEqual(CODE_INVALID);
   });
 
+  it('gives no more guesses when several codes are out', async () => {
+    const phone = newPhone();
+    const first = await codeFor(phone);
+    for (let i = 0; i < 5; i++) await verify(phone.local, wrong(first));
+    await aMinuteLater(phone);
+    await codeFor(phone);
+    await verify(phone.local, first).expect(400);
+  });
+
+  it('sends one code a minute to a number, however it is asked for', async () => {
+    const phone = newPhone();
+    const all = await Promise.all(Array.from({ length: 4 }, () => send(phone.local)));
+    expect(all.map((r) => r.status).sort()).toEqual([204, 429, 429, 429]);
+    expect(all.find((r) => r.status === 429)?.body).toEqual({
+      code: 'code_just_sent',
+      message: expect.any(String),
+    });
+    await aMinuteLater(phone);
+    await send(phone.local).expect(204);
+    await send(newPhone().local).expect(204);
+  });
+
   it('sends at most five codes to a number in ten minutes', async () => {
     const phone = newPhone();
-    for (let i = 0; i < 5; i++) await send(phone.local).expect(204);
-    await send(phone.local).expect(429);
-    await send(newPhone().local).expect(204);
+    for (let i = 0; i < 5; i++) {
+      await send(phone.local).expect(204);
+      await aMinuteLater(phone);
+    }
+    expect((await send(phone.local).expect(429)).body.code).toBe('too_many_codes');
+  });
+
+  it('does not count a code that could not be sent', async () => {
+    const phone = newPhone();
+    const down = vi.spyOn(sms, 'send').mockRejectedValue(new Error('provider down'));
+    try {
+      await send(phone.local).expect(500);
+    } finally {
+      down.mockRestore();
+    }
+    await send(phone.local).expect(204);
   });
 
   it('stores a hash, not the code, and makes next safe', async () => {
@@ -156,4 +198,55 @@ it('does not exist when people sign in by email', async () => {
   } finally {
     await email.close();
   }
+});
+
+describe('what SMS can cost', () => {
+  it('stops for the day at the limit of the server', async () => {
+    const sentToday = await db.phoneCode.count();
+    const limited = await createTestApp({
+      AUTH_MODE: 'phone',
+      SMS_DAILY_LIMIT: String(sentToday + 2),
+    });
+    try {
+      const ask = () =>
+        request(limited.getHttpServer())
+          .post('/api/auth/phone/send')
+          .send({ phone: newPhone().local });
+      const all = await Promise.all(Array.from({ length: 4 }, ask));
+      expect(all.map((r) => r.status).sort()).toEqual([204, 204, 503, 503]);
+      expect(all.find((r) => r.status === 503)?.body.code).toBe('sms_limit_reached');
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('keeps a code for a day, so that it counts, but not longer', async () => {
+    const [old, recent] = [newPhone(), newPhone()];
+    await send(old.local).expect(204);
+    await send(recent.local).expect(204);
+    await db.$executeRaw`
+      UPDATE phone_code SET expires_at = now() - interval '25 hours' WHERE phone = ${old.e164}`;
+    await db.$executeRaw`
+      UPDATE phone_code SET expires_at = now() - interval '5 hours' WHERE phone = ${recent.e164}`;
+    await send(newPhone().local).expect(204);
+    expect(await db.phoneCode.count({ where: { phone: old.e164 } })).toBe(0);
+    expect(await db.phoneCode.count({ where: { phone: recent.e164 } })).toBe(1);
+  });
+
+  it('stops one address from asking for code after code', async () => {
+    const own = await createTestApp({ AUTH_MODE: 'phone' });
+    try {
+      const ask = () =>
+        request(own.getHttpServer()).post('/api/auth/phone/send').send({ phone: 'x' });
+      for (let i = 0; i < 100; i++) expect((await ask()).status).toBe(400);
+      expect((await ask()).status).toBe(429);
+      // Signing in with a code that did arrive is still possible.
+      await request(own.getHttpServer())
+        .post('/api/auth/phone/verify')
+        .send({ phone: newPhone().local, code: '123456' })
+        .expect(400);
+    } finally {
+      await own.close();
+    }
+  });
 });

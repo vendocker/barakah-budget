@@ -20,8 +20,22 @@ const ClaimsSchema = z.object({
   email: EmailSchema,
   email_verified: z.literal(true),
   name: z.string().optional(),
+  /** The organisation whose Google Workspace the account belongs to. */
+  hd: z.string().optional(),
 });
 type Claims = z.infer<typeof ClaimsSchema>;
+
+/** The address belongs to someone who signs in another way, and Google cannot vouch for it. */
+export class GoogleEmailTakenError extends Error {}
+
+/**
+ * Whether Google itself runs the mailbox. Any other address it checked only once, when the Google
+ * account was made; whoever has the address now may be someone else.
+ */
+const managesMailbox = ({ email, hd }: Claims): boolean => {
+  const domain = email.slice(email.lastIndexOf('@') + 1);
+  return domain === 'gmail.com' || domain === hd?.toLowerCase();
+};
 
 /** Google's OAuth code flow. */
 @Injectable()
@@ -60,6 +74,12 @@ export class GoogleService {
     });
     if (linked) return linked.user;
 
+    if (
+      !managesMailbox(claims) &&
+      (await this.prisma.user.count({ where: { email: claims.email } })) > 0
+    ) {
+      throw new GoogleEmailTakenError('The address has an account, and Google does not manage it');
+    }
     const user = await this.users.findOrCreateByEmail(claims.email, claims.name, locale);
     await this.prisma.oAuthAccount.upsert({
       where: { provider_subject: account },
