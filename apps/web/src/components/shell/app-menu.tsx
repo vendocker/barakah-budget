@@ -4,7 +4,7 @@ import type { AuthUser, LedgerSummary } from '@barakah/shared';
 import { useI18n } from '@barakah/ui/i18n/client';
 import type { Locale } from '@barakah/ui/i18n/config';
 import { cn } from '@barakah/ui/lib/utils';
-import { Globe, LogOut, Menu, Moon, Shield, Sun, Users } from 'lucide-react';
+import { Bell, Globe, LogOut, Menu, Moon, Shield, Sun, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
@@ -158,6 +158,7 @@ function Drawer({
 
           <Caption>{t.shell.settings}</Caption>
           <MembersLink />
+          <RemindersLink />
           <div className={menuRow}>
             <Globe aria-hidden="true" className="text-muted-foreground" />
             {t.ledger.language}
@@ -242,6 +243,20 @@ export function MembersLink() {
     >
       <Users aria-hidden="true" className="text-muted-foreground" />
       {t.ledger.settings}
+    </Link>
+  );
+}
+
+export function RemindersLink() {
+  const { t } = useI18n();
+  return (
+    <Link
+      href="/settings/reminders"
+      data-slot="button"
+      className={cn(menuRow, 'hover:text-foreground')}
+    >
+      <Bell aria-hidden="true" className="text-muted-foreground" />
+      {t.ledger.reminders}
     </Link>
   );
 }

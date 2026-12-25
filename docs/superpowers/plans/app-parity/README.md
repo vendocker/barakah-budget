@@ -20,10 +20,10 @@ seems to say otherwise:
 | 07   | `Khadizasriti`  | 05                   | 06          | Reuses 06's classify sheet and verdicts                        |
 | 08   | `KhalidHasan03` | 04, 05               | 07          | Seeds sectors in 04's household; average spending reads 07     |
 | 09   | `KhalidHasan03` | 08                   | 08          | Allocates to 08's sectors                                      |
-| 10   | `mmhriad`       | 07                   | 07          | The job reads expenses and plan items                          |
+| 10   | `KhalidHasan03` | 07                   | 07          | The job reads expenses and plan items                          |
 | 11   | `Khadizasriti`  | 07                   | 10          | Extends 10's `sw.js`: do Task 1 first, Task 2 last             |
 | 12   | `KhalidHasan03` | 09, 10, 11           | 09, 10, 11  | Copies into the finished schema                                |
-| 13   | `mmhriad`       | 12 and the cutover   | 12          | First improvement after the move                               |
+| 13   | `KhalidHasan03` | 12 and the cutover   | 12          | First improvement after the move                               |
 
 `Khadizasriti` does the domain split (issue #14) and the landing page (#16) before 07.
 

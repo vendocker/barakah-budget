@@ -10,6 +10,7 @@ import { MonthsModule } from './months/months.module.js';
 import { PlanModule } from './plan/plan.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 import { SavingsModule } from './savings/savings.module.js';
 
 @Module({})
@@ -28,6 +29,7 @@ export class AppModule {
         ExpensesModule,
         SavingsModule,
         ProfileModule,
+        RemindersModule,
         HealthModule,
       ],
     };

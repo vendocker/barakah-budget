@@ -38,6 +38,8 @@ Each app validates its environment at startup and refuses to start with a list o
 | `SMS_PROVIDER`                                           | Phone mode: `console` (codes go to the log, refused in production) or `twilio`            |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed with `SMS_PROVIDER=twilio`                                                         |
 | `SMS_DAILY_LIMIT`                                        | The most codes this server sends in 24 hours (default 500), because every SMS costs money |
+| `REMINDERS_ENABLED`                                      | `true` sends the daily reminders (default `false`), see [Reminders](#reminders)           |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (optional); set all three or none                                      |
 
 **Web** (`apps/web/.env.example`)
 
@@ -63,6 +65,14 @@ There are no passwords. People sign in with an emailed link, or with a code by S
 - **Email link:** works out of the box in development; open the mail in Mailpit (http://localhost:8025).
 - **Phone code:** set `AUTH_MODE=phone` in `apps/api/.env` and `apps/web/.env.local`. With `SMS_PROVIDER=console` the code appears in the API's log.
 - **Google:** see [self-hosting.md](self-hosting.md#sign-in-with-google-optional). For development the redirect URI is `http://localhost:4000/api/auth/google/callback`.
+
+### Reminders
+
+The API itself sends the daily reminders: every five minutes it looks for people whose reminder time has passed and who were not reminded that day. There is no cron job to set up, and with several API containers each person still gets one.
+
+- **`REMINDERS_ENABLED`** is `true` in production. Leave it `false` on a server with a copy of real accounts, such as staging during a migration rehearsal: it would remind real people.
+- **Email** uses `SMTP_URL`. **Push** needs a pair of keys, made once with `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is where a push service can reach you (`mailto:you@example.com`). Without them the app does not offer push. Keep the keys: with new ones everybody has to turn push off and on again.
+- **In development,** set all four in `apps/api/.env`, choose the next five minutes on `/settings/reminders`, and read the mail in Mailpit. Push works on `localhost` in Chrome.
 
 ### Build once, run anywhere
 

@@ -450,6 +450,26 @@ export const en = {
     googleEmailTaken: 'This email already has an account. Sign in the way you did before.',
     linkInvalid: 'This link no longer works. Ask for a new sign-in link.',
   },
+  reminders: {
+    title: 'Reminders',
+    intro:
+      'Once a day, at the time you choose, you get one short message. It never contains any amounts.',
+    enabled: 'Remind me every day',
+    time: 'Time',
+    timezone: 'Time zone',
+    where: 'Where you get it',
+    email: 'By email',
+    push: 'Notifications on this phone or browser',
+    pushOn: 'On',
+    blocker: {
+      iosInstall:
+        'On iPhone, first add the app to your Home Screen (Share, then Add to Home Screen), then open it from there.',
+      unsupported: "This browser can't show notifications.",
+    },
+    pushFailed: "Couldn't turn notifications on. Check that you allowed them, then try again.",
+    saved: 'Saved.',
+    save: 'Save',
+  },
   privacy: {
     title: 'Privacy',
     intro: 'Your money records belong to your family. Here is, in plain words, who can see what.',

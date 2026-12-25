@@ -36,6 +36,38 @@ describe('loadApiEnv', () => {
   });
 });
 
+describe('reminders', () => {
+  const vapid = {
+    VAPID_PUBLIC_KEY: 'public',
+    VAPID_PRIVATE_KEY: 'private',
+    VAPID_SUBJECT: 'mailto:owner@b.example',
+  };
+
+  test('are not sent unless the server is told to', () => {
+    expect(loadApiEnv(valid).REMINDERS_ENABLED).toBe(false);
+    expect(loadApiEnv({ ...valid, REMINDERS_ENABLED: '' }).REMINDERS_ENABLED).toBe(false);
+    expect(loadApiEnv({ ...valid, REMINDERS_ENABLED: 'false' }).REMINDERS_ENABLED).toBe(false);
+    expect(loadApiEnv({ ...valid, REMINDERS_ENABLED: 'true' }).REMINDERS_ENABLED).toBe(true);
+    expect(refused({ ...valid, REMINDERS_ENABLED: 'yes' })).toEqual(['REMINDERS_ENABLED']);
+  });
+
+  test('push needs all three VAPID variables or none', () => {
+    expect(refused({ ...valid, ...vapid })).toEqual([]);
+    expect(refused({ ...valid, VAPID_PUBLIC_KEY: 'public' })).toEqual([
+      'VAPID_PRIVATE_KEY',
+      'VAPID_SUBJECT',
+    ]);
+    expect(refused({ ...valid, ...vapid, VAPID_PUBLIC_KEY: '' })).toEqual(['VAPID_PUBLIC_KEY']);
+  });
+
+  test('the VAPID subject is an address push services can write to', () => {
+    expect(refused({ ...valid, ...vapid, VAPID_SUBJECT: 'owner@b.example' })).toEqual([
+      'VAPID_SUBJECT',
+    ]);
+    expect(refused({ ...valid, ...vapid, VAPID_SUBJECT: 'https://b.example' })).toEqual([]);
+  });
+});
+
 describe('sign-in settings', () => {
   test('sign in by email link unless told otherwise, without Google', () => {
     const env = loadApiEnv(valid);
