@@ -109,3 +109,76 @@ test.each(['Caddyfile', 'Caddyfile.server'])(
     expect(caddy).toContain('Strict-Transport-Security');
   },
 );
+
+describe('compose.coolify.yml', () => {
+  const text = read('compose.coolify.yml');
+  const coolify = parse(text);
+  const services = Object.entries(coolify.services);
+  const gateway = coolify.services.gateway.command.join('\n');
+
+  test('runs the server services behind one gateway', () => {
+    expect(Object.keys(coolify.services).sort()).toEqual(
+      ['api', 'db', 'docs', 'gateway', 'migrate', 'site', 'web'].sort(),
+    );
+  });
+
+  test('publishes no port and names no network or container: other apps share the server', () => {
+    for (const [name, svc] of services) {
+      expect(svc.ports, name).toBeUndefined();
+      expect(svc.networks, name).toBeUndefined();
+      expect(svc.container_name, name).toBeUndefined();
+    }
+    expect(coolify.networks).toBeUndefined();
+  });
+
+  test('every service has a memory limit, 2 GB together at most', () => {
+    const limits = services.map(([, svc]) => Number(/^(\d+)m$/.exec(svc.mem_limit)?.[1]));
+    expect(limits.filter((n) => !(n > 0))).toEqual([]);
+    expect(limits.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(2048);
+  });
+
+  test('the migration runs once, before the api, and does not count as a stopped service', () => {
+    expect(coolify.services.migrate.command).toEqual(['migrate']);
+    expect(coolify.services.migrate.restart).toBe('no');
+    expect(coolify.services.migrate.exclude_from_hc).toBe(true);
+    expect(coolify.services.api.depends_on.migrate.condition).toBe(
+      'service_completed_successfully',
+    );
+  });
+
+  test('the app services get the same settings as on our own server', () => {
+    const own = (name) => ({
+      ...selfhost.services[name]?.environment,
+      ...server.services[name]?.environment,
+    });
+    for (const name of ['api', 'web', 'site', 'docs', 'migrate']) {
+      const keys = (env) => Object.keys(env).filter((k) => k !== '<<');
+      expect(keys(coolify.services[name].environment), name).toEqual(
+        expect.arrayContaining(keys(own(name))),
+      );
+    }
+  });
+
+  test('the gateway sends the headers and routes of Caddyfile.server', () => {
+    const lines = (s) => s.split('\n').map((l) => l.trim());
+    const wanted = lines(read('Caddyfile.server')).filter((l) =>
+      /^(\?|handle|reverse_proxy|encode)/.test(l),
+    );
+    expect(wanted.length).toBeGreaterThan(8);
+    expect(lines(gateway)).toEqual(expect.arrayContaining(wanted));
+    expect(gateway.match(/^:8\d \{\n\s*import security$/gm)).toHaveLength(3);
+  });
+
+  test("the gateway passes on the visitor's address, which the sign-in limits count by", () => {
+    expect(gateway).toContain('trusted_proxies static private_ranges');
+  });
+
+  test('the gateway has no $: Coolify and compose would replace it', () => {
+    expect(gateway).not.toContain('$');
+  });
+
+  test('every variable is explained in the runbook', () => {
+    const runbook = readFileSync(path.join(deploy, '../docs/runbooks/coolify.md'), 'utf8');
+    expect([...referencedVars(text)].filter((v) => !runbook.includes(`\`${v}\``))).toEqual([]);
+  });
+});
