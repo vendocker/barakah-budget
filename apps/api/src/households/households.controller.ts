@@ -8,6 +8,8 @@ import {
   CreateHouseholdRequestSchema,
   type CreateInviteRequest,
   CreateInviteRequestSchema,
+  type LeaveHouseholdRequest,
+  LeaveHouseholdRequestSchema,
   type Member,
 } from '@barakah/shared';
 import {
@@ -84,7 +86,11 @@ export class HouseholdsController {
 
   @Post('households/:id/leave')
   @HttpCode(204)
-  leave(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: string): Promise<void> {
-    return this.households.leave(user.id, id);
+  leave(
+    @CurrentUser() user: AuthUser,
+    @Param('id', IdPipe) id: string,
+    @Body(new ZodValidationPipe(LeaveHouseholdRequestSchema)) body: LeaveHouseholdRequest,
+  ): Promise<void> {
+    return this.households.leave(user.id, id, body.deleteIfLast);
   }
 }

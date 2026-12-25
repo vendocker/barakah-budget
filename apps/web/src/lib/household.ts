@@ -12,7 +12,13 @@ export function onboardedCookieString({ secure }: { secure: boolean }): string {
 
 export type HouseholdErrorKey = Extract<
   keyof Dictionary['errors'],
-  'generic' | 'alreadyPartner' | 'nameRequired' | 'invalidInvite' | 'lastPartner' | 'notOwner'
+  | 'generic'
+  | 'alreadyPartner'
+  | 'nameRequired'
+  | 'invalidInvite'
+  | 'lastPartner'
+  | 'lastMember'
+  | 'notOwner'
 >;
 
 const KEYS = new Map<string, HouseholdErrorKey>([
@@ -21,6 +27,7 @@ const KEYS = new Map<string, HouseholdErrorKey>([
   ['name_required', 'nameRequired'],
   ['invalid_invite', 'invalidInvite'],
   ['last_partner', 'lastPartner'],
+  ['last_member', 'lastMember'],
   ['not_owner', 'notOwner'],
 ]);
 

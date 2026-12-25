@@ -24,6 +24,15 @@ export type CreatedInvite = z.infer<typeof CreatedInviteSchema>;
 export const AcceptedInviteSchema = z.object({ householdId: z.uuid() });
 export type AcceptedInvite = z.infer<typeof AcceptedInviteSchema>;
 
+/**
+ * Body of POST /households/:id/leave. The last member's leaving deletes the household and its
+ * budget, so without `deleteIfLast` it answers `last_member` and changes nothing.
+ */
+export const LeaveHouseholdRequestSchema = z
+  .object({ deleteIfLast: z.boolean().default(false) })
+  .prefault({});
+export type LeaveHouseholdRequest = z.infer<typeof LeaveHouseholdRequestSchema>;
+
 export const MemberSchema = z.object({
   userId: z.uuid(),
   displayName: z.string(),
