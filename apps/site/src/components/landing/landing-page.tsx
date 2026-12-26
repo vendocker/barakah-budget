@@ -337,8 +337,8 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     saved: bn ? 'জমা' : 'Saved',
     categories: bn ? 'জরুরি ৬৮% · প্রয়োজনীয় ২৪% · শখের ৮%' : 'Essential 68% · Needed 24% · Wants 8%',
     phone: bn
-      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, ইনস্টল করতে হয় না'
-      : 'Sample view. Works in the browser of your phone, tablet or computer. Nothing to install.',
+      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, Play Store থেকে ডাউনলোড না করেই ইনস্টল করা যায়'
+      : 'Sample view. Works in the browser on your phone, tablet or computer and installs without needing the Play Store.',
     openSource: bn ? 'ওপেন সোর্স, নিজের সার্ভারে ফ্রি' : 'Open source, free to self-host',
     openSourceBody: bn
       ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, হিসাব থাকে আপনার সার্ভারে।'

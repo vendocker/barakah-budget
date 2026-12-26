@@ -26,6 +26,10 @@ beforeEach(() => {
   clients.matchAll.mockResolvedValue([]);
 });
 
+it('keeps the development worker push-only', () => {
+  expect(Object.keys(handlers).sort()).toEqual(['notificationclick', 'push']);
+});
+
 describe('push', () => {
   it('shows the reminder', async () => {
     const data = { title: 'বারাকাহ বাজেট', body: 'আজ', url: '/' };
