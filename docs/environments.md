@@ -83,7 +83,7 @@ The API itself sends the daily reminders: every five minutes it looks for people
 - the classical names of the tiers (daruriyyat, hajiyyat, tahsiniyyat);
 - the Sunnah template on the Savings tab.
 
-It does not hide the four questions, the three tiers, the app's own afford-twice rule or the study behind the emergency fund. A split somebody already took from the template stays as it is.
+It does not hide the four questions, the three tiers, the app's own afford-twice rule or the study behind the emergency fund. A split somebody already took from the template stays as it is. When you turn the flag off without a new version, a page a phone kept for offline use still shows the old content until it is opened online again.
 
 ### Build once, run anywhere
 

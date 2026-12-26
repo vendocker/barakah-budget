@@ -486,6 +486,12 @@ describe('without reviewed religious content', () => {
     expect(button('টাকা তুলুন')).toBeTruthy();
   });
 
+  it('keeps the study behind the emergency fund', async () => {
+    setup({ religious: false, averageMinor: 2_000_000 });
+    await press('জরুরি তহবিলের উৎস');
+    expect(screen.getByText(SAVINGS_SOURCES.emergencyFund.citation)).toBeTruthy();
+  });
+
   it('leaves a viewer no empty row of actions', () => {
     setup({ religious: false, canWrite: false });
     expect(screen.queryAllByRole('button')).toEqual([]);

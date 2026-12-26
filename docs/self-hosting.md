@@ -59,6 +59,10 @@ npx web-push generate-vapid-keys
 
 Put them into `.env` as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, set `VAPID_SUBJECT` to your address (`mailto:you@example.com`), and run `docker compose -f compose.selfhost.yml up -d`. Set all three or none. Do not change the keys later: everybody would have to turn notifications off and on again.
 
+## Religious content
+
+The Qur'an, Hadith and scholars' sources and the Sunnah template are hidden until a qualified scholar has reviewed them: [Religious content](environments.md#religious-content).
+
 ## Upgrade
 
 ```bash

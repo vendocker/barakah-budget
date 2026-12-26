@@ -44,7 +44,6 @@ async function setup({
   render(
     <I18nProvider locale="bn">
       <ReligiousContentProvider enabled={religious}>
-        {' '}
         <ClassifySheet
           ledgerId="L1"
           name={name}

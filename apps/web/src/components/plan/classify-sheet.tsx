@@ -471,7 +471,10 @@ function TierCard({ tier, focus }: { tier: Tier; focus: boolean }) {
     <>
       <span className="text-xl font-semibold text-heading">{t.classify.tier[tier]}</span>
       {religious && (
-        <span className="text-sm text-muted-foreground"> {t.classify.tierClassical[tier]}</span>
+        <>
+          {' '}
+          <span className="text-sm text-muted-foreground">{t.classify.tierClassical[tier]}</span>
+        </>
       )}
     </>
   );
