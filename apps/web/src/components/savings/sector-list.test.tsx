@@ -14,6 +14,7 @@ import {
   withdrawMoney,
 } from '../../lib/savings-actions';
 import { mockDialogs } from '../../test/dialogs';
+import { ReligiousContentProvider } from '../religious-content';
 import { SectorList } from './sector-list';
 
 // Ports dev-taki's SavingsPage.test.tsx.
@@ -58,18 +59,21 @@ interface Props {
   sectors?: Sector[];
   locale?: 'bn' | 'en';
   averageMinor?: number | null;
+  religious?: boolean;
 }
 function setup(props: Props = {}) {
-  const page = ({ locale = 'bn', ...p }: Props) => (
+  const page = ({ locale = 'bn', religious = true, ...p }: Props) => (
     <I18nProvider locale={locale}>
-      <SectorList
-        ledgerId="L"
-        month="2026-11-01"
-        canWrite
-        sectors={defaults}
-        averageMinor={null}
-        {...p}
-      />
+      <ReligiousContentProvider enabled={religious}>
+        <SectorList
+          ledgerId="L"
+          month="2026-11-01"
+          canWrite
+          sectors={defaults}
+          averageMinor={null}
+          {...p}
+        />
+      </ReligiousContentProvider>
     </I18nProvider>
   );
   const { rerender } = render(page(props));
@@ -473,4 +477,24 @@ it('drops an unsaved draft when the month or the ledger changes', async () => {
   await fill('পরিমাণ', '5');
   show({ month: '2026-12-01' });
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+describe('without reviewed religious content', () => {
+  it('has no Sunnah template, and keeps the other actions', () => {
+    setup({ religious: false });
+    expect(screen.queryByRole('button', { name: 'সুন্নাহ টেমপ্লেট' })).toBeNull();
+    expect(button('টাকা তুলুন')).toBeTruthy();
+  });
+
+  it('keeps the study behind the emergency fund', async () => {
+    setup({ religious: false, averageMinor: 2_000_000 });
+    await press('জরুরি তহবিলের উৎস');
+    expect(screen.getByText(SAVINGS_SOURCES.emergencyFund.citation)).toBeTruthy();
+  });
+
+  it('leaves a viewer no empty row of actions', () => {
+    setup({ religious: false, canWrite: false });
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(document.querySelector('div.flex:empty')).toBeNull();
+  });
 });

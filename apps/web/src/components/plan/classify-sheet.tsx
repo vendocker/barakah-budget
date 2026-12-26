@@ -26,6 +26,7 @@ import type { SaveResult } from '../../lib/ledger-change';
 import { formatQuantity } from '../../lib/plan-draft';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
 import { FormError } from '../auth/parts';
+import { useReligiousContent } from '../religious-content';
 import { control } from '../shell/styles';
 import { useSource } from './sources-sheet';
 
@@ -464,11 +465,17 @@ function VerdictStep({
 
 function TierCard({ tier, focus }: { tier: Tier; focus: boolean }) {
   const { t } = useI18n();
+  const religious = useReligiousContent();
   const { button, source } = useSource(TIER_SOURCE[tier], t.classify.tierSource);
   const text = (
     <>
-      <span className="text-xl font-semibold text-heading">{t.classify.tier[tier]}</span>{' '}
-      <span className="text-sm text-muted-foreground">{t.classify.tierClassical[tier]}</span>
+      <span className="text-xl font-semibold text-heading">{t.classify.tier[tier]}</span>
+      {religious && (
+        <>
+          {' '}
+          <span className="text-sm text-muted-foreground">{t.classify.tierClassical[tier]}</span>
+        </>
+      )}
     </>
   );
   return (

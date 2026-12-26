@@ -1,6 +1,7 @@
 import { getI18n } from '@barakah/ui/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { loadWebEnv } from '../../config/env';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -10,11 +11,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PrivacyPage() {
   const { t } = await getI18n();
   const p = t.privacy;
+  const ruling = loadWebEnv().RELIGIOUS_CONTENT_ENABLED ? p.ruling : p.rulingWithoutSources;
   const sections = [
     { title: p.personalTitle, body: [p.personal] },
     { title: p.operatorTitle, body: [p.operator1, p.operator2, p.noEncryption] },
     { title: p.dataTitle, body: [p.data] },
-    { title: p.rulingTitle, body: [p.ruling] },
+    { title: p.rulingTitle, body: [ruling] },
     { title: p.deleteTitle, body: [p.delete] },
   ];
   return (
