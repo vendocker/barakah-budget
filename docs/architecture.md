@@ -42,6 +42,48 @@ Server Caddy routes the site, app/API and documentation hosts to `apps/site`, `a
 
 Tooling: pnpm workspaces + Turborepo (cached `lint`, `typecheck`, `test`, `build`), Vitest everywhere, ESLint + Prettier, lefthook pre-commit.
 
+## Web app offline and PWA
+
+The web app registers one root-scoped worker, `/sw.js`, in production. Next rewrites that URL to
+`/_next/static/sw.js`; `apps/web/scripts/build-sw.mjs` writes the generated worker to
+`apps/web/.next/static/sw.js`, and the web image copies `.next/static` into
+`/app/apps/web/.next/static`. The `/sw.js` response uses `Cache-Control: no-cache`, so browsers can
+check for a new worker. Development does not register it. The worker calls `skipWaiting()` during
+install and `clients.claim()` during activation, then removes caches belonging to older builds.
+
+Cache names contain the Next build ID: `barakah-static-<buildId>` and `barakah-pages-<buildId>`.
+Installation precaches the public `/offline` shell and files present under `.next/static` (excluding
+the generated `sw.js` itself). Runtime strategies are:
+
+| Request                             | Strategy                                                                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App navigations                     | Network first; successful, non-redirected 200 pages are cached only after session verification. On a network failure, a verified page may be served with its cached timestamp. |
+| `/_next/static/*`                   | Cache first; missing chunks fall back to the network.                                                                                                                          |
+| Same-origin icons, fonts and images | Stale while revalidating.                                                                                                                                                      |
+| Everything else                     | Network only.                                                                                                                                                                  |
+
+The worker never caches non-GET requests, other origins, `/api/*`, `/pwa/session`, `/auth/*`,
+`/invite/*`, `/signin`, `/login`, Next.js RSC requests (`?_rsc=...`) or unlisted request types.
+Successful static responses must be HTTP 200 and not redirected.
+
+Before private page caching is enabled, the worker calls `/pwa/session` with same-origin credentials
+and `cache: 'no-store'`; it requires HTTP 204 and clears old page caches before enabling the
+verified session. Sign-out sends `clear-caches` and waits for deletion acknowledgement. Navigating
+to sign-in or receiving a redirect to sign-in also invalidates page caches. Cache writes and reads
+recheck the session and cache epoch around asynchronous work so a sign-out cannot expose a page read
+that was already in flight.
+
+Private cached pages are available only while the current worker instance has verified the
+session. After an offline worker restart, the worker cannot verify the session, so it blocks private
+cached pages and returns the precached public `/offline` shell instead. Offline writes are not
+queued. The timestamp indicator is rendered by the client after hydration from a worker message;
+the worker does not rewrite cached HTML.
+
+For a faulty deployed worker, use the standalone worker and deployment steps in
+[the PWA worker recovery runbook](runbooks/pwa-worker-recovery.md). Replacing `public/sw.js` in a
+running deployment is insufficient because production serves the generated
+`apps/web/.next/static/sw.js` through the `/sw.js` rewrite.
+
 ## Key rules
 
 - **Only the API touches the database.** Access rules, migrations and e2e tests live in one place.
