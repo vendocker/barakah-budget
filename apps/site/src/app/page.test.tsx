@@ -15,6 +15,20 @@ const page = async (locale: 'bn' | 'en') =>
   renderToStaticMarkup(<I18nProvider locale={locale}>{await HomePage()}</I18nProvider>);
 
 describe('landing page', () => {
+  it.each([
+    ['bn', 'Play Store থেকে ডাউনলোড না করেই ইনস্টল করা যায়'],
+    ['en', 'installs without needing the Play Store'],
+  ] as const)(
+    'explains Play Store-free installation in the phone caption (%s)',
+    async (locale, copy) => {
+      const html = await page(locale);
+      const caption = html.match(/<p class="landing-phone-caption">([\s\S]*?)<\/p>/)?.[1];
+
+      expect(caption).toContain(copy);
+      expect(caption).not.toMatch(/coming soon|শিগগিরই আসছে/i);
+    },
+  );
+
   it('distinguishes the Bangla Cloud plan from the hosting option', async () => {
     const html = await page('bn');
     expect(html).toContain('<h3>ক্লাউড</h3>');

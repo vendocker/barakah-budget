@@ -9,6 +9,7 @@ import { I18nProvider } from '@barakah/ui/i18n/client';
 import { loadWebEnv } from '../config/env';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
 import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
+import { RegisterSw } from '../components/pwa/register-sw';
 import '@barakah/ui/styles/tokens.css';
 import '@barakah/ui/styles/base.css';
 import './globals.css';
@@ -30,6 +31,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: 'Barakah Budget', template: '%s · Barakah Budget' },
     description: t.meta.description,
     applicationName: 'Barakah Budget',
+    appleWebApp: {
+      capable: true,
+      title: 'বারাকাহ বাজেট',
+      statusBarStyle: 'default',
+    },
+    icons: { apple: '/icons/apple-touch-icon.png' },
     openGraph: {
       type: 'website',
       siteName: 'Barakah Budget',
@@ -62,6 +69,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <RuntimeConfigScript />
       </head>
       <body>
+        <RegisterSw />
         <I18nProvider locale={locale} cookieDomain={loadWebEnv().COOKIE_DOMAIN}>
           {children}
           <LanguageModal initialOpen={askLanguage} />

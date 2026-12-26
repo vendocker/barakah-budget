@@ -119,7 +119,15 @@ export function IncomeForm({
           </button>
         ))}
       </div>
-      {failed && <FormError>{denied ? t.errors.noLongerAllowed : t.income.saveFailed}</FormError>}
+      {failed && (
+        <FormError>
+          {denied
+            ? t.errors.noLongerAllowed
+            : typeof navigator !== 'undefined' && !navigator.onLine
+              ? t.errors.offline
+              : t.income.saveFailed}
+        </FormError>
+      )}
       <div className="grid grid-cols-2 gap-2.5">
         <Button
           variant="outline"

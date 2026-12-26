@@ -9,6 +9,22 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: repoRoot,
   transpilePackages: ['@barakah/shared', '@barakah/ui'],
   poweredByHeader: false,
+  async rewrites() {
+    if (process.env.NODE_ENV !== 'production') return [];
+    return {
+      beforeFiles: [{ source: '/sw.js', destination: '/_next/static/sw.js' }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

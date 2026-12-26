@@ -1,11 +1,13 @@
 import type { LedgerSummary } from '@barakah/shared';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { browserApi } from '../../lib/browser-api';
+import { clearPageCaches } from '../../lib/clear-page-caches';
 import { unsubscribePush } from '../../lib/push';
 import { selectHousehold } from '../../lib/select-household';
 import { ledgerTarget, saveLocale, signOut } from './menu-actions';
 
 vi.mock('../../lib/browser-api', () => ({ browserApi: vi.fn() }));
+vi.mock('../../lib/clear-page-caches', () => ({ clearPageCaches: vi.fn() }));
 vi.mock('../../lib/push', () => ({ unsubscribePush: vi.fn() }));
 vi.mock('../../lib/select-household', () => ({ selectHousehold: vi.fn() }));
 
@@ -20,6 +22,7 @@ const household: LedgerSummary = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(unsubscribePush).mockResolvedValue(undefined);
+  vi.mocked(clearPageCaches).mockResolvedValue(true);
 });
 
 describe('ledgerTarget', () => {
@@ -65,8 +68,44 @@ describe('signing out', () => {
       order.push(path);
       return { ok: true } as never;
     });
+    vi.mocked(clearPageCaches).mockImplementation(async () => {
+      order.push('clear-caches');
+      return true;
+    });
     await signOut();
-    expect(order).toEqual(['unsubscribe', '/auth/logout']);
+    expect(order).toEqual(['unsubscribe', '/auth/logout', 'clear-caches']);
+  });
+
+  test('does not report successful sign-out when the worker cannot confirm cache deletion', async () => {
+    vi.mocked(browserApi).mockResolvedValue({ ok: true } as never);
+    vi.mocked(clearPageCaches).mockResolvedValue(false);
+
+    expect(await signOut()).toBe(false);
+  });
+
+  test('waits for cache invalidation acknowledgement before reporting successful sign-out', async () => {
+    let acknowledge!: (success: boolean) => void;
+    vi.mocked(browserApi).mockResolvedValue({ ok: true } as never);
+    vi.mocked(clearPageCaches).mockReturnValue(
+      new Promise<boolean>((resolve) => (acknowledge = resolve)),
+    );
+    let completed = false;
+    const result = signOut().then((success) => {
+      completed = true;
+      return success;
+    });
+
+    await vi.waitFor(() => expect(clearPageCaches).toHaveBeenCalledOnce());
+    expect(completed).toBe(false);
+    acknowledge(true);
+    await expect(result).resolves.toBe(true);
+  });
+
+  test('does not clear caches when the logout API rejects the request', async () => {
+    vi.mocked(browserApi).mockResolvedValue({ ok: false } as never);
+
+    expect(await signOut()).toBe(false);
+    expect(clearPageCaches).not.toHaveBeenCalled();
   });
 
   test('goes on when that fails', async () => {
