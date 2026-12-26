@@ -1,0 +1,1003 @@
+-- What a live dev-taki project looks like to scripts/migrate-from-supabase.mjs, with invented people.
+-- 1. the least of Supabase that its migrations need
+-- 2. dev-taki's migrations 0001 to 0005 (commit 4b1ed85) as they are, without the pg_cron schedule
+-- 3. the rows
+
+-- 1. Supabase ------------------------------------------------------------------------------
+
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    if not exists (select 1 from pg_roles where rolname = r) then
+      execute format('create role %I nologin', r);
+    end if;
+  end loop;
+end $$;
+
+create schema auth;
+create table auth.users (
+  id uuid primary key,
+  email varchar(255),
+  phone text unique default null,
+  email_confirmed_at timestamptz,
+  phone_confirmed_at timestamptz,
+  raw_user_meta_data jsonb,
+  created_at timestamptz
+);
+create table auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  provider_id text not null,
+  user_id uuid not null references auth.users on delete cascade,
+  identity_data jsonb not null default '{}',
+  provider text not null,
+  unique (provider_id, provider)
+);
+alter table auth.users enable row level security;
+alter table auth.identities enable row level security;
+create function auth.uid() returns uuid language sql stable as
+  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+
+-- 2. dev-taki ------------------------------------------------------------------------------
+
+-- 0001_core.sql
+
+-- Core schema: profiles, households, members, invites, ledgers, and the access helpers
+-- every later table builds its row-level security on.
+
+create table profiles (
+  id uuid primary key references auth.users on delete cascade,
+  display_name text not null,
+  locale text not null default 'bn',
+  timezone text not null default 'Asia/Dhaka',
+  reminder_time time not null default '21:00',
+  reminders_enabled boolean not null default true,
+  reminder_email boolean not null default true,
+  reminder_push boolean not null default false
+);
+
+create table households (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  owner_id uuid not null references profiles
+);
+
+create table household_members (
+  household_id uuid not null references households on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  role text not null check (role in ('partner', 'viewer')),
+  primary key (household_id, user_id)
+);
+-- A user is a partner in at most one household; viewer memberships do not count.
+create unique index one_partner_household on household_members (user_id) where role = 'partner';
+
+create table household_invites (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households on delete cascade,
+  role text not null check (role in ('partner', 'viewer')),
+  token text not null unique,
+  expires_at timestamptz not null,
+  accepted_by uuid references profiles
+);
+
+create table ledgers (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('household', 'personal')),
+  household_id uuid unique references households on delete cascade,
+  owner_id uuid unique references profiles on delete cascade,
+  check ((kind = 'household') = (household_id is not null) and (kind = 'personal') = (owner_id is not null))
+);
+
+-- Access helpers. security definer so policies can consult membership without recursing
+-- into the membership table's own policy; search_path is pinned against hijacking.
+create function is_household_member(h uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from household_members where household_id = h and user_id = auth.uid());
+$$;
+
+create function is_household_owner(h uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from households where id = h and owner_id = auth.uid());
+$$;
+
+create function can_read_ledger(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from ledgers
+    where id = l
+      and case kind
+        when 'personal' then owner_id = auth.uid()
+        else exists (select 1 from household_members m where m.household_id = ledgers.household_id and m.user_id = auth.uid())
+      end
+  );
+$$;
+
+create function can_write_ledger(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from ledgers
+    where id = l
+      and case kind
+        when 'personal' then owner_id = auth.uid()
+        else exists (select 1 from household_members m
+                     where m.household_id = ledgers.household_id and m.user_id = auth.uid() and m.role = 'partner')
+      end
+  );
+$$;
+
+revoke execute on function is_household_member(uuid), is_household_owner(uuid),
+  can_read_ledger(uuid), can_write_ledger(uuid) from public, anon;
+grant execute on function is_household_member(uuid), is_household_owner(uuid),
+  can_read_ledger(uuid), can_write_ledger(uuid) to authenticated;
+
+-- On signup: a profile and the user's private personal ledger.
+create function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, display_name)
+  values (new.id, coalesce(
+    nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
+    nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
+    nullif(split_part(new.email, '@', 1), ''),
+    'User'));
+  insert into ledgers (kind, owner_id) values ('personal', new.id);
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function handle_new_user();
+
+-- Display names for household co-members only; the profiles table itself stays self-only.
+-- Runs with the owner's rights on purpose and filters on auth.uid().
+create view household_member_names as
+  select other.household_id, other.user_id, p.display_name
+  from household_members me
+  join household_members other on other.household_id = me.household_id
+  join profiles p on p.id = other.user_id
+  where me.user_id = auth.uid();
+
+-- Row-level security
+alter table profiles enable row level security;
+alter table households enable row level security;
+alter table household_members enable row level security;
+alter table household_invites enable row level security;
+alter table ledgers enable row level security;
+
+create policy profiles_select_self on profiles for select using (id = auth.uid());
+create policy profiles_update_self on profiles for update using (id = auth.uid()) with check (id = auth.uid());
+create policy households_select_member on households for select using (is_household_member(id));
+create policy members_select_member on household_members for select using (is_household_member(household_id));
+create policy invites_select_owner on household_invites for select using (is_household_owner(household_id));
+create policy ledgers_select on ledgers for select using (can_read_ledger(id));
+
+-- Table privileges are stated here rather than inherited: a project whose default grants differ
+-- from Supabase's (or that later changes them) gets exactly these and nothing more. Row-level
+-- security then narrows each privilege to the rows the policies above allow.
+-- Clients never write the structural tables directly; membership, invites and ledger
+-- creation go through security-definer RPCs added in later migrations.
+revoke all on profiles, households, household_members, household_invites, ledgers, household_member_names
+  from anon, authenticated;
+grant select on profiles, households, household_members, household_invites, ledgers, household_member_names
+  to authenticated;
+-- A profile's id never changes; only these settings do.
+grant update (display_name, locale, timezone, reminder_time, reminders_enabled, reminder_email, reminder_push)
+  on profiles to authenticated;
+
+-- 0002_budget.sql
+
+-- Budget schema: months, income, verdicts, plan items, expenses and transfers.
+-- Every ledger-scoped table reads through can_read_ledger and writes through can_write_ledger.
+
+create table months (
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  saving_goal numeric(12,2) not null default 0 check (saving_goal >= 0),
+  primary key (ledger_id, month)
+);
+
+create table income_lines (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  label text not null,
+  amount numeric(12,2) not null check (amount >= 0),
+  kind text not null check (kind in ('exact', 'average'))
+);
+
+create table verdicts (
+  ledger_id uuid not null references ledgers on delete cascade,
+  item_key text not null,
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  answers jsonb not null default '{}'::jsonb,
+  override_reason text,
+  updated_at timestamptz not null default now(),
+  primary key (ledger_id, item_key)
+);
+
+create table plan_items (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  name text not null,
+  item_key text not null,
+  quantity numeric not null check (quantity > 0),
+  unit_price numeric(12,2) not null check (unit_price >= 0),
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  excess boolean not null default false,
+  created_by uuid default auth.uid(),
+  unique (id, ledger_id)
+);
+
+create table expenses (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  spent_on date not null,
+  name text not null,
+  item_key text not null,
+  amount numeric(12,2) not null check (amount > 0),
+  payment_method text not null check (payment_method in ('cash', 'bkash', 'nagad', 'bank', 'card')),
+  plan_item_id uuid,
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  -- Same-ledger link only: FK checks bypass RLS, so the ledger is part of the key.
+  foreign key (plan_item_id, ledger_id) references plan_items (id, ledger_id) on delete set null (plan_item_id)
+);
+
+create table transfers (
+  id uuid primary key default gen_random_uuid(),
+  from_ledger_id uuid not null references ledgers on delete cascade,
+  to_ledger_id uuid not null references ledgers on delete cascade,
+  amount numeric(12,2) not null check (amount > 0),
+  transferred_on date not null,
+  created_by uuid default auth.uid(),
+  check (from_ledger_id <> to_ledger_id)
+);
+
+create index income_lines_ledger_month on income_lines (ledger_id, month);
+create index plan_items_ledger_month on plan_items (ledger_id, month);
+create index expenses_ledger_spent_on on expenses (ledger_id, spent_on);
+create index transfers_from on transfers (from_ledger_id);
+create index transfers_to on transfers (to_ledger_id);
+
+-- Row-level security
+alter table months enable row level security;
+alter table income_lines enable row level security;
+alter table verdicts enable row level security;
+alter table plan_items enable row level security;
+alter table expenses enable row level security;
+alter table transfers enable row level security;
+
+create policy months_select on months for select using (can_read_ledger(ledger_id));
+create policy months_insert on months for insert with check (can_write_ledger(ledger_id));
+create policy months_update on months for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy months_delete on months for delete using (can_write_ledger(ledger_id));
+
+create policy income_lines_select on income_lines for select using (can_read_ledger(ledger_id));
+create policy income_lines_insert on income_lines for insert with check (can_write_ledger(ledger_id));
+create policy income_lines_update on income_lines for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy income_lines_delete on income_lines for delete using (can_write_ledger(ledger_id));
+
+create policy verdicts_select on verdicts for select using (can_read_ledger(ledger_id));
+create policy verdicts_insert on verdicts for insert with check (can_write_ledger(ledger_id));
+create policy verdicts_update on verdicts for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy verdicts_delete on verdicts for delete using (can_write_ledger(ledger_id));
+
+create policy plan_items_select on plan_items for select using (can_read_ledger(ledger_id));
+create policy plan_items_insert on plan_items for insert with check (can_write_ledger(ledger_id) and created_by = auth.uid());
+create policy plan_items_update on plan_items for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy plan_items_delete on plan_items for delete using (can_write_ledger(ledger_id));
+
+create policy expenses_select on expenses for select using (can_read_ledger(ledger_id));
+create policy expenses_insert on expenses for insert with check (can_write_ledger(ledger_id) and created_by = auth.uid());
+create policy expenses_update on expenses for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy expenses_delete on expenses for delete using (can_write_ledger(ledger_id));
+
+-- A transfer links a personal ledger to a household ledger. Only someone who may write both
+-- sides (the personal owner, who is also a partner) can create or remove one; there is no update.
+create policy transfers_select on transfers for select
+  using (can_read_ledger(from_ledger_id) or can_read_ledger(to_ledger_id));
+create policy transfers_insert on transfers for insert
+  with check (can_write_ledger(from_ledger_id) and can_write_ledger(to_ledger_id) and created_by = auth.uid());
+create policy transfers_delete on transfers for delete
+  using (can_write_ledger(from_ledger_id) and can_write_ledger(to_ledger_id));
+
+-- One row per side of a transfer the caller can read. Runs with the owner's rights on purpose
+-- (the counterpart's profile is not readable by the caller) and so exposes only these columns,
+-- filtered by can_read_ledger on the side being reported. The counterpart name is the display
+-- name of the personal ledger's owner when the other side is personal; when the other side is
+-- the household ledger it is the household's name, and only if the caller can read it.
+create view transfer_view with (security_barrier = true) as
+  select t.id,
+         side.ledger_id,
+         side.direction,
+         case
+           when cl.kind = 'personal' then p.display_name
+           when can_read_ledger(side.counterpart_id) then h.name
+         end as counterpart_name,
+         t.amount,
+         t.transferred_on
+  from transfers t
+  cross join lateral (
+    values
+      (t.from_ledger_id, 'out'::text, t.to_ledger_id),
+      (t.to_ledger_id, 'in'::text, t.from_ledger_id)
+  ) as side(ledger_id, direction, counterpart_id)
+  join ledgers cl on cl.id = side.counterpart_id
+  left join profiles p on p.id = cl.owner_id
+  left join households h on h.id = cl.household_id
+  where can_read_ledger(side.ledger_id);
+
+-- Explicit privileges (see 0001): the budget tables are read and written under the policies above;
+-- a transfer is insert-and-delete only; the view is read-only.
+revoke all on months, income_lines, verdicts, plan_items, expenses, transfers, transfer_view from anon, authenticated;
+grant select, insert, update, delete on months, income_lines, verdicts, plan_items, expenses to authenticated;
+grant select, insert, delete on transfers to authenticated;
+grant select on transfer_view to authenticated;
+
+-- An entry stays in the ledger it was written to: the update policies check only that the writer
+-- may write the new ledger, so without this a partner could move a household row into their own
+-- personal ledger (or the reverse). A trigger rather than column grants, because an upsert names
+-- every column in its SET list, ledger_id included, even when the value does not change.
+create function public.forbid_ledger_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.ledger_id is distinct from old.ledger_id then
+    raise exception 'an entry cannot move to another ledger' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger months_ledger_immutable before update on months
+  for each row execute function public.forbid_ledger_change();
+create trigger income_lines_ledger_immutable before update on income_lines
+  for each row execute function public.forbid_ledger_change();
+create trigger verdicts_ledger_immutable before update on verdicts
+  for each row execute function public.forbid_ledger_change();
+create trigger plan_items_ledger_immutable before update on plan_items
+  for each row execute function public.forbid_ledger_change();
+create trigger expenses_ledger_immutable before update on expenses
+  for each row execute function public.forbid_ledger_change();
+
+-- Opens a month: creates its row, and only when this call created it, copies the latest earlier
+-- month's saving goal and income lines. One function call is one transaction, so a failure leaves
+-- no half-opened month, and a concurrent caller blocks on the unique key until the winner commits
+-- and then reads the copied lines. Does nothing for a caller who cannot write the ledger.
+create function public.ensure_month(p_ledger uuid, p_month date) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare
+  prev_month date;
+  prev_goal numeric(12,2);
+  created int;
+begin
+  if not public.can_write_ledger(p_ledger) then
+    return;
+  end if;
+  select m.month, m.saving_goal into prev_month, prev_goal
+    from public.months m
+    where m.ledger_id = p_ledger and m.month < p_month
+    order by m.month desc limit 1;
+  insert into public.months (ledger_id, month, saving_goal)
+    values (p_ledger, p_month, coalesce(prev_goal, 0))
+    on conflict do nothing;
+  get diagnostics created = row_count;
+  if created = 1 and prev_month is not null then
+    insert into public.income_lines (ledger_id, month, label, amount, kind)
+      select ledger_id, p_month, label, amount, kind
+      from public.income_lines
+      where ledger_id = p_ledger and month = prev_month;
+  end if;
+end;
+$$;
+revoke all on function public.ensure_month(uuid, date) from public, anon;
+grant execute on function public.ensure_month(uuid, date) to authenticated;
+
+-- 0003_household_rpc.sql
+
+-- Household membership RPCs. Clients cannot write the structural tables (0001), so creating a
+-- household, inviting, accepting, removing and leaving all go through these security-definer
+-- functions. Each one derives the caller from auth.uid() and never trusts a user id argument
+-- except as the target of an owner action.
+
+-- Ownership passes to the earliest-joined partner, so membership needs a join time.
+alter table household_members add column joined_at timestamptz not null default now();
+
+create function create_household(p_name text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  h uuid;
+begin
+  if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if nullif(btrim(p_name), '') is null then raise exception 'household name is required' using errcode = '22023'; end if;
+  if exists (select 1 from public.household_members where user_id = uid and role = 'partner') then
+    raise exception 'already a partner in a household' using errcode = '23505';
+  end if;
+  insert into public.households (name, owner_id) values (btrim(p_name), uid) returning id into h;
+  insert into public.household_members (household_id, user_id, role) values (h, uid, 'partner');
+  insert into public.ledgers (kind, household_id) values ('household', h);
+  return h;
+end;
+$$;
+
+create function create_invite(p_household uuid, p_role text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  tok text;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if p_role not in ('partner', 'viewer') then raise exception 'invalid role' using errcode = '22023'; end if;
+  if not exists (select 1 from public.households where id = p_household and owner_id = auth.uid()) then
+    raise exception 'only the household owner can invite' using errcode = '42501';
+  end if;
+  -- 24 random bytes as URL-safe base64 (Postgres has no base64url encoding).
+  tok := translate(encode(extensions.gen_random_bytes(24), 'base64'), '+/=', '-_');
+  insert into public.household_invites (household_id, role, token, expires_at)
+  values (p_household, p_role, tok, now() + interval '7 days');
+  return tok;
+end;
+$$;
+
+create function accept_invite(p_token text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  inv public.household_invites;
+begin
+  if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  -- Lock the invite so two concurrent accepts cannot both succeed.
+  select * into inv from public.household_invites
+  where token = p_token and accepted_by is null and expires_at > now()
+  for update;
+  if not found then raise exception 'invite is invalid, expired or already used' using errcode = 'P0002'; end if;
+  if exists (select 1 from public.household_members where household_id = inv.household_id and user_id = uid) then
+    raise exception 'already a member of this household' using errcode = '23505';
+  end if;
+  if inv.role = 'partner' and exists (select 1 from public.household_members where user_id = uid and role = 'partner') then
+    raise exception 'already a partner in a household' using errcode = '23505';
+  end if;
+  insert into public.household_members (household_id, user_id, role) values (inv.household_id, uid, inv.role);
+  update public.household_invites set accepted_by = uid where id = inv.id;
+  return inv.household_id;
+end;
+$$;
+
+create function remove_member(p_household uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not exists (select 1 from public.households where id = p_household and owner_id = auth.uid()) then
+    raise exception 'only the household owner can remove members' using errcode = '42501';
+  end if;
+  if p_user = auth.uid() then raise exception 'the owner cannot remove themselves; leave instead' using errcode = '22023'; end if;
+  delete from public.household_members where household_id = p_household and user_id = p_user;
+  if not found then raise exception 'not a member of this household' using errcode = 'P0002'; end if;
+end;
+$$;
+
+create function leave_household(p_household uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  h public.households;
+  next_owner uuid;
+begin
+  if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  -- Lock the household so concurrent leaves serialise.
+  select * into h from public.households where id = p_household for update;
+  if not found or not exists (select 1 from public.household_members where household_id = p_household and user_id = uid) then
+    raise exception 'not a member of this household' using errcode = 'P0002';
+  end if;
+
+  if h.owner_id = uid then
+    select user_id into next_owner from public.household_members
+    where household_id = p_household and user_id <> uid and role = 'partner'
+    order by joined_at, user_id limit 1;
+    if next_owner is null and exists (select 1 from public.household_members where household_id = p_household and user_id <> uid) then
+      raise exception 'remove the remaining members before the last partner leaves' using errcode = '22023';
+    end if;
+    if next_owner is not null then
+      update public.households set owner_id = next_owner where id = p_household;
+    end if;
+  end if;
+
+  delete from public.household_members where household_id = p_household and user_id = uid;
+  -- Last member out: the household cascades to its ledger, budget rows and invites.
+  if not exists (select 1 from public.household_members where household_id = p_household) then
+    delete from public.households where id = p_household;
+  end if;
+end;
+$$;
+
+revoke all on function create_household(text), create_invite(uuid, text), accept_invite(text),
+  remove_member(uuid, uuid), leave_household(uuid) from public, anon;
+grant execute on function create_household(text), create_invite(uuid, text), accept_invite(text),
+  remove_member(uuid, uuid), leave_household(uuid) to authenticated;
+
+-- Names for everyone who appears on a household's ledger: current members plus anyone who
+-- authored a row there and has since left, so their entries stay attributed by name. Only a
+-- current member of the household may ask (viewer or partner); anyone else gets no rows.
+create function household_author_names(p_household uuid)
+returns table (user_id uuid, display_name text, is_member boolean)
+language sql stable security definer set search_path = '' as $$
+  with ledger as (
+    select id from public.ledgers where household_id = p_household
+  ), authors as (
+    select m.user_id from public.household_members m where m.household_id = p_household
+    union
+    select pi.created_by from public.plan_items pi join ledger l on l.id = pi.ledger_id
+    union
+    select e.created_by from public.expenses e join ledger l on l.id = e.ledger_id
+    union
+    select t.created_by from public.transfers t
+      where t.from_ledger_id in (select id from ledger) or t.to_ledger_id in (select id from ledger)
+  )
+  select a.user_id, p.display_name,
+         exists (select 1 from public.household_members m
+                 where m.household_id = p_household and m.user_id = a.user_id) as is_member
+  from authors a
+  join public.profiles p on p.id = a.user_id
+  where a.user_id is not null
+    and exists (select 1 from public.household_members me
+                where me.household_id = p_household and me.user_id = auth.uid());
+$$;
+
+revoke all on function household_author_names(uuid) from public, anon;
+grant execute on function household_author_names(uuid) to authenticated;
+
+-- created_by is the authorship record that household_author_names reads; no one may rewrite it
+-- after insert (the update policies only check ledger access, so a partner otherwise could).
+create function forbid_created_by_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.created_by is distinct from old.created_by then
+    raise exception 'created_by cannot be changed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger plan_items_created_by_immutable before update on plan_items
+  for each row execute function forbid_created_by_change();
+create trigger expenses_created_by_immutable before update on expenses
+  for each row execute function forbid_created_by_change();
+
+-- 0004_savings.sql
+
+-- Savings sectors: where each month's savings go, with running balances, and the month close
+-- that allocates what was actually saved. The app records numbers only; it moves no real money.
+
+create table savings_sectors (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  name text not null check (btrim(name) <> ''),
+  -- 'family' is the sector the Sunnah template adds; the kind is its stable marker, whatever its name.
+  kind text not null check (kind in ('emergency', 'sadaqah', 'investment', 'goal', 'family', 'custom', 'unallocated')),
+  target_amount numeric(12,2) check (target_amount >= 0),
+  -- A suggestion, never a ruling; null means "not part of the split".
+  split_percent numeric(5,2) check (split_percent between 0 and 100),
+  -- Or a fixed amount per month; a sector has at most one of the two. Written only by set_sector_splits.
+  split_amount numeric(12,2) check (split_amount >= 0),
+  sort int not null default 0,
+  check (split_percent is null or split_amount is null)
+);
+-- Every ledger has exactly one place for money nobody has assigned yet.
+create unique index one_unallocated_sector on savings_sectors (ledger_id) where kind = 'unallocated';
+create unique index one_family_sector on savings_sectors (ledger_id) where kind = 'family';
+create index savings_sectors_ledger on savings_sectors (ledger_id);
+
+create table sector_entries (
+  id uuid primary key default gen_random_uuid(),
+  sector_id uuid not null references savings_sectors on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  -- Positive is a deposit, negative a withdrawal.
+  amount numeric(12,2) not null check (amount <> 0),
+  note text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index sector_entries_sector on sector_entries (sector_id);
+
+-- A month is closed once. Rows are written only by close_month.
+create table month_closes (
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  closed_at timestamptz not null default now(),
+  closed_by uuid default auth.uid(),
+  primary key (ledger_id, month)
+);
+
+alter table savings_sectors enable row level security;
+alter table sector_entries enable row level security;
+alter table month_closes enable row level security;
+
+create policy sectors_select on savings_sectors for select using (can_read_ledger(ledger_id));
+-- Clients add only custom sectors and the Sunnah template's family sector; the defaults and the
+-- unallocated sector come from the seed trigger.
+-- A new sector carries no split; set_sector_splits sets it, so the 100% sum cannot be broken here.
+create policy sectors_insert on savings_sectors for insert
+  with check (can_write_ledger(ledger_id) and kind in ('custom', 'family') and split_percent is null and split_amount is null);
+create policy sectors_update on savings_sectors for update
+  using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+-- Nothing disappears: a sector holding money, and the unallocated sector, cannot be deleted.
+-- (Policies do not apply to the cascade from a deleted ledger.)
+create policy sectors_delete on savings_sectors for delete using (
+  can_write_ledger(ledger_id)
+  and kind <> 'unallocated'
+  and coalesce((select sum(e.amount) from sector_entries e where e.sector_id = savings_sectors.id), 0) = 0
+);
+
+-- An entry has no ledger of its own; its sector's ledger decides. The subquery runs under the
+-- caller's rights, so a sector the caller cannot read matches nothing.
+create policy entries_select on sector_entries for select
+  using (exists (select 1 from savings_sectors s where s.id = sector_id and can_read_ledger(s.ledger_id)));
+create policy entries_insert on sector_entries for insert with check (
+  created_by = auth.uid()
+  and exists (select 1 from savings_sectors s where s.id = sector_id and can_write_ledger(s.ledger_id))
+);
+create policy entries_update on sector_entries for update
+  using (exists (select 1 from savings_sectors s where s.id = sector_id and can_write_ledger(s.ledger_id)))
+  with check (exists (select 1 from savings_sectors s where s.id = sector_id and can_write_ledger(s.ledger_id)));
+create policy entries_delete on sector_entries for delete
+  using (exists (select 1 from savings_sectors s where s.id = sector_id and can_write_ledger(s.ledger_id)));
+
+create policy month_closes_select on month_closes for select using (can_read_ledger(ledger_id));
+
+-- Explicit privileges (see 0001). month_closes is written only by close_month.
+revoke all on savings_sectors, sector_entries, month_closes from anon, authenticated;
+grant select, insert, delete on savings_sectors, sector_entries to authenticated;
+grant select on month_closes to authenticated;
+-- Structural columns are fixed at insert: a sector keeps its ledger and kind, an entry its sector,
+-- so nothing can be re-homed into a ledger the writer does not own by a policy-passing update.
+-- No table-level update, so these column grants are the whole of it.
+grant update (name, target_amount, sort) on savings_sectors to authenticated;
+grant update (amount, note) on sector_entries to authenticated;
+
+create trigger sector_entries_created_by_immutable before update on sector_entries
+  for each row execute function forbid_created_by_change();
+
+-- Balance per sector, read with the caller's rights so the policies above decide who sees what.
+create view sector_balances with (security_invoker = true) as
+  select s.id as sector_id, s.ledger_id, coalesce(sum(e.amount), 0)::numeric(14,2) as balance
+  from savings_sectors s
+  left join sector_entries e on e.sector_id = s.id
+  group by s.id, s.ledger_id;
+revoke all on sector_balances from anon, authenticated;
+grant select on sector_balances to authenticated;
+
+-- Default sectors for every ledger, however it is created (signup, create_household, tests).
+create function seed_savings_sectors() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.savings_sectors (ledger_id, name, kind, split_percent, sort) values
+    (new.id, 'জরুরি তহবিল', 'emergency', 40, 1),
+    (new.id, 'সদকা', 'sadaqah', 10, 2),
+    (new.id, 'হালাল বিনিয়োগ', 'investment', 30, 3),
+    (new.id, 'লক্ষ্য', 'goal', 20, 4),
+    (new.id, 'অবণ্টিত', 'unallocated', null, 5);
+  return new;
+end;
+$$;
+revoke all on function seed_savings_sectors() from public, anon, authenticated;
+create trigger ledgers_seed_sectors after insert on ledgers
+  for each row execute function seed_savings_sectors();
+
+-- Ledgers that existed before this migration.
+insert into savings_sectors (ledger_id, name, kind, split_percent, sort)
+select l.id, d.name, d.kind, d.pct, d.sort
+from ledgers l
+cross join (values
+  ('জরুরি তহবিল', 'emergency', 40::numeric, 1), ('সদকা', 'sadaqah', 10, 2),
+  ('হালাল বিনিয়োগ', 'investment', 30, 3), ('লক্ষ্য', 'goal', 20, 4), ('অবণ্টিত', 'unallocated', null, 5)
+) as d(name, kind, pct, sort)
+where not exists (select 1 from savings_sectors s where s.ledger_id = l.id);
+
+-- Sets the monthly split of a ledger's sectors, atomically. p_splits is an array of
+-- {sector_id, percent?, amount?}: percent or fixed amount per sector, never both; omitting both
+-- clears it. Sectors not listed keep their split. The percents of a ledger may not sum above 100.
+create function set_sector_splits(p_ledger uuid, p_splits jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  e jsonb;
+  sid uuid;
+  pct numeric(5,2);
+  amt numeric(12,2);
+  n int;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not public.can_write_ledger(p_ledger) then
+    raise exception 'not allowed to change this ledger''s split' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_splits) is distinct from 'array' then
+    raise exception 'splits must be an array' using errcode = '22023';
+  end if;
+  for e in select * from jsonb_array_elements(p_splits) loop
+    sid := (e ->> 'sector_id')::uuid;
+    pct := (e ->> 'percent')::numeric(5,2);
+    amt := (e ->> 'amount')::numeric(12,2);
+    if pct is not null and amt is not null then
+      raise exception 'a sector has a percent or an amount, not both' using errcode = '22023';
+    end if;
+    update public.savings_sectors set split_percent = pct, split_amount = amt
+      where id = sid and ledger_id = p_ledger and (kind <> 'unallocated' or (pct is null and amt is null));
+    get diagnostics n = row_count;
+    if n = 0 then
+      raise exception 'sector does not belong to this ledger, or cannot be split' using errcode = '42501';
+    end if;
+  end loop;
+  if coalesce((select sum(split_percent) from public.savings_sectors where ledger_id = p_ledger), 0) > 100 then
+    raise exception 'the percents add up to more than 100' using errcode = '22023';
+  end if;
+end;
+$$;
+revoke all on function set_sector_splits(uuid, jsonb) from public, anon;
+grant execute on function set_sector_splits(uuid, jsonb) to authenticated;
+
+-- Whether a month has ended on the clock of the given timezone at the given instant. The client's
+-- needsMonthClose reads the same clock (the profile timezone), so the prompt and the server agree.
+create function month_has_ended(p_month date, p_tz text, p_at timestamptz) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_month < date_trunc('month', p_at at time zone p_tz)::date;
+$$;
+revoke all on function month_has_ended(date, text, timestamptz) from public, anon;
+grant execute on function month_has_ended(date, text, timestamptz) to authenticated;
+
+-- Closes a month: allocates what was saved across sectors and records the close, atomically.
+-- p_entries is an array of {sector_id, amount, note?}. Runs with the owner's rights because
+-- clients cannot write month_closes, so every check is made here against auth.uid().
+create function close_month(p_ledger uuid, p_month date, p_entries jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  e jsonb;
+  sid uuid;
+  amt numeric(12,2);
+  tz text;
+begin
+  if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not public.can_write_ledger(p_ledger) then
+    raise exception 'not allowed to close this ledger''s month' using errcode = '42501';
+  end if;
+  if extract(day from p_month) <> 1 then
+    raise exception 'month must be the first day of a month' using errcode = '22023';
+  end if;
+  -- A close cannot be undone, so only a month that has ended on the caller's own clock closes.
+  select coalesce(timezone, 'Asia/Dhaka') into tz from public.profiles where id = uid;
+  if not public.month_has_ended(p_month, coalesce(tz, 'Asia/Dhaka'), now()) then
+    raise exception 'this month has not ended yet' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_entries) is distinct from 'array' then
+    raise exception 'entries must be an array' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.month_closes where ledger_id = p_ledger and month = p_month) then
+    raise exception 'this month is already closed' using errcode = '23505';
+  end if;
+
+  insert into public.month_closes (ledger_id, month, closed_by) values (p_ledger, p_month, uid);
+
+  for e in select * from jsonb_array_elements(p_entries) loop
+    sid := (e ->> 'sector_id')::uuid;
+    amt := (e ->> 'amount')::numeric(12,2);
+    if amt is null or amt <= 0 then
+      raise exception 'each allocation must be more than zero' using errcode = '22023';
+    end if;
+    -- An entry may only land in a sector of this ledger.
+    if not exists (select 1 from public.savings_sectors where id = sid and ledger_id = p_ledger) then
+      raise exception 'sector does not belong to this ledger' using errcode = '42501';
+    end if;
+    insert into public.sector_entries (sector_id, month, amount, note, created_by)
+      values (sid, p_month, amt, nullif(btrim(e ->> 'note'), ''), uid);
+  end loop;
+end;
+$$;
+revoke all on function close_month(uuid, date, jsonb) from public, anon;
+grant execute on function close_month(uuid, date, jsonb) to authenticated;
+
+-- 0005_reminders.sql
+
+-- Daily reminders: web push subscriptions, a per-day send log, the "who is due" query the
+-- send-reminders Edge Function runs, and profile validation (an invalid timezone would break
+-- due_reminders and close_month).
+
+-- Profile validation ---------------------------------------------------------------------
+
+alter table profiles add constraint profiles_locale_check check (locale in ('bn', 'en'));
+
+-- Cron ticks every five minutes and due-ness looks only at the current local date, so the last
+-- tick of a local day is 23:55 and a time later than 23:50 could never fire. Five-minute steps
+-- from 00:00 to 23:50 are the times that always do.
+alter table profiles add constraint profiles_reminder_time_check check (
+  extract(minute from reminder_time)::int % 5 = 0
+  and extract(second from reminder_time) = 0
+  and reminder_time <= '23:50');
+
+create function validate_profile_timezone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if not exists (select 1 from pg_catalog.pg_timezone_names where name = new.timezone) then
+    raise exception 'unknown timezone: %', new.timezone using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger profiles_validate_timezone before insert or update of timezone on profiles
+  for each row execute function validate_profile_timezone();
+
+-- Plan items had no creation time; "logged anything in the last 24 hours" needs one.
+alter table plan_items add column created_at timestamptz not null default now();
+
+-- Tables ---------------------------------------------------------------------------------
+
+create table push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references profiles on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null
+);
+create index push_subscriptions_user on push_subscriptions (user_id);
+
+create table reminder_log (
+  user_id uuid not null references profiles on delete cascade,
+  local_date date not null,
+  primary key (user_id, local_date)
+);
+
+alter table push_subscriptions enable row level security;
+alter table reminder_log enable row level security;
+
+create policy push_subscriptions_select_own on push_subscriptions for select using (user_id = auth.uid());
+create policy push_subscriptions_delete_own on push_subscriptions for delete using (user_id = auth.uid());
+
+-- Clients read and delete their own subscriptions; they save one through
+-- save_push_subscription, and never touch the log. The send-reminders Edge Function runs as
+-- service_role, which bypasses row-level security but still needs table privileges: it reads
+-- subscriptions and deletes the ones a push service reports gone. Explicit, as in 0001.
+revoke all on push_subscriptions, reminder_log from anon, authenticated;
+grant select, delete on push_subscriptions to authenticated, service_role;
+
+-- Saves the caller's browser subscription. An endpoint identifies one browser, so when a
+-- different account signs in on it the row moves to that account (a plain upsert could not,
+-- because row-level security hides the previous owner's row).
+create function save_push_subscription(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+  values (auth.uid(), p_endpoint, p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end;
+$$;
+revoke all on function save_push_subscription(text, text, text) from public, anon;
+grant execute on function save_push_subscription(text, text, text) to authenticated;
+
+-- Who is due ------------------------------------------------------------------------------
+
+-- A user is due when reminders are on, their local clock has reached their reminder time, and
+-- they have not been reminded for that local date. Every user has a personal ledger, so a
+-- viewer-only member is reminded too. local_date is the date to hand to claim_reminder.
+-- Rows carry no amounts or ledger content.
+create function due_reminders(p_now timestamptz)
+returns table (user_id uuid, email text, locale text, logged_recently boolean, want_email boolean, want_push boolean, local_date date)
+language sql stable security definer set search_path = '' as $$
+  select p.id, u.email::text, p.locale,
+    exists (select 1 from public.expenses e
+            where e.created_by = p.id and e.created_at > p_now - interval '24 hours' and e.created_at <= p_now)
+    or exists (select 1 from public.plan_items i
+               where i.created_by = p.id and i.created_at > p_now - interval '24 hours' and i.created_at <= p_now),
+    p.reminder_email, p.reminder_push, (p_now at time zone p.timezone)::date
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where p.reminders_enabled
+    and (p_now at time zone p.timezone)::time >= p.reminder_time
+    and not exists (select 1 from public.reminder_log l
+                    where l.user_id = p.id and l.local_date = (p_now at time zone p.timezone)::date);
+$$;
+
+-- The Edge Function claims a user before sending, so overlapping runs cannot both send, and
+-- releases the claim only when every attempted channel failed so the next run retries.
+-- claim_reminder is true only for the call that inserted the row.
+create function claim_reminder(p_user uuid, p_local_date date) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare inserted int;
+begin
+  insert into public.reminder_log (user_id, local_date) values (p_user, p_local_date)
+  on conflict do nothing;
+  get diagnostics inserted = row_count;
+  return inserted = 1;
+end;
+$$;
+
+create function release_reminder(p_user uuid, p_local_date date) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.reminder_log where user_id = p_user and local_date = p_local_date;
+$$;
+
+revoke all on function due_reminders(timestamptz),
+  claim_reminder(uuid, date), release_reminder(uuid, date) from public, anon, authenticated;
+grant execute on function due_reminders(timestamptz),
+  claim_reminder(uuid, date), release_reminder(uuid, date) to service_role;
+
+-- 3. Rows ----------------------------------------------------------------------------------
+-- The trigger of 0001 gives everyone a profile and a personal ledger, that of 0004 five sectors.
+
+insert into auth.users (id, email, phone, email_confirmed_at, phone_confirmed_at, raw_user_meta_data, created_at) values
+  -- By email and Google. Supabase may hold '' for what is missing; phones have no plus sign.
+  ('00000000-0000-4000-8000-000000000001', 'Amina@Example.com', '', '2026-01-02 10:00+06', null, '{"full_name": "আমিনা"}', '2026-01-02 10:00+06'),
+  -- Only by phone.
+  ('00000000-0000-4000-8000-000000000002', null, '8801712345678', null, '2026-01-03 10:00+06', '{}', '2026-01-03 10:00+06'),
+  -- Only by Google, which gave no address.
+  ('00000000-0000-4000-8000-000000000003', null, null, null, null, '{"name": "Nadia"}', '2026-01-04 10:00+06'),
+  -- By phone; has left the household. Typed an address that was never confirmed.
+  ('00000000-0000-4000-8000-000000000004', 'not-karims@example.com', '8801812345678', null, '2026-01-05 10:00+06', '{"name": "Karim"}', '2026-01-05 10:00+06'),
+  -- Never opened: somebody typed this address.
+  ('00000000-0000-4000-8000-000000000005', 'stranger@example.com', null, null, null, '{}', '2026-01-06 10:00+06');
+
+insert into auth.identities (provider_id, user_id, provider) values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'email'),
+  ('google-sub-1', '00000000-0000-4000-8000-000000000001', 'google'),
+  ('google-sub-3', '00000000-0000-4000-8000-000000000003', 'google');
+
+update profiles set locale = 'en', timezone = 'Asia/Riyadh', reminder_time = '07:35', reminder_email = false, reminder_push = true
+  where id = '00000000-0000-4000-8000-000000000001';
+
+insert into households (id, name, owner_id) values
+  ('00000000-0000-4000-a000-000000000001', 'আমাদের সংসার', '00000000-0000-4000-8000-000000000001');
+insert into household_members (household_id, user_id, role, joined_at) values
+  ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-8000-000000000001', 'partner', '2026-01-10 08:00+06'),
+  ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-8000-000000000002', 'partner', '2026-01-11 08:00+06'),
+  ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-8000-000000000003', 'viewer', '2026-01-12 08:00+06');
+insert into household_invites (household_id, role, token, expires_at, accepted_by) values
+  ('00000000-0000-4000-a000-000000000001', 'viewer', 'open-invite', now() + interval '3 days', null),
+  ('00000000-0000-4000-a000-000000000001', 'viewer', 'expired-invite', now() - interval '3 days', null),
+  ('00000000-0000-4000-a000-000000000001', 'partner', 'accepted-invite', now() + interval '3 days', '00000000-0000-4000-8000-000000000002');
+insert into ledgers (id, kind, household_id) values
+  ('00000000-0000-4000-9000-000000000009', 'household', '00000000-0000-4000-a000-000000000001');
+
+insert into months (ledger_id, month, saving_goal)
+  select id, '2026-01-01', 500.5 from ledgers where owner_id = '00000000-0000-4000-8000-000000000001';
+insert into months (ledger_id, month, saving_goal) values
+  ('00000000-0000-4000-9000-000000000009', '2026-01-01', 9999999999.99),
+  ('00000000-0000-4000-9000-000000000009', '2026-02-01', 0);
+insert into income_lines (id, ledger_id, month, label, amount, kind) values
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-9000-000000000009', '2026-01-01', 'বেতন', 45000.29, 'exact'),
+  ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-9000-000000000009', '2026-02-01', 'দোকান', 1.15, 'average');
+insert into verdicts (ledger_id, item_key, tier, answers, override_reason, updated_at) values
+  ('00000000-0000-4000-9000-000000000009', 'চাল', 'necessity', '{"halal": true, "risk": true, "excess": false}', null, '2026-01-12 09:30+06'),
+  ('00000000-0000-4000-9000-000000000009', 'phone', 'need', '{"halal": true, "risk": false, "hardship": false, "excess": false}', 'For work', '2026-01-13 09:30+06');
+insert into plan_items (id, ledger_id, month, name, item_key, quantity, unit_price, tier, excess, created_by, created_at) values
+  ('00000000-0000-4000-8c00-000000000001', '00000000-0000-4000-9000-000000000009', '2026-01-01', 'চাল', 'চাল', 2.125, 70.35, 'necessity', false, '00000000-0000-4000-8000-000000000001', '2026-01-12 09:31:02.345+06'),
+  ('00000000-0000-4000-8c00-000000000002', '00000000-0000-4000-9000-000000000009', '2026-01-01', 'Lamp', 'lamp', 1, 300, 'want', true, '00000000-0000-4000-8000-000000000002', '2026-01-12 09:32+06');
+insert into expenses (id, ledger_id, spent_on, name, item_key, amount, payment_method, plan_item_id, tier, created_by, created_at) values
+  ('00000000-0000-4000-8d00-000000000001', '00000000-0000-4000-9000-000000000009', '2026-01-31', 'চাল', 'চাল', 149.49, 'bkash', '00000000-0000-4000-8c00-000000000001', 'necessity', '00000000-0000-4000-8000-000000000001', '2026-01-31 23:59:59.123+06'),
+  -- Its plan item is deleted below. Karim wrote it and has left the household since.
+  ('00000000-0000-4000-8d00-000000000002', '00000000-0000-4000-9000-000000000009', '2026-01-15', 'Lamp', 'lamp', 0.07, 'cash', '00000000-0000-4000-8c00-000000000002', 'want', '00000000-0000-4000-8000-000000000004', '2026-01-15 12:00+06'),
+  -- Written by someone whose account is gone: dev-taki keeps an id that leads nowhere.
+  ('00000000-0000-4000-8d00-000000000003', '00000000-0000-4000-9000-000000000009', '2026-02-01', 'Bus', 'bus', 1234567.89, 'nagad', null, 'need', '00000000-0000-4000-8000-00000000dead', '2026-02-01 12:00+06');
+delete from plan_items where id = '00000000-0000-4000-8c00-000000000002';
+insert into transfers (id, from_ledger_id, to_ledger_id, amount, transferred_on, created_by)
+  select '00000000-0000-4000-8e00-000000000001', id, '00000000-0000-4000-9000-000000000009', 1000.01, '2026-01-20', owner_id
+  from ledgers where owner_id = '00000000-0000-4000-8000-000000000001';
+
+update savings_sectors set id = '00000000-0000-4000-8f00-000000000001', target_amount = 60000.5, split_percent = 33.33, name = 'Rainy days'
+  where ledger_id = '00000000-0000-4000-9000-000000000009' and kind = 'emergency';
+update savings_sectors set split_percent = null, split_amount = 250.25
+  where ledger_id = '00000000-0000-4000-9000-000000000009' and kind = 'sadaqah';
+insert into sector_entries (id, sector_id, month, amount, note, created_by, created_at) values
+  ('00000000-0000-4000-8f01-000000000001', '00000000-0000-4000-8f00-000000000001', '2026-01-01', 700.1, null, '00000000-0000-4000-8000-000000000001', '2026-02-02 10:00+06'),
+  ('00000000-0000-4000-8f01-000000000002', '00000000-0000-4000-8f00-000000000001', '2026-02-01', -0.11, 'ডাক্তার', '00000000-0000-4000-8000-000000000002', '2026-02-10 10:00+06');
+insert into month_closes (ledger_id, month, closed_at, closed_by) values
+  ('00000000-0000-4000-9000-000000000009', '2026-01-01', '2026-02-02 10:00+06', '00000000-0000-4000-8000-000000000001');
+
+insert into push_subscriptions (id, user_id, endpoint, p256dh, auth) values
+  ('00000000-0000-4000-8f02-000000000001', '00000000-0000-4000-8000-000000000001', 'https://fcm.googleapis.com/fcm/send/invented', repeat('A', 87), repeat('B', 22));
+insert into reminder_log (user_id, local_date) values
+  ('00000000-0000-4000-8000-000000000001', current_date),
+  ('00000000-0000-4000-8000-000000000001', current_date - 10);
