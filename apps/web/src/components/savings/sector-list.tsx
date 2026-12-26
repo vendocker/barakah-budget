@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useListHeading } from '../ledger/use-focus';
+import { useReligiousContent } from '../religious-content';
 import { control } from '../shell/styles';
 import { AddSectorForm, MoveForm, WithdrawForm } from './money-forms';
 import { SectorRow } from './sector-row';
@@ -41,6 +42,7 @@ function Savings({ ledgerId, month, sectors, averageMinor, canWrite }: SavingsPr
   const { t, locale } = useI18n();
   const heading = useListHeading(sectors.length);
   const [sheet, setSheet] = useState<'add' | 'withdraw' | 'move' | 'split' | 'sunnah'>();
+  const religious = useReligiousContent();
   const close = () => setSheet(undefined);
   const total = sectors.reduce((sum, s) => sum + s.balanceMinor, 0);
 
@@ -81,32 +83,36 @@ function Savings({ ledgerId, month, sectors, averageMinor, canWrite }: SavingsPr
         </p>
       </div>
 
-      <div className="flex gap-2">
-        {canWrite && (
-          <>
+      {(canWrite || religious) && (
+        <div className="flex gap-2">
+          {canWrite && (
+            <>
+              <Action
+                icon={ArrowDown}
+                label={t.savings.withdrawTitle}
+                onClick={() => setSheet('withdraw')}
+              />
+              <Action
+                icon={ArrowLeftRight}
+                label={t.savings.moveButton}
+                onClick={() => setSheet('move')}
+              />
+              <Action
+                icon={ChartPie}
+                label={t.savings.editSplits}
+                onClick={() => setSheet('split')}
+              />
+            </>
+          )}
+          {religious && (
             <Action
-              icon={ArrowDown}
-              label={t.savings.withdrawTitle}
-              onClick={() => setSheet('withdraw')}
+              icon={BookOpen}
+              label={t.savings.sunnah.button}
+              onClick={() => setSheet('sunnah')}
             />
-            <Action
-              icon={ArrowLeftRight}
-              label={t.savings.moveButton}
-              onClick={() => setSheet('move')}
-            />
-            <Action
-              icon={ChartPie}
-              label={t.savings.editSplits}
-              onClick={() => setSheet('split')}
-            />
-          </>
-        )}
-        <Action
-          icon={BookOpen}
-          label={t.savings.sunnah.button}
-          onClick={() => setSheet('sunnah')}
-        />
-      </div>
+          )}
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-solid border-border bg-card">
         <p className="flex items-start gap-2 px-3.5 py-2.5 text-[13px] leading-[18px]! text-muted-foreground">

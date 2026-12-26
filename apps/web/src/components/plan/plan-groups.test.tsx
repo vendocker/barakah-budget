@@ -12,6 +12,7 @@ import {
   updatePlanItem,
 } from '../../lib/plan-actions';
 import { mockDialogs } from '../../test/dialogs';
+import { ReligiousContentProvider } from '../religious-content';
 import { PlanGroups } from './plan-groups';
 
 // Ports dev-taki's PlanPage.test.tsx. Its two cases about waiting for the status have no
@@ -55,18 +56,20 @@ interface Props {
   items?: PlanItem[];
   status?: LedgerStatus;
 }
-function setup(props: Props = {}) {
+function setup(props: Props = {}, religious = true) {
   const page = (p: Props) => (
     <I18nProvider locale="bn">
-      <PlanGroups
-        ledgerId="L1"
-        month="2026-11-01"
-        canWrite
-        items={[]}
-        status={status}
-        {...props}
-        {...p}
-      />
+      <ReligiousContentProvider enabled={religious}>
+        <PlanGroups
+          ledgerId="L1"
+          month="2026-11-01"
+          canWrite
+          items={[]}
+          status={status}
+          {...props}
+          {...p}
+        />
+      </ReligiousContentProvider>
     </I18nProvider>
   );
   const { rerender } = render(page({}));
@@ -303,4 +306,9 @@ describe('changing an item', () => {
     await press('মুছুন');
     await waitFor(() => expect(alertText()).toBe('সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'));
   });
+});
+
+it('has no source for the spending order without reviewed religious content', () => {
+  setup({}, false);
+  expect(screen.queryByRole('button', { name: 'খরচের ক্রমের উৎস' })).toBeNull();
 });

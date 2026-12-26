@@ -487,6 +487,9 @@ export const en = {
     rulingTitle: 'On religious matters',
     ruling:
       "The app's questions, categories and Sunnah-based suggestions are helpful suggestions, not fatwas. Each shows its source or is labelled as our own rule. Before a public launch they should be reviewed by a qualified scholar.",
+    /** While RELIGIOUS_CONTENT_ENABLED is off. */
+    rulingWithoutSources:
+      "The app's questions and categories are helpful suggestions, not fatwas. Religious sources will be shown once a qualified scholar has reviewed them.",
     deleteTitle: 'To remove your data',
     delete: 'Ask whoever runs this app.',
     back: 'Go back',
