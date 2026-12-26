@@ -44,6 +44,12 @@ const WRITERS = {
   reminder_log: ['reminderLog', map.mapReminderLog, byPair('userId_localDate')],
 };
 
+/**
+ * What is copied of these depends on the time of the run. They are written anew each time, or an
+ * invite that expired since a stopped run would stay, and the comparison could never agree again.
+ */
+const BY_TIME = new Set(['household_invite', 'reminder_log']);
+
 /** An error whose text is all there is to say. */
 class Refusal extends Error {}
 
@@ -77,6 +83,16 @@ async function checkTarget(target, resume) {
   return rows.map((r) => r.id);
 }
 
+/** The server offers email or phone, next to Google: whoever has only the other cannot sign in. */
+function signInCounts({ user, oauth_account }) {
+  const withGoogle = new Set(oauth_account.map((a) => a.user_id));
+  const others = user
+    .filter((u) => !withGoogle.has(u.id))
+    .map((u) => map.mapUser(u.auth, u.profile));
+  const only = (field, other) => others.filter((u) => u[field] && !u[other]).length;
+  return `Can sign in only by email: ${only('email', 'phone')}, only by phone: ${only('phone', 'email')}.`;
+}
+
 async function copy(rows) {
   const { PrismaClient } = await tsImport(
     '../apps/api/src/generated/prisma/client.ts',
@@ -88,6 +104,7 @@ async function copy(rows) {
       await prisma.$transaction(async (tx) => {
         for (const table of tables) {
           const [model, toData, split] = WRITERS[table];
+          if (BY_TIME.has(table)) await tx[model].deleteMany();
           for (const row of rows[table]) {
             const data = toData(row);
             const [where, update] = split(data);
@@ -147,6 +164,7 @@ async function main(args) {
       for (const [name, n] of Object.entries(tables)) {
         console.log(`${name.padEnd(20)}${String(n).padStart(8)}`);
       }
+      console.log(signInCounts(read.rows));
       console.log(`${read.figures.length} figures to compare. Dry run: nothing was written.`);
       return;
     }

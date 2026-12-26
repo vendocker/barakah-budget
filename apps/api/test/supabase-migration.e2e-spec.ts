@@ -258,6 +258,27 @@ describe('migrate-from-supabase', () => {
     expect({ ...again, household: clean.household }).toEqual(clean);
   });
 
+  it('leaves out on --resume what was too old by then', async () => {
+    await query(
+      TARGET,
+      'ALTER TABLE push_subscription ADD CONSTRAINT stop CHECK (false) NOT VALID',
+    );
+    expect((await migrate()).code).toBe(1);
+    expect(await query(TARGET, 'SELECT token FROM household_invite')).toHaveLength(1);
+    await query(
+      TARGET,
+      `ALTER TABLE push_subscription DROP CONSTRAINT stop;
+       INSERT INTO reminder_log (user_id, local_date) VALUES ('${user(1)}', current_date - 3)`,
+    );
+    await query(SOURCE, `UPDATE household_invites SET expires_at = now() - interval '1 minute'`);
+
+    const run = await migrate(['--resume']);
+    expect(run.output).toContain('Everything agrees');
+    expect(run.code).toBe(0);
+    expect(await query(TARGET, 'SELECT token FROM household_invite')).toEqual([]);
+    expect(await query(TARGET, 'SELECT user_id FROM reminder_log')).toEqual([{ user_id: user(1) }]);
+  });
+
   it('never runs again after a finished copy, so that newer entries stay', async () => {
     expect((await migrate()).code).toBe(0);
     await query(TARGET, `UPDATE expense SET amount_minor = 5 WHERE id = '${id('8d00', 1)}'`);
@@ -331,6 +352,8 @@ describe('migrate-from-supabase', () => {
        UPDATE expenses SET spent_on = '2019-12-31' WHERE id = '${id('8d00', 2)}';
        UPDATE savings_sectors SET sort = -1 WHERE id = '${id('8f00', 1)}';
        UPDATE sector_entries SET note = repeat('x', 501) WHERE id = '${id('8f01', 1)}';
+       UPDATE expenses SET name = 'Secret name' WHERE id = '${id('8d00', 3)}';
+       UPDATE verdicts SET item_key = ' PHONE ' WHERE item_key = 'phone';
        UPDATE push_subscriptions SET endpoint = 'https://10.0.0.1/x'`,
     );
     const run = await migrate();
@@ -342,13 +365,15 @@ describe('migrate-from-supabase', () => {
       `income_line ${id('b000', 1)}: label`,
       `plan_item ${id('8c00', 1)}: quantity`,
       `expense ${id('8d00', 2)}: spentOn`,
+      `expense ${id('8d00', 3)}: itemKey`,
+      `verdict ${HOUSEHOLD_LEDGER} of 2026-01-13T03:30:00.000Z: itemKey`,
       `savings_sector ${id('8f00', 1)}: sort`,
       `sector_entry ${id('8f01', 1)}: note`,
       `push_subscription ${id('8f02', 1)}: endpoint`,
     ]) {
       expect(run.output).toContain(row);
     }
-    expect(run.output).toContain('9 problems');
+    expect(run.output).toContain('11 problems');
     expect(run.output).not.toContain('Secret');
     expect(await isEmpty()).toBe(true);
   });
@@ -404,6 +429,8 @@ describe('migrate-from-supabase', () => {
     const run = await migrate(['--dry-run']);
     expect(run.code).toBe(0);
     expect(run.output).toMatch(/savings_sector\s+25/);
+    // The server offers one of the two, next to Google.
+    expect(run.output).toContain('Can sign in only by email: 0, only by phone: 2.');
     expect(await isEmpty()).toBe(true);
     expect((await migrate()).code).toBe(0);
   });

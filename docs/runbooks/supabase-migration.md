@@ -16,19 +16,19 @@ Once: copies every person and every figure from the live app (dev-taki, on Supab
 | `--dry-run` | checks everything and says how many rows it would copy; writes nothing |
 | `--resume`  | goes on with a copy that was stopped, or whose comparison failed       |
 
-- **It stops before writing** when this app would refuse a row, when two people have the same email or phone, or when an account that was never confirmed has entries. It lists all of them, by id. Put them right in the Supabase SQL editor and run it again.
+- **It stops before writing** when this app would refuse a row, when two people have the same email or phone, or when an account that was never confirmed has entries. It lists all of them, by id. Put them right in the Supabase SQL editor and run it again. In a rehearsal on a copy, put them right **in the live project too**: the copy is thrown away, and the same rows would stop you on the day itself. For a verdict it gives the ledger and `updated_at`; a wrong `itemKey` means that `item_key` is not the name in small letters with single spaces.
 - **It leaves out** accounts nobody ever confirmed (listed), sessions, invites that are used or expired, and the reminder log older than two days. An email or phone that was never confirmed is left out too (listed): whoever has it could otherwise open that account.
 - **After a green comparison it never runs again** on that database, also not with `--resume`: old figures would replace new ones. The mark is the table `supabase_copy.finished`.
-- **`--resume` adds and corrects, but never deletes.** If something was deleted in the old app between two runs, it goes on failing: empty the database and start anew.
+- **`--resume` adds and corrects, but never deletes,** except invites and the reminder log, which depend on the time. If anything else was deleted in the old app between two runs, it goes on failing: empty the database and start anew.
 - Exit code 0 means that every figure agrees. With any other code, do not switch.
 
 ## 1. A week before
 
 1. **Release the version you will run**, and use the same commit for the script: `git checkout <version> && pnpm install`.
-2. **Check "Confirm email"** in Supabase (Authentication, the email provider). If it was ever off, Supabase confirmed addresses by itself, and nobody knows whether an address belongs to the person: stop and decide that first.
+2. **Check "Confirm email"** in Supabase (Authentication, the email provider), and "Confirm phone" if people sign in by phone. If one was ever off, Supabase confirmed addresses or numbers by itself, and nobody knows whether they belong to the person: stop and decide that first.
 3. **Notification keys:** set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` here to the ones the live app has. With other keys, every notification people turned on stops working.
 4. **Google:** add the redirect URI `https://<app domain>/api/auth/google/callback` to the OAuth client ([self-hosting.md](../self-hosting.md#sign-in-with-google-optional)).
-5. **Phone sign-in,** if the live app uses it: `AUTH_MODE=phone` and the SMS provider ([self-hosting.md](../self-hosting.md#sign-in-with-a-phone-number-optional)).
+5. **Phone sign-in,** if the live app uses it: `AUTH_MODE=phone` and the SMS provider ([self-hosting.md](../self-hosting.md#sign-in-with-a-phone-number-optional)). The app offers email or phone, not both: `--dry-run` says how many people have only the one or the other. Those who have only the other could not sign in: settle that first.
 6. **Tell people, in the live app:** when it will be read-only and for how long, and that everyone signs in once more, **with the same email, the same phone number or the same Google account**. Whoever uses another one gets a new, empty budget; their old one is still there under the first.
 
 ## 2. Rehearsal on staging
@@ -79,14 +79,14 @@ docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bar
 ssh -N -L 127.0.0.1:15433:<that address>:5432 deploy@<server>
 ```
 
-In another terminal, enter both addresses. `read -rs` keeps them out of the shell's history and off the screen; never put them on the command line of the script.
+In another terminal, enter both addresses. It has to be Bash: on macOS, type `bash` first, because the usual shell there reads `-p` differently. `read -rs` keeps them out of the shell's history and off the screen; never put them on the command line of the script.
 
 ```bash
 read -rsp 'Supabase: ' SUPABASE_DB_URL && export SUPABASE_DB_URL; echo
 read -rsp 'This app: ' DATABASE_URL && export DATABASE_URL; echo
 ```
 
-- **Supabase:** _Connect → Session pooler_ (or _Direct connection_, if your network has IPv6), with the user `postgres`: Supabase lets no role of your own read the accounts. Download the certificate under **Database → Settings → SSL** and add it, so that the connection is encrypted and goes to Supabase: `…/postgres?sslmode=verify-full&sslrootcert=/path/to/prod-supabase.cer`.
+- **Supabase:** _Connect → Session pooler_ (or _Direct connection_, if your network has IPv6), with the user `postgres`: Supabase lets no role of your own read the accounts. Download the certificate under **Database → Settings → SSL** and add it, so that the connection is encrypted and goes to Supabase: `…/postgres?sslmode=verify-full&sslrootcert=/path/to/prod-supabase.cer`. On Windows write that path as `C:/Users/…`; `/c/Users/…` is not found. Do not leave out `sslmode=verify-full` to get past an error.
 - **This app:** `postgresql://barakah:<POSTGRES_PASSWORD>@127.0.0.1:15433/barakah`.
 - Write special characters in a password as `%XX`.
 
@@ -108,6 +108,8 @@ Write down how long it takes, for the announcement.
 ## 3. Cutover
 
 Production needs the released version, an empty database (nobody has signed up) and `REMINDERS_ENABLED=false`.
+
+**The day before,** run the script with `--dry-run` against the live project, which only reads. Announce the time only when it finds no problems: people can still enter something this app refuses.
 
 1. **Turn off new sign-ups** in the live project: Authentication → Sign In / Providers → _Allow new users to sign up_. A sign-up would create a profile and a ledger that are not copied.
 2. **Make the live app read-only.** In its SQL editor:
@@ -159,7 +161,7 @@ Production needs the released version, an empty database (nobody has signed up) 
 ## 4. Switch
 
 1. Point the domain at this app ([provision-server.md](provision-server.md) or [coolify.md](coolify.md#1-domains)). Notifications go to the address they were turned on at: under another domain, people have to turn them on again.
-2. Sign in from a phone, add an expense, and see it on another device.
+2. Sign in from a phone, add an expense, and see it on another device. A phone that had the old app may show it once more and refuse to save: tell people to close the app and open it again.
 3. **Keep Supabase read-only for 30 days.** Then take a last backup, store it encrypted, and delete the project.
 
 ## Rollback

@@ -7,6 +7,7 @@ import {
   CreateTransferRequestSchema,
   EmailSchema,
   ItemKeySchema,
+  normalizeItemKey,
   OpenMonthSchema,
   PushSubscriptionRequestSchema,
   ReminderSettingsSchema,
@@ -124,6 +125,25 @@ const REQUESTS = {
   ],
 };
 
+/** What the key of a row is made from. With another key this app would not find its verdict. */
+const KEYED = {
+  verdict: (r) => r.item_key,
+  plan_item: (r) => r.name,
+  expense: (r) => r.name,
+};
+const keyProblems = (table, row) =>
+  KEYED[table] && normalizeItemKey(KEYED[table](row)) !== row.item_key
+    ? ['itemKey: Not the name in the form it is looked up by']
+    : [];
+
+/** A verdict has no id, and its key is what people wrote: its time has to do. */
+const nameOf = (table, row) => {
+  if (row.id) return row.id;
+  return table === 'verdict'
+    ? `${row.ledger_id} of ${row.updated_at.toISOString()}`
+    : `${row.ledger_id} ${row.month}`;
+};
+
 /** Zod's messages say what is allowed, never what was there. */
 const issuesOf = ([schema, value, field]) =>
   (schema.safeParse(value).error?.issues ?? []).map(
@@ -195,9 +215,9 @@ export function findProblems({ rows, leftOut }, zones) {
       .map((h) => `household ${h.id}: has no ledger`),
     ...Object.entries(REQUESTS).flatMap(([table, requests]) =>
       rows[table].flatMap((row) =>
-        requests(row)
-          .flatMap(issuesOf)
-          .map((p) => `${table} ${row.id ?? `${row.ledger_id} ${row.month ?? ''}`.trim()}: ${p}`),
+        [...requests(row).flatMap(issuesOf), ...keyProblems(table, row)].map(
+          (p) => `${table} ${nameOf(table, row)}: ${p}`,
+        ),
       ),
     ),
   ];
