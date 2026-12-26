@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { QUESTION_SOURCES, type StatusInput, type Verdict } from '@barakah/shared';
+import { bn } from '@barakah/ui/i18n/dictionaries';
 import { I18nProvider } from '@barakah/ui/i18n/client';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
 import { mockDialogs } from '../../test/dialogs';
+import { ReligiousContentProvider } from '../religious-content';
 import { ClassifySheet } from './classify-sheet';
 
 // Ports dev-taki's ClassifyDialog.test.tsx, in paisa.
@@ -34,21 +36,24 @@ async function setup({
   amountMinor = 350_000,
   kind = 'plan' as 'plan' | 'expense',
   verdict = null as Verdict | null,
+  religious = true,
 } = {}) {
   vi.mocked(getVerdict).mockResolvedValue(verdict);
   const onDone = vi.fn();
   const onClose = vi.fn();
   render(
     <I18nProvider locale="bn">
-      <ClassifySheet
-        ledgerId="L1"
-        name={name}
-        amountMinor={amountMinor}
-        kind={kind}
-        statusInput={input}
-        onDone={onDone}
-        onClose={onClose}
-      />
+      <ReligiousContentProvider enabled={religious}>
+        <ClassifySheet
+          ledgerId="L1"
+          name={name}
+          amountMinor={amountMinor}
+          kind={kind}
+          statusInput={input}
+          onDone={onDone}
+          onClose={onClose}
+        />
+      </ReligiousContentProvider>
     </I18nProvider>,
   );
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
@@ -306,5 +311,23 @@ describe('ClassifySheet', () => {
     await answerWant();
     await press('এই স্তরের উৎস');
     expect(shown(QUESTION_SOURCES.want.citation ?? '')).toBe(true);
+  });
+});
+
+describe('without reviewed religious content', () => {
+  it('asks the questions without a source', async () => {
+    await setup({ religious: false });
+    expect(button('হ্যাঁ')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'এই প্রশ্নের উৎস' })).toBeNull();
+  });
+
+  it('names the tier without its classical term or source, and keeps the own rule', async () => {
+    await setup({ religious: false });
+    await answerWant();
+    expect(shown('শখের')).toBe(true);
+    expect(shown(bn.classify.tierClassical.want)).toBe(false);
+    expect(screen.queryByRole('button', { name: 'এই স্তরের উৎস' })).toBeNull();
+    await press('এই নিয়মের উৎস');
+    expect(shown(bn.classify.sourceOwnRule)).toBe(true);
   });
 });

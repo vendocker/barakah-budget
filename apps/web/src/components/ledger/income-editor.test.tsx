@@ -157,6 +157,25 @@ describe('adding a line', () => {
     expect(label().value).toBe('বেতন');
   });
 
+  it('shows the localized offline message and keeps the draft after a failed offline attempt', async () => {
+    const online = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    vi.mocked(addIncomeLine).mockRejectedValueOnce(new Error('offline'));
+    try {
+      setup();
+      await press(bn.income.add);
+      await userEvent.type(label(), 'Salary');
+      await userEvent.type(amount(), '5');
+      await press(bn.income.add);
+      await waitFor(() => expect(alertText()).toBe(bn.errors.offline));
+      expect([label().value, amount().value]).toEqual(['Salary', '5']);
+      expect(addIncomeLine).toHaveBeenCalledTimes(1);
+    } finally {
+      if (online) Object.defineProperty(navigator, 'onLine', online);
+      else Reflect.deleteProperty(navigator, 'onLine');
+    }
+  });
+
   it('is sent once, cannot be edited meanwhile, and keeps the focus when it fails', async () => {
     const answer = pending(addIncomeLine);
     setup();

@@ -53,7 +53,7 @@ describe('config and formatting', () => {
     expect(plain(makeFormatters('en').money(15_000_050, 'BDT'))).toBe('BDT 150,000.50');
     expect(plain(makeFormatters('bn').money(15_000_050, 'BDT'))).toBe('1,50,000.50৳');
     expect(makeFormatters('en').date('2026-12-19')).toBe('19 Dec 2026');
-    expect(makeFormatters('bn').date('2026-12-19')).toBe('19 ডিসে, 2026');
+    expect(makeFormatters('bn').date('2026-12-19')).toBe('১৯ ডিসে, ২০২৬');
     expect(makeFormatters('bn').count(2000)).toBe('2,000');
   });
 

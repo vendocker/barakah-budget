@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @barakah/api db:migrate",
     "db:seed": "pnpm --filter @barakah/api db:seed",
     "db:studio": "pnpm --filter @barakah/api db:studio",
+    "db:migrate-from-supabase": "pnpm --silent --filter @barakah/shared build && node scripts/migrate-from-supabase.mjs",
     "infra:up": "docker compose -p barakah-dev -f deploy/compose.dev.yml up -d --wait",
     "infra:down": "docker compose -p barakah-dev -f deploy/compose.dev.yml down",
     "worktree:clean": "node scripts/worktree-clean.mjs",

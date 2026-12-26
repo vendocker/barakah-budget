@@ -33,6 +33,49 @@ describe('LandingCalculator', () => {
     expect(result()).not.toMatch(/[0-9]/);
   });
 
+  it('groups typed amounts on blur in Bangla and keeps the fractional digits', async () => {
+    show('bn');
+    const name = 'এখন হাতে আর ব্যাংকে মোট সঞ্চয়';
+    await fill(name, '1234567.50');
+    const estimate = result();
+    await userEvent.tab();
+    expect(field(name).value).toBe('১২,৩৪,৫৬৭.৫০');
+    expect(result()).toBe(estimate);
+    await fill(name, '৯০0০০');
+    await userEvent.tab();
+    expect(field(name).value).toBe('৯০,০০০');
+    expect(result()).toContain('৬০ দিন');
+  });
+
+  it('leaves empty and malformed input untouched on blur', async () => {
+    show('bn');
+    const name = 'মাসে সংসারের খরচ';
+    await fill(name, '');
+    await userEvent.tab();
+    expect(field(name).value).toBe('');
+    await fill(name, '12,34');
+    await userEvent.tab();
+    expect(field(name).value).toBe('12,34');
+    expect(field(name).getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('keeps English input unchanged after leaving the field', async () => {
+    show('en');
+    await fill('Monthly income', '55000.50');
+    await userEvent.tab();
+    expect(field('Monthly income').value).toBe('55000.50');
+  });
+
+  it('shows the Bangla action and free note only for a shortfall', async () => {
+    show('bn');
+    const action = () => screen.queryByRole('link', { name: 'ঘাটতি কমানো আজই শুরু করুন' });
+    expect(action()?.getAttribute('href')).toBe('https://app.example.com/signin');
+    expect(result()).toContain('ফ্রি · কার্ড লাগে না');
+    await fill('এখন হাতে আর ব্যাংকে মোট সঞ্চয়', '500000');
+    expect(action()).toBeNull();
+    expect(result()).not.toContain('ফ্রি · কার্ড লাগে না');
+  });
+
   it('takes Bangla digits, with or without commas', async () => {
     show('bn');
     await fill('এখন হাতে আর ব্যাংকে মোট সঞ্চয়', '৯০০০০');

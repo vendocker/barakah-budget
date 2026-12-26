@@ -10,7 +10,7 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 ## Requirements
 
-- A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start)
+- A Linux server with Docker Engine and the Compose v2 plugin (1 vCPU / 1 GB RAM is enough to start; amd64 or arm64)
 - A domain name pointing at the server (for automatic HTTPS)
 - Ports 80 and 443 open
 - A mail server (SMTP) that may send from your address, e.g. a free [Resend](https://resend.com) account: people sign in with a link sent by mail
@@ -46,6 +46,22 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 ## Sign in with a phone number (optional)
 
 Sign-in by email link and Google is free. To use a Bangladeshi mobile number and an SMS code instead of the email link, you need a [Twilio](https://www.twilio.com) account, and **every SMS costs money**. Set `AUTH_MODE=phone`, `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (your Twilio number or approved sender) in `.env`. A number gets at most one code a minute and 5 in 10 minutes, and the server sends at most `SMS_DAILY_LIMIT` codes a day (500 unless you set it). Google keeps working, if it is set up.
+
+## Daily reminders
+
+People get one short message a day, by email or as a notification on their phone, and choose the time under _Reminders_ in the menu. The app sends them itself: there is no cron job to set up. They need `REMINDERS_ENABLED=true` in `.env`, as in `env.example`.
+
+Email works with the mail server you already have. For notifications (optional), make a pair of keys on any computer with Node.js:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Put them into `.env` as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, set `VAPID_SUBJECT` to your address (`mailto:you@example.com`), and run `docker compose -f compose.selfhost.yml up -d`. Set all three or none. Do not change the keys later: everybody would have to turn notifications off and on again.
+
+## Religious content
+
+The Qur'an, Hadith and scholars' sources and the Sunnah template are hidden until a qualified scholar has reviewed them: [Religious content](environments.md#religious-content).
 
 ## Upgrade
 

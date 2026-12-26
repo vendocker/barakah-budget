@@ -5,6 +5,7 @@ import { useI18n } from '@barakah/ui/i18n/client';
 import { cn } from '@barakah/ui/lib/utils';
 import { BookOpen } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useReligiousContent } from '../religious-content';
 import { control } from '../shell/styles';
 
 /** The source behind one question: the explanation, then the citation, or that it is their own rule. */
@@ -35,10 +36,15 @@ export function SourcesSheet({ question, id }: { question: QuestionKey; id?: str
   );
 }
 
-/** Opens and closes a source: put `button` next to what it is about, and `source` under it. */
+/**
+ * Opens and closes a source: put `button` next to what it is about, and `source` under it. Both are
+ * nothing while religious content is off, except for the app's own rule.
+ */
 export function useSource(question: QuestionKey, label: string, withText = false) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const religious = useReligiousContent();
+  if (!religious && !QUESTION_SOURCES[question].isOwnRule) return { button: null, source: null };
   return {
     button: (
       <button

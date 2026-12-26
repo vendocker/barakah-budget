@@ -9,6 +9,8 @@ import { I18nProvider } from '@barakah/ui/i18n/client';
 import { loadWebEnv } from '../config/env';
 import { getI18n, hasLocaleChoice } from '@barakah/ui/i18n/server';
 import { banglaFont, displayFont, uiFont } from '@barakah/ui/fonts';
+import { RegisterSw } from '../components/pwa/register-sw';
+import { ReligiousContentProvider } from '../components/religious-content';
 import '@barakah/ui/styles/tokens.css';
 import '@barakah/ui/styles/base.css';
 import './globals.css';
@@ -30,6 +32,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: 'Barakah Budget', template: '%s · Barakah Budget' },
     description: t.meta.description,
     applicationName: 'Barakah Budget',
+    appleWebApp: {
+      capable: true,
+      title: 'বারাকাহ বাজেট',
+      statusBarStyle: 'default',
+    },
+    icons: { apple: '/icons/apple-touch-icon.png' },
     openGraph: {
       type: 'website',
       siteName: 'Barakah Budget',
@@ -50,6 +58,7 @@ export const viewport: Viewport = { themeColor: '#090f0d', colorScheme: 'dark' }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [{ locale }, chosen, jar] = await Promise.all([getI18n(), hasLocaleChoice(), cookies()]);
+  const env = loadWebEnv();
   const light = parseTheme(jar.get(THEME_COOKIE)?.value) === 'light';
   // Signed-in people have a language on their profile (see SavedLocale), so they are not asked.
   const askLanguage = !chosen && !jar.has(SESSION_COOKIE_NAME);
@@ -62,8 +71,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <RuntimeConfigScript />
       </head>
       <body>
-        <I18nProvider locale={locale} cookieDomain={loadWebEnv().COOKIE_DOMAIN}>
-          {children}
+        <RegisterSw />
+        <I18nProvider locale={locale} cookieDomain={env.COOKIE_DOMAIN}>
+          <ReligiousContentProvider enabled={env.RELIGIOUS_CONTENT_ENABLED}>
+            {children}
+          </ReligiousContentProvider>
           <LanguageModal initialOpen={askLanguage} />
         </I18nProvider>
       </body>

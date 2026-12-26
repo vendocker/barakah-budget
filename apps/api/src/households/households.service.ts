@@ -11,6 +11,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 import type { HouseholdRole as HouseholdRoleRow, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { seedSectors } from '../savings/seed-sectors.js';
 import { householdError } from './household-errors.js';
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -25,7 +26,7 @@ type Tx = Prisma.TransactionClient;
 export class HouseholdsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** Starts a household with its ledger. The creator owns it and is its first partner. */
+  /** Starts a household with its ledger and default sectors. The creator owns it and is its first partner. */
   async create(userId: string, name: string): Promise<CreatedHousehold> {
     const trimmed = name.trim();
     if (!trimmed) throw householdError('name_required');
@@ -40,7 +41,9 @@ export class HouseholdsService {
         },
         select: { id: true, ledger: { select: { id: true } } },
       });
-      return { householdId: id, ledgerId: (ledger as { id: string }).id };
+      const ledgerId = (ledger as { id: string }).id;
+      await seedSectors(tx, ledgerId);
+      return { householdId: id, ledgerId };
     });
   }
 
@@ -150,6 +153,7 @@ export class HouseholdsService {
       if (others.length === 0) {
         if (!deleteIfLast) throw householdError('last_member');
         await tx.household.delete({ where: { id: householdId } });
+        await tx.transfer.deleteMany({ where: { fromLedgerId: null, toLedgerId: null } });
         return;
       }
       if (household.ownerId === userId) {
@@ -185,14 +189,22 @@ export class HouseholdsService {
 
   /**
    * Names for everyone who appears on the household's ledger: its members, then whoever planned an
-   * item there and has since left. Plan 07 adds who wrote its expenses and transfers.
+   * item or recorded an expense or transfer there and has since left.
    */
   async authorNames(userId: string, householdId: string): Promise<AuthorName[]> {
     const members = await this.members(userId, householdId);
     const left = await this.prisma.user.findMany({
       where: {
         id: { notIn: members.map((m) => m.userId) },
-        planItems: { some: { ledger: { householdId } } },
+        OR: [
+          { planItems: { some: { ledger: { householdId } } } },
+          { expenses: { some: { ledger: { householdId } } } },
+          {
+            transfers: {
+              some: { OR: [{ fromLedger: { householdId } }, { toLedger: { householdId } }] },
+            },
+          },
+        ],
       },
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       select: { id: true, displayName: true },

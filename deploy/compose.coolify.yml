@@ -1,0 +1,186 @@
+# Barakah Budget on a server that Coolify manages, next to other apps.
+# Paste it into Coolify as a "Docker Compose Empty" service: docs/runbooks/coolify.md.
+#
+# Coolify's own proxy has ports 80/443 and the certificates, so nothing here publishes a port.
+# All three domains go to `gateway`, one port each: app 80, landing page 81, documentation 82.
+# Memory limits protect the other apps on the server.
+
+# Other apps share this disk: keep the logs small.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+x-api-image: &api-image ghcr.io/vendocker/barakah-api:${BARAKAH_VERSION:?}
+x-db-env: &db-env
+  APP_ENV: ${APP_ENV:-staging}
+  APP_VERSION: ${BARAKAH_VERSION:?}
+  DATABASE_URL: postgresql://barakah:${SERVICE_PASSWORD_64_POSTGRES}@db:5432/barakah
+
+services:
+  # The routes and headers of deploy/Caddyfile.server. Coolify's proxy could route /api itself, but
+  # it cuts the path off, and the API answers under /api.
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 96m
+    logging: *logging
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<'EOF'
+        {
+          auto_https off
+          servers {
+            # Requests come from Coolify's proxy: believe its X-Forwarded-* headers.
+            trusted_proxies static private_ranges
+          }
+        }
+        (security) {
+          header {
+            ?Strict-Transport-Security "max-age=31536000"
+            ?X-Content-Type-Options nosniff
+            ?X-Frame-Options DENY
+            ?Content-Security-Policy "frame-ancestors 'none'"
+            ?Referrer-Policy strict-origin-when-cross-origin
+          }
+        }
+        :80 {
+          import security
+          encode zstd gzip
+          handle /api/* {
+            reverse_proxy api:4000
+          }
+          handle {
+            reverse_proxy web:3000
+          }
+        }
+        :81 {
+          import security
+          encode zstd gzip
+          reverse_proxy site:3000
+        }
+        :82 {
+          import security
+          encode zstd gzip
+          reverse_proxy docs:3000
+        }
+        EOF
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    # Only the gateway itself: one app that is down must not take the other domains with it.
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - web
+      - api
+      - site
+      - docs
+
+  web:
+    image: ghcr.io/vendocker/barakah-web:${BARAKAH_VERSION:?}
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      API_INTERNAL_URL: http://api:4000/api
+      API_PUBLIC_URL: https://${BARAKAH_DOMAIN:?}/api
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      AUTH_MODE: ${AUTH_MODE:-email}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      RELIGIOUS_CONTENT_ENABLED: ${RELIGIOUS_CONTENT_ENABLED:-}
+    depends_on:
+      api:
+        condition: service_started
+
+  site:
+    image: ghcr.io/vendocker/barakah-site:${BARAKAH_VERSION:?}
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      API_INTERNAL_URL: http://api:4000/api
+      APP_URL: https://${BARAKAH_DOMAIN:?}
+      SITE_URL: https://${BARAKAH_SITE_DOMAIN:?}
+      DOCS_URL: https://${BARAKAH_DOCS_DOMAIN:?}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+
+  docs:
+    image: ghcr.io/vendocker/barakah-docs:${BARAKAH_VERSION:?}
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      SITE_URL: https://${BARAKAH_SITE_DOMAIN:?}
+      APP_URL: https://${BARAKAH_DOMAIN:?}
+
+  api:
+    image: *api-image
+    restart: unless-stopped
+    mem_limit: 384m
+    logging: *logging
+    environment:
+      <<: *db-env
+      CORS_ORIGIN: https://${BARAKAH_DOMAIN:?}
+      APP_URL: https://${BARAKAH_DOMAIN:?}
+      SMTP_URL: ${SMTP_URL:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+      AUTH_MODE: ${AUTH_MODE:-email}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # One-shot: applies pending migrations and the base seed, then exits.
+  migrate:
+    image: *api-image
+    command: ['migrate']
+    restart: 'no'
+    mem_limit: 384m
+    logging: *logging
+    # Coolify only: a finished migration does not make the app "stopped".
+    exclude_from_hc: true
+    environment:
+      <<: *db-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 384m
+    logging: *logging
+    environment:
+      POSTGRES_USER: barakah
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+      POSTGRES_DB: barakah
+    volumes:
+      - barakah-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U barakah -d barakah']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  barakah-pg:

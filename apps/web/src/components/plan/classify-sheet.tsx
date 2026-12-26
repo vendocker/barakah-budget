@@ -26,6 +26,7 @@ import type { SaveResult } from '../../lib/ledger-change';
 import { formatQuantity } from '../../lib/plan-draft';
 import { getVerdict, saveVerdict } from '../../lib/plan-actions';
 import { FormError } from '../auth/parts';
+import { useReligiousContent } from '../religious-content';
 import { control } from '../shell/styles';
 import { useSource } from './sources-sheet';
 
@@ -61,6 +62,7 @@ export function ClassifySheet({
   amountMinor,
   kind,
   statusInput,
+  showBalancePreview = true,
   onDone,
   onClose,
 }: {
@@ -69,6 +71,7 @@ export function ClassifySheet({
   amountMinor: number;
   kind: 'plan' | 'expense';
   statusInput: StatusInput;
+  showBalancePreview?: boolean;
   onDone: (result: ClassifyResult) => void;
   onClose: () => void;
 }) {
@@ -173,7 +176,11 @@ export function ClassifySheet({
         />
         <div className="flex items-center justify-between gap-3">
           {back}
-          <p className="ms-auto text-end text-sm text-muted-foreground">{left.text(left.amount)}</p>
+          {showBalancePreview && (
+            <p className="ms-auto text-end text-sm text-muted-foreground">
+              {left.text(left.amount)}
+            </p>
+          )}
         </div>
       </>
     );
@@ -186,8 +193,10 @@ export function ClassifySheet({
         tier={result.tier}
         excess={result.excess}
         checks={wantChecks(amountMinor, computeStatus(statusInput))}
-        after={left.text(left.amount)}
-        behind={behind > 0 ? t.classify.behind(formatTaka(behind, locale)) : null}
+        after={showBalancePreview ? left.text(left.amount) : null}
+        behind={
+          showBalancePreview && behind > 0 ? t.classify.behind(formatTaka(behind, locale)) : null
+        }
         back={back}
         busy={busy}
         failed={failed}
@@ -325,7 +334,7 @@ function VerdictStep({
   tier: Tier;
   excess: boolean;
   checks: ReturnType<typeof wantChecks>;
-  after: string;
+  after: string | null;
   behind: string | null;
   back: ReactNode;
   busy: boolean;
@@ -349,9 +358,9 @@ function VerdictStep({
       {remembered && <p className="text-sm text-muted-foreground">{t.classify.remembered}</p>}
       <TierCard key={tier} tier={tier} focus={override === null} />
       {excess && <p className="text-sm">{t.classify.excessNudge}</p>}
-      {tier === 'want' && <WantChecks {...checks} />}
+      {after !== null && tier === 'want' && <WantChecks {...checks} />}
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <p>{after}</p>
+        {after && <p>{after}</p>}
         {behind && <p className="font-medium text-savings">{behind}</p>}
       </div>
 
@@ -456,11 +465,17 @@ function VerdictStep({
 
 function TierCard({ tier, focus }: { tier: Tier; focus: boolean }) {
   const { t } = useI18n();
+  const religious = useReligiousContent();
   const { button, source } = useSource(TIER_SOURCE[tier], t.classify.tierSource);
   const text = (
     <>
-      <span className="text-xl font-semibold text-heading">{t.classify.tier[tier]}</span>{' '}
-      <span className="text-sm text-muted-foreground">{t.classify.tierClassical[tier]}</span>
+      <span className="text-xl font-semibold text-heading">{t.classify.tier[tier]}</span>
+      {religious && (
+        <>
+          {' '}
+          <span className="text-sm text-muted-foreground">{t.classify.tierClassical[tier]}</span>
+        </>
+      )}
     </>
   );
   return (

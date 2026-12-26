@@ -318,15 +318,16 @@ html.light .landing-page {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--ui-border);
-  font-size: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 .landing-result-details > div {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
 }
 .landing-result-details svg {
-  flex: none;
   margin-top: 1px;
 }
 .landing-result-details svg,
@@ -631,40 +632,6 @@ html.light .landing-page {
 }
 .landing-journey .journey-final h3 {
   color: var(--ui-primary);
-}
-.landing-biniyog {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 12px;
-  border-color: var(--ui-savings);
-  text-decoration: none;
-}
-.landing-biniyog > svg:first-child {
-  flex: none;
-  color: var(--ui-savings);
-}
-.landing-biniyog > span {
-  display: grid;
-  flex: 1;
-  gap: 4px;
-}
-.landing-biniyog strong {
-  color: var(--ui-heading);
-  font-size: 15px;
-}
-.landing-biniyog small {
-  color: var(--ui-muted-foreground);
-  font-size: 12px;
-}
-.landing-biniyog .biniyog-disclaimer {
-  margin-top: 2px;
-  color: var(--ui-placeholder);
-  font-size: 11px;
-}
-.landing-biniyog > svg:last-child {
-  flex: none;
-  color: var(--ui-muted-foreground);
 }
 .landing-faq-card {
   padding: 4px 16px;

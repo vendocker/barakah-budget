@@ -8,6 +8,8 @@ export interface Mail {
   subject: string;
   text: string;
   html: string;
+  /** Extra headers, by name. */
+  headers?: Record<string, string>;
 }
 
 /** Sends mail. Inject this; the module decides how it is sent. */
@@ -22,7 +24,11 @@ export class SmtpMailer extends Mailer {
 
   constructor(@Inject(API_ENV) private readonly env: ApiEnv) {
     super();
-    this.transport = createTransport(env.SMTP_URL);
+    this.transport = createTransport({
+      url: env.SMTP_URL,
+      // Below the reminder job's own limit, so that it learns that nothing was sent and tries again.
+      connectionTimeout: 8_000,
+    });
   }
 
   async send(mail: Mail): Promise<void> {

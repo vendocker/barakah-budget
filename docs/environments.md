@@ -38,17 +38,20 @@ Each app validates its environment at startup and refuses to start with a list o
 | `SMS_PROVIDER`                                           | Phone mode: `console` (codes go to the log, refused in production) or `twilio`            |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed with `SMS_PROVIDER=twilio`                                                         |
 | `SMS_DAILY_LIMIT`                                        | The most codes this server sends in 24 hours (default 500), because every SMS costs money |
+| `REMINDERS_ENABLED`                                      | `true` sends the daily reminders (default `false`), see [Reminders](#reminders)           |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (optional); set all three or none                                      |
 
 **Web** (`apps/web/.env.example`)
 
-| Variable           | Meaning                                                                   |
-| ------------------ | ------------------------------------------------------------------------- |
-| `APP_ENV`          | as above                                                                  |
-| `PORT`             | web port (default 3000)                                                   |
-| `API_INTERNAL_URL` | How the Next.js server reaches the API (in Docker: `http://api:4000/api`) |
-| `API_PUBLIC_URL`   | How browsers reach the API (servers: `https://<domain>/api`)              |
-| `AUTH_MODE`        | Which form the sign-in page shows; the same value as on the API           |
-| `GOOGLE_CLIENT_ID` | Shows "Continue with Google"; the same value as on the API                |
+| Variable                    | Meaning                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                   | as above                                                                                                                  |
+| `PORT`                      | web port (default 3000)                                                                                                   |
+| `API_INTERNAL_URL`          | How the Next.js server reaches the API (in Docker: `http://api:4000/api`)                                                 |
+| `API_PUBLIC_URL`            | How browsers reach the API (servers: `https://<domain>/api`)                                                              |
+| `AUTH_MODE`                 | Which form the sign-in page shows; the same value as on the API                                                           |
+| `GOOGLE_CLIENT_ID`          | Shows "Continue with Google"; the same value as on the API                                                                |
+| `RELIGIOUS_CONTENT_ENABLED` | `true` shows the religious sources and the Sunnah template (default `false`), see [Religious content](#religious-content) |
 
 **Site** (`apps/site/.env.example`): `APP_ENV`, `PORT`, `API_INTERNAL_URL` (health indicator), `APP_URL`, `DOCS_URL`, `SITE_URL`, and optional `COOKIE_DOMAIN`.
 
@@ -63,6 +66,24 @@ There are no passwords. People sign in with an emailed link, or with a code by S
 - **Email link:** works out of the box in development; open the mail in Mailpit (http://localhost:8025).
 - **Phone code:** set `AUTH_MODE=phone` in `apps/api/.env` and `apps/web/.env.local`. With `SMS_PROVIDER=console` the code appears in the API's log.
 - **Google:** see [self-hosting.md](self-hosting.md#sign-in-with-google-optional). For development the redirect URI is `http://localhost:4000/api/auth/google/callback`.
+
+### Reminders
+
+The API itself sends the daily reminders: every five minutes it looks for people whose reminder time has passed and who were not reminded that day. There is no cron job to set up, and with several API containers each person still gets one.
+
+- **`REMINDERS_ENABLED`** is `true` in production. Leave it `false` on a server with a copy of real accounts, such as staging during a migration rehearsal: it would remind real people.
+- **Email** uses `SMTP_URL`. **Push** needs a pair of keys, made once with `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is where a push service can reach you (`mailto:you@example.com`). Without them the app does not offer push. Keep the keys: with new ones everybody has to turn push off and on again.
+- **In development,** set all four in `apps/api/.env`, choose the next five minutes on `/settings/reminders`, and read the mail in Mailpit. Push works on `localhost` in Chrome.
+
+### Religious content
+
+`RELIGIOUS_CONTENT_ENABLED` is `false` unless set, because a qualified scholar has to review this content before a release ([islamic-principles.md](islamic-principles.md), section 4). Set it to `true` in `apps/web/.env.local` to work on it; on production only after the review is written down in this repository. While it is off, the web app hides:
+
+- the sources of the questions, the tiers and the spending order;
+- the classical names of the tiers (daruriyyat, hajiyyat, tahsiniyyat);
+- the Sunnah template on the Savings tab.
+
+It does not hide the four questions, the three tiers, the app's own afford-twice rule or the study behind the emergency fund. A split somebody already took from the template stays as it is. When you turn the flag off without a new version, a page a phone kept for offline use still shows the old content until it is opened online again.
 
 ### Build once, run anywhere
 

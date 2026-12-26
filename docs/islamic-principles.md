@@ -26,7 +26,7 @@ Barakah Budget helps people manage money in line with Islamic values. This polic
 
 - Any Qur'an or Hadith citation, and any fiqh-sensitive feature (e.g. zakat calculation, riba detection, inheritance), must be reviewed by a **qualified scholar** before release.
 - Citations include their source reference. Translations name the translator.
-- Until reviewed, such content stays behind a feature flag or out of the product.
+- Until reviewed, such content stays behind a feature flag or out of the product. The flag is `RELIGIOUS_CONTENT_ENABLED` ([environments.md](environments.md#religious-content)), off by default.
 
 ## 5. In pull requests
 

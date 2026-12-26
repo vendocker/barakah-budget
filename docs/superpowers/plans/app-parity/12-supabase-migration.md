@@ -4,7 +4,7 @@
 
 **Goal:** A tested, repeatable script that copies every user and every figure from the live dev-taki Supabase database into this app's Postgres with the same ids, plus the runbook for the cutover day.
 
-**Architecture:** `scripts/migrate-from-supabase.mjs` reads the Supabase Postgres directly (`pg`, connection string from the Supabase dashboard, read-only role) and writes through Prisma in one transaction per table group, in dependency order. It is idempotent (upserts by primary key), has `--dry-run`, and ends with a verification report (row counts and per-ledger sums on both sides). This PR also finishes 03's expand/contract by dropping `user.password_hash`.
+**Architecture:** `scripts/migrate-from-supabase.mjs` reads the Supabase Postgres directly (`pg`, connection string from the Supabase dashboard, read-only role) and writes through Prisma in one transaction per table group, in dependency order. It is idempotent (upserts by primary key), has `--dry-run`, and ends with a verification report (row counts and per-ledger sums on both sides). Dropping `user.password_hash` (the end of 03's expand/contract) is a pull request of its own, see "Decided while building".
 
 **Tech Stack:** Node 22, `pg`, Prisma, Vitest, Docker (a throwaway Postgres loaded with dev-taki's schema for tests).
 
@@ -37,23 +37,32 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 
 **Before anything is copied**
 
-- [ ] **The connection string is a password.** On the command line it stays in the shell's history and in `ps`. Read it from `SUPABASE_DB_URL`, and never print it. Test: Task 1, an error does not contain it.
-- [ ] **An address nobody confirmed.** Anyone can type someone else's email. Such an account was never opened, so it should have no figures. Accounts with neither `email_confirmed_at` nor `phone_confirmed_at` are left out and listed; if one has entries or a household, the run stops. Check that Supabase never confirmed addresses by itself (Auth settings, "Confirm email"), because then the column says nothing. Test: Task 1 e2e fixture for both.
-- [ ] **Rows this app would refuse:** months before 2020, control characters in names, texts longer than our limits, quantities with more decimals than ours. The check before the copy reads them through the schemas of `@barakah/shared` and lists them all, not only the first. Test: Task 1 e2e fixture.
-- [ ] **Empty is not the same as missing.** Supabase may hold `''` for a phone or an email. Store `null`, before the phones are checked. Test: Task 1 unit test.
+- [x] **The connection string is a password.** On the command line it stays in the shell's history and in `ps`. Read it from `SUPABASE_DB_URL`, and never print it. Test: Task 1, an error does not contain it.
+- [x] **An address nobody confirmed.** Anyone can type someone else's email. Such an account was never opened, so it should have no figures. Accounts with neither `email_confirmed_at` nor `phone_confirmed_at` are left out and listed; if one has entries or a household, the run stops. Check that Supabase never confirmed addresses by itself (Auth settings, "Confirm email"), because then the column says nothing. Test: Task 1 e2e fixture for both.
+- [x] **Rows this app would refuse:** months before 2020, control characters in names, texts longer than our limits, quantities with more decimals than ours. The check before the copy reads them through the schemas of `@barakah/shared` and lists them all, not only the first. Test: Task 1 e2e fixture.
+- [x] **Empty is not the same as missing.** Supabase may hold `''` for a phone or an email. Store `null`, before the phones are checked. Test: Task 1 unit test.
 
 **While it runs**
 
-- [ ] **People keep writing.** Taking the table rights from `authenticated` is not enough: `create_household`, `close_month`, `set_sector_splits`, `save_push_subscription` and the other `security definer` functions still write, and a new sign-up still creates a profile and a ledger. Step 3 of the runbook stops all three. The script reads everything in one `REPEATABLE READ` transaction, also in the rehearsal, so that the figures belong together. Test: Task 1 e2e, a row added during the run is not half copied.
-- [ ] **Sectors twice.** 08 seeds them when a ledger is created through the app. The copy writes ledgers directly and must not call that. Test: Task 1 e2e, five sectors per ledger.
-- [ ] **A second run overwrites new entries.** After the switch, `--resume` would put old figures back. When a run ends with a green verification, the script writes that down in the target, in a schema of its own (`supabase_copy.finished`); from then on it always refuses. Test: Task 1 e2e.
+- [x] **People keep writing.** Taking the table rights from `authenticated` is not enough: `create_household`, `close_month`, `set_sector_splits`, `save_push_subscription` and the other `security definer` functions still write, and a new sign-up still creates a profile and a ledger. Step 3 of the runbook stops all three. The script reads everything in one `REPEATABLE READ` transaction, also in the rehearsal, so that the figures belong together. Test: Task 1 e2e, a row added during the run is not half copied.
+- [x] **Sectors twice.** 08 seeds them when a ledger is created through the app. The copy writes ledgers directly and must not call that. Test: Task 1 e2e, five sectors per ledger.
+- [x] **A second run overwrites new entries.** After the switch, `--resume` would put old figures back. When a run ends with a green verification, the script writes that down in the target, in a schema of its own (`supabase_copy.finished`); from then on it always refuses. Test: Task 1 e2e.
 
 **After it**
 
-- [ ] **The old app goes on reminding people.** `pg_cron` runs its `send-reminders` every five minutes with the service key, whatever `authenticated` may do, so everyone would get two reminders a day. Step 3 of the runbook unschedules it before `REMINDERS_ENABLED=true` is set here.
-- [ ] **The rehearsal writes to real people.** Staging then holds their real addresses. Before the copy, point its `SMTP_URL` at a mail catcher and leave `REMINDERS_ENABLED` and SMS off; delete the data afterwards. It is an amanah, not test data. Add this to step 2 of the runbook.
-- [ ] **People are asked to sign in again and think their data is gone.** Tell them before, in the live app: same email, same phone or same Google account. Someone who signs in with another one gets a new, empty budget. Add this to step 1 of the runbook.
+- [x] **The old app goes on reminding people.** `pg_cron` runs its `send-reminders` every five minutes with the service key, whatever `authenticated` may do, so everyone would get two reminders a day. Step 3 of the runbook unschedules it before `REMINDERS_ENABLED=true` is set here.
+- [x] **The rehearsal writes to real people.** Staging then holds their real addresses. Before the copy, point its `SMTP_URL` at a mail catcher and leave `REMINDERS_ENABLED` and SMS off; delete the data afterwards. It is an amanah, not test data. Add this to step 2 of the runbook.
+- [x] **People are asked to sign in again and think their data is gone.** Tell them before, in the live app: same email, same phone or same Google account. Someone who signs in with another one gets a new, empty budget. Add this to step 1 of the runbook.
 - [ ] **The version before still reads `password_hash`.** No code uses it, but Prisma asks for every column of its schema. First release a version with `passwordHash String? @ignore` (no migration needed); drop the column in the release after that. Test: `schema.prisma` of the released version has the `@ignore`.
+
+## Decided while building
+
+- **The Supabase address is that of `postgres`,** not of a read-only role: hosted Supabase lets no role of one's own read the `auth` schema. The script opens a read-only transaction instead, with `row_security = off`, so that a role that may not see every row gets an error and not a smaller copy.
+- **Sectors are written together with their ledgers,** before the months: the base seed of a deploy gives five sectors to any ledger without, which would block a `--resume`.
+- **An email or phone that was never confirmed is not copied,** also when the rest of the account is: its real owner could otherwise sign in to it. A Google account counts as confirmed, also without an address.
+- **`--resume` refuses a database with people who are not in Supabase,** so that it cannot be mixed into another one.
+- **The check before the copy and the reading** are files of their own: `scripts/lib/supabase-check.mjs` and `supabase-source.mjs`. The tests of `scripts/` run with Vitest, like the others there. `verify` compares figures that were read before, so the source is closed before the first write.
+- **`password_hash` is dropped in a pull request of its own,** not in this one: the version with `@ignore` (#60) must be released to `main` first. That is Task 3, steps 2 and 3.
 
 ---
 
@@ -71,11 +80,11 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 - `supabase-mapping.mjs` exports one pure function per table, `mapUser(authRow, profileRow)`, `mapHousehold(row)`, … `mapPushSubscription(row)`, each returning the Prisma `create` data; and `ORDER`: users → oauth accounts → households → household members → household invites → ledgers → months → income lines → verdicts → plan items → expenses → transfers → savings sectors → sector entries → month closes → push subscriptions → reminder log.
 - Preflight (before any write): duplicate lowercase emails, phones that are not Bangladeshi E.164, rows violating this app's checks, accounts never confirmed that have figures. Any finding → report and exit 1.
 
-- [ ] **Step 1: Failing tests:** mapping unit tests (enum case, paisa conversion given the SQL already returns paisa, phone `8801712345678` → `+8801712345678`, display name kept); e2e that loads `supabase-source.sql` into a second test database, runs the script, and asserts counts, a few exact rows, Review Focus 2–5.
-- [ ] **Step 2: Run, see them fail:** `node --test scripts/lib/supabase-mapping.test.mjs && pnpm test:e2e -- supabase-migration`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Each group is one Prisma transaction of `upsert`s keyed by the source primary key.
-- [ ] **Step 4: Run:** same. Expected: PASS.
-- [ ] **Step 5: Commit:** `chore: script to copy live data from Supabase`
+- [x] **Step 1: Failing tests:** mapping unit tests (enum case, paisa conversion given the SQL already returns paisa, phone `8801712345678` → `+8801712345678`, display name kept); e2e that loads `supabase-source.sql` into a second test database, runs the script, and asserts counts, a few exact rows, Review Focus 2–5.
+- [x] **Step 2: Run, see them fail:** `node --test scripts/lib/supabase-mapping.test.mjs && pnpm test:e2e -- supabase-migration`. Expected: FAIL.
+- [x] **Step 3: Implement.** Each group is one Prisma transaction of `upsert`s keyed by the source primary key.
+- [x] **Step 4: Run:** same. Expected: PASS.
+- [x] **Step 5: Commit:** `chore: script to copy live data from Supabase`
 
 ### Task 2: Verification report
 
@@ -89,11 +98,11 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 - `verify(source, target): Promise<{ ok: boolean; tables: { name; source: number; target: number }[]; ledgers: { ledgerId; field; source: string; target: string }[] }>`: counts per table; per ledger and month: income, plan totals, expenses, transfers in/out, saving goal; per sector: balance. Paisa compared as strings.
 - Exit code 1 and a printed table when `ok` is false.
 
-- [ ] **Step 1: Failing test:** a target with one expense 1 paisa short makes `ok` false and names that ledger and `expenses`.
-- [ ] **Step 2: Run, see it fail:** `node --test scripts/lib/supabase-verify.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** same, and the e2e from Task 1. Expected: PASS.
-- [ ] **Step 5: Commit:** `chore: verify the Supabase copy figure by figure`
+- [x] **Step 1: Failing test:** a target with one expense 1 paisa short makes `ok` false and names that ledger and `expenses`.
+- [x] **Step 2: Run, see it fail:** `node --test scripts/lib/supabase-verify.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** same, and the e2e from Task 1. Expected: PASS.
+- [x] **Step 5: Commit:** `chore: verify the Supabase copy figure by figure`
 
 ### Task 3: Drop the password column and write the runbook
 
@@ -111,6 +120,6 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 4. Switch the domain to this app; keep Supabase read-only for 30 days, then delete the project after a final backup.
 5. Rollback: until the domain switch, set `REMINDERS_ENABLED=false`, undo what step 3 changed on Supabase (rights, functions, sign-ups, the cron job) and stop; after it, there is no automatic way back (writes would diverge), so rollback means fixing forward.
 
-- [ ] **Step 1:** Write the runbook.
-- [ ] **Step 2:** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
-- [ ] **Step 3: Commit:** `chore: drop password hash and add the Supabase cutover runbook`, then open the PR.
+- [x] **Step 1:** Write the runbook.
+- [ ] **Step 2 (own pull request, later):** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
+- [ ] **Step 3 (own pull request, later): Commit:** `chore(api): drop the unused password hash column`, then open the PR.

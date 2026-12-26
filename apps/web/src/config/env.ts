@@ -12,6 +12,11 @@ export const WebEnvSchema = z.object({
   AUTH_MODE: z.enum(['email', 'phone']).default('email'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   COOKIE_DOMAIN: CookieDomainSchema,
+  /** Off unless asked for: a scholar reviews the citations first (docs/islamic-principles.md). */
+  RELIGIOUS_CONTENT_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
 });
 export type WebEnv = z.infer<typeof WebEnvSchema>;
 

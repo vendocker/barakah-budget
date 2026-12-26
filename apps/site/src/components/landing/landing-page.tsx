@@ -8,7 +8,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Banknote,
-  BookOpen,
   Check,
   ChevronDown,
   ClipboardList,
@@ -36,7 +35,7 @@ const FAQ = {
     ],
     [
       '“হিসাব রাখা অনেক ঝামেলা”',
-      'দিনে ২ মিনিট, খরচ লিখে দিলেই হলো। রোজ লেখা আর রাতের রিমাইন্ডার শিগগিরই আসছে।',
+      'অল্প সময়েই হয়, খরচ লিখে দিলেই হলো। ভুলে গেলে রাতের রিমাইন্ডার আসবে, ইমেইলে বা ফোনে।',
     ],
     [
       '“আমার টাকার তথ্য কার কাছে যাবে?”',
@@ -58,7 +57,7 @@ const FAQ = {
     ],
     [
       '“Keeping accounts is too much work.”',
-      'About two minutes a day to write down what you spent. Daily entries and an evening reminder are coming soon.',
+      'It takes little time: just write down what you spent. If you forget, an evening reminder comes by email or on your phone.',
     ],
     [
       '“Who can see my financial information?”',
@@ -126,20 +125,21 @@ const RISKS = {
     },
     {
       title: 'টাকা রেখেও তুলতে না পারা',
-      value: '৳২ লাখ',
+      value: '৳৫,০০০ কোটি',
       detail:
-        'একবারে সর্বোচ্চ ২ লাখ টাকা তোলা যায়; ব্যক্তিগত আমানতকারীরা দুই বছর পর পুরো টাকা তুলতে পারবেন।',
-      source: 'Dhaka Tribune · জানুয়ারি ২০২৬',
-      href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
+        'পাঁচটি ব্যাংক একীভূত হওয়ার পর ব্যক্তিগত আমানতের আসল টাকা ফেরাতে বাংলাদেশ ব্যাংক এই টাকা বরাদ্দ করে। এক গ্রাহক জানান, দুই বছর চেষ্টা করে তিনি অর্ধেক টাকা ফেরত পেয়েছেন।',
+      source: 'প্রথম আলো · সেপ্টেম্বর ২০২৬',
+      href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
       tone: 'risk',
     },
     {
       title: 'ব্যাংকের অনলাইন সেবায় সাইবার ঝুঁকি',
-      value: '২৫টি ব্যাংক',
-      detail: 'সাইবার নিরাপত্তা সতর্কতার পর অন্তত ২৫টি ব্যাংক অনলাইন লেনদেন বন্ধ বা সীমিত করেছিল।',
-      source: 'The Daily Star · ডিসেম্বর ২০২৬',
-      href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+      value: '৩৪টি ব্যাংক',
+      detail:
+        '২১ ডিসেম্বর ২০২৬ পর্যন্ত অন্তত ৩৪টি ব্যাংক অনলাইন ব্যাংকিং বন্ধ রাখে। কৃষি ব্যাংকের এক কর্মকর্তার মতে, সাইবার হামলায় ৩,৬০০টি অ্যাকাউন্ট আক্রান্ত হয় এবং তখন পর্যন্ত প্রায় ৳৩ কোটি চুরি হয়।',
+      source: 'The Daily Star · ডিসেম্বর ২০২৬ · কৃষি ব্যাংক',
+      href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -156,7 +156,7 @@ const RISKS = {
       title: 'AI আর অফিসের চাকরি',
       value: 'তরুণ কর্মীরা ঝুঁকিতে',
       detail:
-        'বিশ্বব্যাংক বলছে, ব্যবসায়িক সেবা ও তথ্যপ্রযুক্তির মতো খাতে মাঝারি-শিক্ষিত তরুণ কর্মীরা ঝুঁকির মুখে।',
+        'বিশ্বব্যাংক বলছে, সবচেয়ে ঝুঁকিতে তরুণদের অফিসের শুরুর চাকরি: কাস্টমার সার্ভিস, ডেটা এন্ট্রি, সফটওয়্যার সাপোর্ট। আর AI-এর জন্য বাংলাদেশ এখনো কম প্রস্তুত।',
       source: 'The Daily Star · অক্টোবর ২০২৫ · বিশ্বব্যাংক',
       href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
       icon: Cpu,
@@ -175,21 +175,21 @@ const RISKS = {
     },
     {
       title: 'Deposits hard to withdraw',
-      value: 'Tk 2 lakh',
+      value: 'Tk 5,000 crore',
       detail:
-        'Depositors can withdraw up to Tk 2 lakh at a time; individual depositors can withdraw the full amount after two years.',
-      source: 'Dhaka Tribune · January 2026',
-      href: 'https://www.dhakatribune.com/business/banks/400014/depositors-of-five-weak-banks-can-withdraw-money',
+        'After five banks merged, Bangladesh Bank allocated this amount to return the principal of individual depositors. One customer said he recovered half his money after two years of trying.',
+      source: 'Prothom Alo · September 2026',
+      href: 'https://en.prothomalo.com/business/local/za8rk7jfh7',
       icon: CreditCard,
       tone: 'risk',
     },
     {
       title: 'Cyber risk to online banking',
-      value: '25 banks',
+      value: '34 banks',
       detail:
-        'At least 25 banks restricted or suspended online transactions after a cybersecurity alert.',
-      source: 'The Daily Star · December 2026',
-      href: 'https://www.thedailystar.net/business/news/customers-lose-digital-access-25-banks-curb-services-precaution-4365911',
+        'At least 34 banks had suspended online banking by 21 December 2026. A Krishi Bank official said a cyberattack affected 3,600 accounts and about Tk 3 crore had been stolen by then.',
+      source: 'The Daily Star · December 2026 · Krishi Bank',
+      href: 'https://www.thedailystar.net/business/news/krishi-bank-customers-lose-about-tk-3cr-cyberattack-4366411',
       icon: ShieldAlert,
       tone: 'risk',
     },
@@ -207,7 +207,7 @@ const RISKS = {
       title: 'AI and office jobs',
       value: 'Young workers exposed',
       detail:
-        'The World Bank says moderately educated young workers in business services and IT are vulnerable.',
+        'The World Bank says entry-level office jobs of young workers are most at risk: customer service, data entry and software support. Bangladesh is still little prepared for AI.',
       source: 'The Daily Star · October 2025 · World Bank',
       href: 'https://www.thedailystar.net/business/news/bangladeshs-low-ai-readiness-puts-young-workforce-risk-wb-4004421',
       icon: Cpu,
@@ -337,12 +337,12 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     saved: bn ? 'জমা' : 'Saved',
     categories: bn ? 'জরুরি ৬৮% · প্রয়োজনীয় ২৪% · শখের ৮%' : 'Essential 68% · Needed 24% · Wants 8%',
     phone: bn
-      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, ইনস্টল করতে হয় না'
-      : 'Sample view. Works in the browser of your phone, tablet or computer. Nothing to install.',
+      ? 'নমুনা ছবি। ফোন, ট্যাব বা কম্পিউটারের ব্রাউজারে চলে, Play Store থেকে ডাউনলোড না করেই ইনস্টল করা যায়'
+      : 'Sample view. Works in the browser on your phone, tablet or computer and installs without needing the Play Store.',
     openSource: bn ? 'ওপেন সোর্স, নিজের সার্ভারে ফ্রি' : 'Open source, free to self-host',
     openSourceBody: bn
-      ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, তথ্য থাকে শুধু আপনার কাছে।'
-      : 'The code is public. Run it on your own server and keep your data there.',
+      ? 'পুরো কোড সবার জন্য খোলা। নিজের সার্ভারে বসান, হিসাব থাকে আপনার সার্ভারে।'
+      : 'The code is public. Run it on your own server and keep your records there.',
     cloud: bn ? 'অথবা আমাদের ক্লাউডে' : 'Or use our cloud',
     cloudBody: bn ? 'সার্ভারের ঝামেলা নেই, আমরা চালাই।' : 'No server to manage; we run it for you.',
     journeyEyebrow: bn ? 'লাভ কী?' : 'What can it lead to?',
@@ -350,13 +350,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     journeyLead: bn
       ? 'জমানো টাকা বসিয়ে রাখার জন্য না। কোথায় নিরাপদ, কীভাবে বাড়ে, তা শেখার শুরু এখান থেকেই।'
       : 'Savings can be a starting point. Learn how to keep money safe and grow your skills.',
-    biniyog: bn ? 'ব্যবসায় হালাল বিনিয়োগ শিখতে' : 'Learn about halal investing in business',
-    biniyogBy: bn
-      ? 'বিনিয়োগ বৃদ্ধি · মোহাইমিন পাটোয়ারী, CFA'
-      : 'Biniyog Briddhi · Mohaimin Patwary, CFA',
-    biniyogDisclaimer: bn
-      ? 'আলাদা প্রতিষ্ঠান, আমাদের সাথে কোনো চুক্তি নেই। বিনিয়োগে টাকা হারানোর ঝুঁকি আছে, নিজে যাচাই করে সিদ্ধান্ত নিন।'
-      : 'A separate organization with no affiliation to us. Investing involves a risk of loss; verify for yourself before deciding.',
     faqEyebrow: bn ? 'আসলেই আপনি পারবেন?' : 'Can you really do it?',
     faqTitle: bn ? 'হ্যাঁ। মনের প্রশ্নগুলোর উত্তর' : 'Yes. Answers to common questions',
     steps: bn
@@ -370,13 +363,13 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
     cloudPlan: bn ? 'ক্লাউড' : 'Cloud',
     cloudDesc: bn ? 'আমরা চালাই, আপনি শুধু ব্যবহার করেন' : 'We run it; you just use it',
     cloudChecks: bn
-      ? ['সংসারের সবাই একসাথে', 'নিয়মিত ব্যাকআপ আর আপডেট']
-      : ['Your whole household together', 'Regular backups and updates'],
+      ? ['সংসারের সবাই একসাথে', 'আপডেট আমরাই করি']
+      : ['Your whole household together', 'We take care of updates'],
     setupTitle: bn ? 'নিজের সার্ভারে, আমরা বসিয়ে দেব' : 'We can set it up on your server',
     setupDesc: bn ? 'সার্ভারের ভাড়া আপনার নিজের' : 'You pay your server provider directly',
     setupChecks: bn
-      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দেব', 'তথ্য শুধু আপনার সার্ভারে']
-      : ['We will set it up on your cloud server', 'Your data stays on your server'],
+      ? ['আপনার ক্লাউডে আমরা সেটআপ করে দেব', 'হিসাব থাকে আপনার সার্ভারে']
+      : ['We will set it up on your cloud server', 'Your records are kept on your server'],
     selfHost: bn ? 'নিজে বসান' : 'Self-host it',
     selfHostBody: bn ? 'যাঁরা সার্ভার চালাতে জানেন' : 'For people comfortable running a server',
     selfHostCheck: bn ? 'কোড আর বসানোর নির্দেশিকা খোলা' : 'Public code and a setup guide',
@@ -397,8 +390,8 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
       </>
     ),
     finalBody: bn
-      ? 'প্রথম মাসের হিসাব শুরু করতে ২ মিনিট লাগে।'
-      : 'It takes two minutes to start tracking your first month.',
+      ? 'প্রথম মাসের হিসাব অল্প সময়েই শুরু করা যায়।'
+      : 'It takes little time to start tracking your first month.',
     freeStart: bn ? 'ফ্রি শুরু করুন' : 'Start for free',
     documentation: bn ? 'ডকুমেন্টেশন' : 'Documentation',
     privacy: bn ? 'গোপনীয়তা' : 'Privacy',
@@ -489,8 +482,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
                   </span>
                   <h3>{title}</h3>
                   <p>{body}</p>
-                  {/* Savings sectors come with plan 08. */}
-                  {index === 2 && <Soon bn={bn} />}
                 </article>
               ))}
             </div>
@@ -566,20 +557,7 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               </li>
             ))}
           </ol>
-          <a
-            className="landing-card landing-biniyog"
-            href="https://biniyogbriddhi.com/"
-            target="_blank"
-            rel="noopener"
-          >
-            <BookOpen size={22} aria-hidden="true" />
-            <span>
-              <strong>{copy.biniyog}</strong>
-              <small>{copy.biniyogBy}</small>
-              <small className="biniyog-disclaimer">{copy.biniyogDisclaimer}</small>
-            </span>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+          {/* The card of the design that links to an investment site waits for a scholar: issue #36. */}
         </section>
         <div className="landing-divider" />
 
@@ -592,8 +570,6 @@ export function LandingPage({ appUrl, docsUrl }: { appUrl: string; docsUrl: stri
               <li key={step}>
                 <strong>{(index + 1).toLocaleString(bn ? 'bn-BD' : 'en-US')}</strong>
                 <span>{step}</span>
-                {/* The Expenses tab comes with plan 07. */}
-                {index === 2 && <Soon bn={bn} />}
               </li>
             ))}
           </ol>

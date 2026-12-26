@@ -47,7 +47,22 @@ const BaseApiEnvSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_FROM: z.string().optional(),
+  /** Off unless asked for, so that a test server with copied accounts reminds nobody. */
+  REMINDERS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  /** Keys for push notifications: set all three or none. */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  /** Where a push service can reach whoever runs this server. */
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(mailto:|https:\/\/)./, { error: 'Use a mailto: or https:// address' })
+    .optional(),
 });
+
+const VAPID_KEYS = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'] as const;
 
 export const ApiEnvSchema = BaseApiEnvSchema.superRefine((env, ctx) => {
   const refuse = (key: keyof typeof env, message: string) =>
@@ -62,6 +77,11 @@ export const ApiEnvSchema = BaseApiEnvSchema.superRefine((env, ctx) => {
   if (env.SMS_PROVIDER === 'twilio') {
     for (const key of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'] as const) {
       if (!env[key]) refuse(key, 'Required when SMS_PROVIDER=twilio');
+    }
+  }
+  if (VAPID_KEYS.some((key) => env[key])) {
+    for (const key of VAPID_KEYS) {
+      if (!env[key]) refuse(key, 'Set all three VAPID variables or none');
     }
   }
   if (env.APP_ENV === 'production' && env.AUTH_MODE === 'phone' && env.SMS_PROVIDER === 'console') {

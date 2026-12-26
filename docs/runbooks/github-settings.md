@@ -25,7 +25,7 @@ Settings → General → Pull Requests: allow squash and merge commits, disable 
 
 - `*_SSH_KEY`: private key of the server's `deploy` user (create a dedicated key pair per server).
 - `*_KNOWN_HOSTS`: output of `ssh-keyscan -t ed25519 <host>`, verified against the server's real fingerprint.
-- `*_ENV_FILE`: the full server `.env` (see `deploy/.env.example`); `BARAKAH_VERSION` and `APP_ENV` are set by each deploy. `SMTP_URL` is required: without it the stack does not start. Put values with spaces or `<` in double quotes, because the deploy script loads the file in a shell.
+- `*_ENV_FILE`: the full server `.env` (see `deploy/.env.example`); `BARAKAH_VERSION` and `APP_ENV` are set by each deploy. `SMTP_URL` is required: without it the stack does not start. Put values with spaces or `<` in double quotes, because the deploy script loads the file in a shell. For staging set `REMINDERS_ENABLED=false`: its data can hold real people's addresses.
 
 ## Packages
 

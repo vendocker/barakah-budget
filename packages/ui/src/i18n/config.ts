@@ -23,5 +23,5 @@ export function intlLocale(locale: Locale): string {
 }
 
 export function dateLocale(locale: Locale): string {
-  return locale === 'bn' ? 'bn-BD-u-nu-latn' : 'en-GB';
+  return locale === 'bn' ? 'bn-BD' : 'en-GB';
 }
