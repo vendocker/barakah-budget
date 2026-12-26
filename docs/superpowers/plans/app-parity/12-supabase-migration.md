@@ -4,7 +4,7 @@
 
 **Goal:** A tested, repeatable script that copies every user and every figure from the live dev-taki Supabase database into this app's Postgres with the same ids, plus the runbook for the cutover day.
 
-**Architecture:** `scripts/migrate-from-supabase.mjs` reads the Supabase Postgres directly (`pg`, connection string from the Supabase dashboard, read-only role) and writes through Prisma in one transaction per table group, in dependency order. It is idempotent (upserts by primary key), has `--dry-run`, and ends with a verification report (row counts and per-ledger sums on both sides). This PR also finishes 03's expand/contract by dropping `user.password_hash`.
+**Architecture:** `scripts/migrate-from-supabase.mjs` reads the Supabase Postgres directly (`pg`, connection string from the Supabase dashboard, read-only role) and writes through Prisma in one transaction per table group, in dependency order. It is idempotent (upserts by primary key), has `--dry-run`, and ends with a verification report (row counts and per-ledger sums on both sides). Dropping `user.password_hash` (the end of 03's expand/contract) is a pull request of its own, see "Decided while building".
 
 **Tech Stack:** Node 22, `pg`, Prisma, Vitest, Docker (a throwaway Postgres loaded with dev-taki's schema for tests).
 
@@ -62,6 +62,7 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 - **An email or phone that was never confirmed is not copied,** also when the rest of the account is: its real owner could otherwise sign in to it. A Google account counts as confirmed, also without an address.
 - **`--resume` refuses a database with people who are not in Supabase,** so that it cannot be mixed into another one.
 - **The check before the copy and the reading** are files of their own: `scripts/lib/supabase-check.mjs` and `supabase-source.mjs`. The tests of `scripts/` run with Vitest, like the others there. `verify` compares figures that were read before, so the source is closed before the first write.
+- **`password_hash` is dropped in a pull request of its own,** not in this one: the version with `@ignore` (#60) must be released to `main` first. That is Task 3, steps 2 and 3.
 
 ---
 
@@ -120,5 +121,5 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 5. Rollback: until the domain switch, set `REMINDERS_ENABLED=false`, undo what step 3 changed on Supabase (rights, functions, sign-ups, the cron job) and stop; after it, there is no automatic way back (writes would diverge), so rollback means fixing forward.
 
 - [x] **Step 1:** Write the runbook.
-- [ ] **Step 2:** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
-- [ ] **Step 3: Commit:** `chore: drop password hash and add the Supabase cutover runbook`, then open the PR.
+- [ ] **Step 2 (own pull request, later):** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
+- [ ] **Step 3 (own pull request, later): Commit:** `chore(api): drop the unused password hash column`, then open the PR.
