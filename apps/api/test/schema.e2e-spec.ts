@@ -48,3 +48,12 @@ it('rejects a locale other than bn or en', async () => {
     /user_locale_check/,
   );
 });
+
+it('keeps no password column', async () => {
+  const columns = await prisma.$queryRaw<{ column_name: string }[]>`
+    select column_name from information_schema.columns
+    where table_schema = 'public' and table_name = 'user'`;
+  const names = columns.map((c) => c.column_name);
+  expect(names).toContain('email');
+  expect(names.filter((name) => /password/i.test(name))).toEqual([]);
+});
