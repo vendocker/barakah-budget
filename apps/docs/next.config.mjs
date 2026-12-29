@@ -10,5 +10,7 @@ export default withMDX({
   outputFileTracingRoot: repoRoot,
   transpilePackages: ['@barakah/shared', '@barakah/ui'],
   poweredByHeader: false,
-  experimental: { turbopackPluginRuntimeStrategy: 'workerThreads' },
+  // Leave experimental.turbopackPluginRuntimeStrategy at its default (child processes). In Next.js 16.5
+  // 'workerThreads' can hand Markdown to the PostCSS worker and CSS to the MDX one, which fails the
+  // build at random. Fixed upstream only after 16.5: https://github.com/vercel/next.js/pull/103030
 });
