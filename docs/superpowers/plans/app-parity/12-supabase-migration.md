@@ -53,7 +53,7 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 - [x] **The old app goes on reminding people.** `pg_cron` runs its `send-reminders` every five minutes with the service key, whatever `authenticated` may do, so everyone would get two reminders a day. Step 3 of the runbook unschedules it before `REMINDERS_ENABLED=true` is set here.
 - [x] **The rehearsal writes to real people.** Staging then holds their real addresses. Before the copy, point its `SMTP_URL` at a mail catcher and leave `REMINDERS_ENABLED` and SMS off; delete the data afterwards. It is an amanah, not test data. Add this to step 2 of the runbook.
 - [x] **People are asked to sign in again and think their data is gone.** Tell them before, in the live app: same email, same phone or same Google account. Someone who signs in with another one gets a new, empty budget. Add this to step 1 of the runbook.
-- [ ] **The version before still reads `password_hash`.** No code uses it, but Prisma asks for every column of its schema. First release a version with `passwordHash String? @ignore` (no migration needed); drop the column in the release after that. Test: `schema.prisma` of the released version has the `@ignore`.
+- [x] **The version before still reads `password_hash`.** No code uses it, but Prisma asks for every column of its schema. First release a version with `passwordHash String? @ignore` (no migration needed); drop the column in the release after that. Test: `schema.prisma` of the released version has the `@ignore`.
 
 ## Decided while building
 
@@ -121,5 +121,5 @@ Written on 2026-12-25 from this plan, dev-taki's code and the code on `develop`.
 5. Rollback: until the domain switch, set `REMINDERS_ENABLED=false`, undo what step 3 changed on Supabase (rights, functions, sign-ups, the cron job) and stop; after it, there is no automatic way back (writes would diverge), so rollback means fixing forward.
 
 - [x] **Step 1:** Write the runbook.
-- [ ] **Step 2 (own pull request, later):** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
-- [ ] **Step 3 (own pull request, later): Commit:** `chore(api): drop the unused password hash column`, then open the PR.
+- [x] **Step 2 (own pull request, later):** Drop the column, once a version with `@ignore` on it is released; run `pnpm db:migrate && pnpm test:e2e`. Expected: PASS.
+- [x] **Step 3 (own pull request, later): Commit:** `chore(api): drop the unused password hash column`, then open the PR.
